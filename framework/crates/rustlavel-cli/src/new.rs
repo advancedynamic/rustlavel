@@ -1611,6 +1611,38 @@ mod tests {
         );
     }
 
+    /// A release build is what ships, so the scaffold sets it up — and never
+    /// with `panic = "abort"`. `rustlavel-http` turns a panicking handler into a
+    /// 500 with `catch_unwind`; under abort the first panic ends the process and
+    /// every open connection with it.
+    #[test]
+    fn scaffolded_manifests_optimise_release_builds_and_keep_panics_unwinding() {
+        let manifests = [
+            ("the application", stubs::CARGO_TOML),
+            (
+                "the microservices workspace",
+                include_str!("../templates/microservices-kit/Cargo.toml.template"),
+            ),
+        ];
+        for (what, manifest) in manifests {
+            let table = manifest
+                .split("[profile.release]")
+                .nth(1)
+                .unwrap_or_else(|| panic!("{what} has no [profile.release]"));
+            let table: String = table
+                .lines()
+                .skip(1)
+                .take_while(|line| !line.starts_with('['))
+                .filter(|line| !line.trim_start().starts_with('#'))
+                .collect::<Vec<_>>()
+                .join("\n");
+            for setting in ["lto = true", "codegen-units = 1", "strip = true"] {
+                assert!(table.contains(setting), "{what}: missing `{setting}` in:\n{table}");
+            }
+            assert!(!table.contains("panic"), "{what} must not touch `panic`:\n{table}");
+        }
+    }
+
     #[test]
     fn the_microservices_kit_is_whole() {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))

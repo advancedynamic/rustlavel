@@ -3,6 +3,20 @@
 Notable changes, newest first. Versions follow crates.io; every crate in the
 workspace shares one number.
 
+## Unreleased
+
+### Changed
+
+- **`rustlavel new` writes a `[profile.release]`** — `lto = true`,
+  `codegen-units = 1`, `strip = true` — into the application's `Cargo.toml` and
+  the microservices kit's workspace root, which is what `rustlavel build` runs.
+  Measured on the blog example: the binary went from 6.5 MB to 4.2 MB and the
+  release build from 34 s to 45 s; runtime speed was not measured. Existing
+  projects are untouched. `panic = "abort"` is left out on purpose: the server
+  turns a panicking handler into a 500 with `catch_unwind`, and under abort the
+  first panic would end the process and every open connection. A test fails if
+  the scaffold ever sets it.
+
 ## 0.9.0 — 2026-10-22
 
 Log shipping. Application logs can now go to Elasticsearch, OpenSearch or any
