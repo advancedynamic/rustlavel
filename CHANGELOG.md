@@ -3,7 +3,13 @@
 Notable changes, newest first. Versions follow crates.io; every crate in the
 workspace shares one number.
 
-## Unreleased
+## 0.9.1 — 2026-11-01
+
+A scaffolding change; no API changes, so `rustlavel = "0.9"` picks it up on its
+own. Nothing but the CLI differs from 0.9.0. The commit before this version
+bump was verified by CI: the
+whole workspace against PostgreSQL, MySQL and Valkey, the MySQL step, the skip
+check and the nightly Elasticsearch, OpenSearch and Collector jobs all passed.
 
 ### Changed
 

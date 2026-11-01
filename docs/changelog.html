@@ -31,7 +31,8 @@
 <a href="guide.html#upgrading">a separate step</a> from bumping the dependency &mdash;
 <code>rustlavel upgrade</code> merges them rather than overwriting what you wrote.</p>
 
-<h2 id="unreleased">Unreleased</h2>
+<h2 id="0-9-1">0.9.1 — 2026-11-01</h2>
+<p>A scaffolding change; no API changes, so <code>rustlavel = &quot;0.9&quot;</code> picks it up on its own. Nothing but the CLI differs from 0.9.0. The commit before this version bump was verified by CI: the whole workspace against PostgreSQL, MySQL and Valkey, the MySQL step, the skip check and the nightly Elasticsearch, OpenSearch and Collector jobs all passed.</p>
 <h3>Changed</h3>
 <ul>
 <li><strong><code>rustlavel new</code> writes a <code>[profile.release]</code></strong> — <code>lto = true</code>, <code>codegen-units = 1</code>, <code>strip = true</code> — into the application&#x27;s <code>Cargo.toml</code> and the microservices kit&#x27;s workspace root, which is what <code>rustlavel build</code> runs. Measured on the blog example: the binary went from 6.5 MB to 4.2 MB and the release build from 34 s to 45 s; runtime speed was not measured. Existing projects are untouched. <code>panic = &quot;abort&quot;</code> is left out on purpose: the server turns a panicking handler into a 500 with <code>catch_unwind</code>, and under abort the first panic would end the process and every open connection. A test fails if the scaffold ever sets it.
