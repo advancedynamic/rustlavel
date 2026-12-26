@@ -10,6 +10,7 @@ The Cargo workspace is `framework/`, not the repository root. Run `cargo` from t
 cd framework
 cargo test --workspace --all-features
 cargo clippy --workspace --all-features --all-targets -- -D warnings
+cargo fmt --all -- --check          # CI runs this first; `framework/rustfmt.toml` holds the one setting
 
 cargo test -p rustlavel-db --all-features --lib a_pool_never_opens      # one unit test, by name substring
 cargo test -p rustlavel-db --all-features --test sqlite                 # one integration test file
@@ -31,6 +32,8 @@ eval "$(./docker/env.sh db)"       # only the groups that are up: set-but-unreac
 ```
 
 `docker/env.sh` does not set `REDIS_URL`, or the `LEDGER_`, `BILLING_`, `PAYMENT_` and `OAUTH_TEST_DATABASE_URL` that `.github/workflows/ci.yml` sets; the compose file has no Redis at all. CI also runs the database-backed packages a second time against MySQL, which has found bugs PostgreSQL never showed. See `docker/README.md` for the fixtures.
+
+`./check-features.sh` (repository root) checks the meta-crate with each feature alone and every crate by itself. `--all-features` cannot catch a package that only builds because another is enabled, and `default = []`.
 
 The workspace run does not cover two things CI checks separately: `examples/blog` (`cargo build` inside it), and the starter kit templates in `rustlavel-cli/templates/`, which are only compiled once scaffolded (scaffold as above with `--with auth-kit`, then `cargo test` and clippy with `-D warnings` in the result).
 
@@ -56,6 +59,7 @@ The workspace run does not cover two things CI checks separately: `examples/blog
 - **Wiring is one explicit line per package.** A package that adds routes, middleware or state implements `Plugin` (`rustlavel-http/src/plugin.rs`) and the application passes it to `App::plugin`; services are read back from the typed context (`req.state::<T>()`).
 - **Observability hangs off the instrumentation bus in `rustlavel-core`.** Telescope, metrics, OTel and the debug bar consume events that are already emitted rather than hooking each package.
 - **The CLI is also a code distributor.** The starter kits are files under `rustlavel-cli/templates/`, embedded with `include_str!` and listed by hand (see `auth_kit.rs`). They belong to the user's project once written, and `rustlavel upgrade` (`upgrade.rs`) merges newer versions three ways, fetching the old base from crates.io.
+- **Validating a request names who may submit it.** `validate_authorized` and `Validator::authorized` take an `Authorization` and there is no version without one; `validate` and `Validator::from_request` are deprecated for that reason. Generated and example code uses `Authorization::anyone()` visibly rather than leaving the question out.
 - **Documentation is hand-written HTML in `docs/`.** `rustlavel-cli/tests/docs.rs` fails when a code block in the guide, cookbook or index page calls a method the framework does not define.
 
 ## Design rules (not optional)
