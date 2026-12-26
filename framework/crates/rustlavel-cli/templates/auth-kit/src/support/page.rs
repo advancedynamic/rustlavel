@@ -55,7 +55,7 @@ pub async fn shell(req: &Request, nav: &str) -> ViewContext {
 
     // Whatever a failed form left behind on the way here.
     //
-    // `validate(&mut req, ...)?` redirects a browser back to the form and
+    // `validate_authorized(&mut req, ..., ...)?` redirects a browser back to the form and
     // flashes the messages and the input; this is what puts them in front of
     // the template, so a controller that does nothing but propagate the error
     // with `?` still gets a redrawn form. The controllers below also render in
@@ -230,7 +230,7 @@ pub fn old(context: ViewContext, fields: &[(&str, Option<String>)]) -> ViewConte
 
 /// Validate a handful of values that have already been read out of the request.
 ///
-/// `validate(&mut req, ...)` reads the body itself and is the shorter road for
+/// `validate_authorized(&mut req, ..., ...)` reads the body itself and is the shorter road for
 /// a handler that only needs the values afterwards. These controllers have
 /// usually read and normalised the fields first — an address is lowercased
 /// before it is checked — so they hand the values in rather than the request.

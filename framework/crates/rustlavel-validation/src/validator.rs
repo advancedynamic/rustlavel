@@ -13,6 +13,7 @@
 //! the subset that was actually checked, so an unexpected extra field in the
 //! body cannot ride along into a database write.
 
+use crate::authorization::Authorization;
 use crate::check;
 use crate::errors::Errors;
 use crate::input::Input;
@@ -33,6 +34,9 @@ pub struct Validator {
     /// Both are captured from the request, since the response is built later.
     flash: Option<(std::sync::Arc<dyn rustlavel_http::Flash>, String)>,
     old_input: Option<rustlavel_core::Json>,
+    /// The caller was refused by their [`Authorization`]; every question this
+    /// validator is asked answers with that, and no rule runs.
+    forbidden: bool,
 }
 
 impl Validator {
@@ -41,9 +45,33 @@ impl Validator {
         Validator { input: input.into(), ..Validator::default() }
     }
 
+    /// Validate a request on behalf of whoever `authorization` allows.
+    ///
+    /// The authorization is checked now, against the request, and a caller it
+    /// refuses gets a `403` from [`validate`](Validator::validate) without any
+    /// rule having run. It also remembers whether the client wants JSON back, so
+    /// the failure response can be negotiated later, when the request is gone.
+    pub fn authorized(request: &mut Request, authorization: Authorization) -> Self {
+        let allowed = authorization.allows(request);
+        let mut validator = Validator::for_request(request);
+        validator.forbidden = !allowed;
+        validator
+    }
+
     /// Validate a request, remembering whether the client wants JSON back so
     /// the failure response can be negotiated later, when the request is gone.
+    ///
+    /// Takes no [`Authorization`], which is the problem: a form validated this
+    /// way is open to whoever finds the route, and nothing records that anybody
+    /// chose that.
+    #[deprecated(
+        note = "use `Validator::authorized(request, Authorization::anyone())` — or a real check — so the form says who may submit it"
+    )]
     pub fn from_request(request: &mut Request) -> Self {
+        Validator::for_request(request)
+    }
+
+    pub(crate) fn for_request(request: &mut Request) -> Self {
         let wants_json = request.wants_json();
 
         // Read before validating, because a failure has to hand back what was
@@ -110,6 +138,9 @@ impl Validator {
 
     /// Every message the rules produce. Empty when the input is valid.
     pub fn errors(&self) -> Errors {
+        if self.forbidden {
+            return Errors::forbidden().with_json(self.wants_json);
+        }
         let mut errors = Errors::new().with_json(self.wants_json);
         for (field, rules) in &self.fields {
             self.check(field, rules, &mut errors);
@@ -124,6 +155,11 @@ impl Validator {
     /// that still has the session — by the time a `Response` is built, the
     /// request is gone.
     fn leave_behind(&self, errors: Errors) -> Errors {
+        // A refusal leaves nothing behind: there are no messages to flash, and a
+        // caller who may not submit has no form to be sent back to.
+        if errors.is_forbidden() {
+            return errors;
+        }
         let Some((flash, back)) = &self.flash else { return errors };
 
         flash.flash(rustlavel_http::flash::ERRORS_KEY, errors.to_field_json());
@@ -847,7 +883,7 @@ mod tests {
         let mut request = Request::new(Method::Post, "/users")
             .with_json(Json::object([("email", "ada@example.com".into()), ("age", 36.into())]));
 
-        let data = Validator::from_request(&mut request)
+        let data = Validator::authorized(&mut request, Authorization::anyone())
             .rules(&[("email", "required|email"), ("age", "required|integer|min:18")])
             .validate()
             .unwrap();
@@ -864,7 +900,7 @@ mod tests {
             ("password_confirmation", "secret123"),
         ]);
 
-        let data = Validator::from_request(&mut request)
+        let data = Validator::authorized(&mut request, Authorization::anyone())
             .rules(&[("email", "required|email"), ("password", "required|min:8|confirmed")])
             .validate()
             .unwrap();
@@ -878,7 +914,7 @@ mod tests {
         let mut request = Request::new(Method::Post, "/register")
             .with_form(&[("email", "nope"), ("password", "short"), ("password_confirmation", "other")]);
 
-        let errors = Validator::from_request(&mut request)
+        let errors = Validator::authorized(&mut request, Authorization::anyone())
             .rules(&[("email", "required|email"), ("password", "required|min:8|confirmed")])
             .validate()
             .unwrap_err();
@@ -893,7 +929,7 @@ mod tests {
         let mut request =
             Request::new(Method::Post, "/api/users").with_json(Json::object([("email", "no".into())]));
 
-        let errors = Validator::from_request(&mut request).rule("email", "email").validate().unwrap_err();
+        let errors = Validator::authorized(&mut request, Authorization::anyone()).rule("email", "email").validate().unwrap_err();
         assert!(errors.wants_json());
     }
 
@@ -901,7 +937,7 @@ mod tests {
     fn query_string_values_validate_like_any_other_input() {
         let mut request = Request::new(Method::Get, "/search?page=2&per_page=500");
 
-        let errors = Validator::from_request(&mut request)
+        let errors = Validator::authorized(&mut request, Authorization::anyone())
             .rules(&[("page", "integer|min:1"), ("per_page", "integer|max:100")])
             .validate()
             .unwrap_err();

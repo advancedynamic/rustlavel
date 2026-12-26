@@ -23,6 +23,11 @@ pub struct Errors {
     /// session to leave the messages in, which is when this falls back to
     /// rendering them as text.
     back: Option<String>,
+    /// The caller was not allowed to submit at all, so the rules never ran.
+    /// Answers `403` rather than `422`, and carries no field messages: telling a
+    /// refused caller which fields were wrong would be telling them about a form
+    /// they may not use.
+    forbidden: bool,
 }
 
 impl Errors {
@@ -32,6 +37,25 @@ impl Errors {
 
     /// The status a failed validation answers with.
     pub const STATUS: Status = Status::UNPROCESSABLE;
+
+    /// What a caller gets who was not allowed to submit.
+    pub const FORBIDDEN_MESSAGE: &'static str = "This action is unauthorized.";
+
+    /// A refusal rather than a validation failure. See
+    /// [`Authorization`](crate::Authorization).
+    pub fn forbidden() -> Self {
+        Errors { forbidden: true, ..Errors::default() }
+    }
+
+    /// Whether this is a refusal to take the submission at all.
+    pub fn is_forbidden(&self) -> bool {
+        self.forbidden
+    }
+
+    /// `403` for a refusal, `422` for a failed rule.
+    pub fn status(&self) -> Status {
+        if self.forbidden { Status::FORBIDDEN } else { Errors::STATUS }
+    }
 
     pub fn add(&mut self, field: impl Into<String>, message: impl Into<String>) {
         self.fields.entry(field.into()).or_default().push(message.into());
@@ -61,8 +85,10 @@ impl Errors {
         self.fields.values().flatten().map(String::as_str)
     }
 
+    /// Whether there is nothing to report. A refusal is not empty even though it
+    /// carries no field messages: `is_empty` is how callers ask "did this pass".
     pub fn is_empty(&self) -> bool {
-        self.fields.is_empty()
+        self.fields.is_empty() && !self.forbidden
     }
 
     /// The number of messages, not the number of fields — one field can fail
@@ -116,6 +142,9 @@ impl Errors {
     /// failure, and a count of the rest so a client that only shows one line
     /// still tells the user there is more to fix.
     pub fn summary(&self) -> String {
+        if self.forbidden {
+            return Errors::FORBIDDEN_MESSAGE.to_string();
+        }
         let Some(first) = self.messages().next() else {
             return "The given data was invalid.".to_string();
         };
@@ -142,6 +171,9 @@ impl Errors {
     }
 
     pub fn to_json(&self) -> Json {
+        if self.forbidden {
+            return Json::object([("message", Json::from(Errors::FORBIDDEN_MESSAGE))]);
+        }
         let errors = self.fields.iter().map(|(field, messages)| {
             let messages = messages.iter().map(|m| Json::from(m.as_str())).collect();
             (field.clone(), Json::Array(messages))
@@ -191,6 +223,16 @@ impl From<Errors> for Json {
 /// with no session middleware gets.
 impl IntoResponse for Errors {
     fn into_response(self) -> Response {
+        if self.forbidden {
+            // Never a redirect back to the form: a refused caller has no form to
+            // be sent back to, and nothing was flashed for them.
+            let response = Response::new(Status::FORBIDDEN);
+            return if self.wants_json {
+                response.with_json(self.to_json())
+            } else {
+                response.with_text(Errors::FORBIDDEN_MESSAGE)
+            };
+        }
         if self.wants_json {
             return Response::new(Errors::STATUS).with_json(self.to_json());
         }

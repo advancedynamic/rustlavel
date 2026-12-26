@@ -7,7 +7,7 @@
 
 use rustlavel_auth::{AppKey, Csrf, MemoryStore, SessionManager};
 use rustlavel_http::{Method, Request, Response, Router, TestClient};
-use rustlavel_validation::validate;
+use rustlavel_validation::{Authorization, validate_authorized};
 
 /// A two-page application: a form, and something that validates a submission.
 ///
@@ -39,8 +39,9 @@ fn client() -> TestClient {
     });
 
     router.post("/subscribe", |mut req: Request| async move {
-        match validate(
+        match validate_authorized(
             &mut req,
+            Authorization::anyone(),
             &[("name", "required|max:60"), ("email", "required|email"), ("password", "required|min:8")],
         )
         .await
@@ -148,7 +149,7 @@ async fn without_a_session_it_falls_back_to_text_rather_than_breaking() {
     // plainer one.
     let mut router = Router::new();
     router.post("/subscribe", |mut req: Request| async move {
-        match validate(&mut req, &[("email", "required|email")]).await {
+        match validate_authorized(&mut req, Authorization::anyone(), &[("email", "required|email")]).await {
             Ok(_) => Response::text("ok"),
             Err(errors) => rustlavel_http::IntoResponse::into_response(errors),
         }
@@ -181,7 +182,7 @@ async fn a_page_that_touches_no_session_falls_back_to_the_referer() {
     router.middleware(SessionManager::new(&AppKey::from_bytes([4u8; 32]), MemoryStore::new()));
     router.get("/plain", |_req: Request| async { Response::html("<form method=post></form>") });
     router.post("/plain", |mut req: Request| async move {
-        match validate(&mut req, &[("email", "required|email")]).await {
+        match validate_authorized(&mut req, Authorization::anyone(), &[("email", "required|email")]).await {
             Ok(_) => Response::text("ok"),
             Err(errors) => rustlavel_http::IntoResponse::into_response(errors),
         }
@@ -214,7 +215,7 @@ async fn it_works_behind_the_csrf_check() {
         ))
     });
     router.post("/subscribe", |mut req: Request| async move {
-        match validate(&mut req, &[("email", "required|email")]).await {
+        match validate_authorized(&mut req, Authorization::anyone(), &[("email", "required|email")]).await {
             Ok(_) => Response::text("ok"),
             Err(errors) => rustlavel_http::IntoResponse::into_response(errors),
         }

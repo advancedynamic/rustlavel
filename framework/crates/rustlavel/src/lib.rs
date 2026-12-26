@@ -192,7 +192,10 @@ pub mod prelude {
     #[cfg(feature = "storage")]
     pub use rustlavel_storage::{Storage, Visibility};
     #[cfg(feature = "validation")]
-    pub use rustlavel_validation::{Errors, Rule, Validated, validate};
+    // `validate` is deprecated, and stays here so existing code keeps compiling;
+    // the warning belongs at the call site, not on this line.
+    #[allow(deprecated)]
+    pub use rustlavel_validation::{Authorization, Errors, Rule, Validated, validate, validate_authorized};
     #[cfg(feature = "view")]
     pub use crate::Views;
     #[cfg(feature = "view")]

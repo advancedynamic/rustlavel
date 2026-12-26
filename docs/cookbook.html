@@ -40,7 +40,7 @@ to the form with the messages and the old input, and a JSON client gets a <code>
 in Laravel&rsquo;s shape. One handler serves both.</p>
 
 <pre><code>pub async fn store(mut req: Request) -&gt; Result&lt;Response, Errors&gt; {
-    let data = validate(&amp;mut req, &amp;[
+    let data = validate_authorized(&amp;mut req, Authorization::anyone(), &amp;[
         ("title", "required|max:120"),
         ("body",  "required|min:10"),
     ]).await?;
@@ -55,6 +55,11 @@ in Laravel&rsquo;s shape. One handler serves both.</p>
 
     Ok(Response::see_other(format!("/posts/{}", post.id)))
 }</code></pre>
+
+<p>Validation takes a second argument on purpose: who may submit. There is no version
+without it, so a form cannot be left open by forgetting to ask. <code>Authorization::anyone()</code>
+says the route is public; <code>Authorization::check(|req| ...)</code> asks the request, and a caller it
+refuses gets a <code>403</code> before any rule runs, so they learn nothing about the fields.</p>
 
 <p>The form reads what the failed request left behind:</p>
 

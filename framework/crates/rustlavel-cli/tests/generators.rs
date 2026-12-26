@@ -138,7 +138,10 @@ fn make_crud_keeps_the_model_the_migration_and_the_form_in_step() {
     }
     assert!(controller.contains("(\"title\", \"required|string|max:255\"),"), "{controller}");
     assert!(controller.contains("(\"email\", \"nullable|string|max:255\"),"), "{controller}");
-    assert!(controller.contains("validate(&mut req, RULES).await"), "{controller}");
+    assert!(
+        controller.contains("validate_authorized(&mut req, Authorization::anyone(), RULES).await"),
+        "{controller}"
+    );
 
     let form = read(&app.join("resources/views/posts/form.rl.html"));
     for column in ["title", "body", "published", "views", "email"] {

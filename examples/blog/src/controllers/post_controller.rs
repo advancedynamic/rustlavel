@@ -1,5 +1,5 @@
 use rustlavel::prelude::*;
-use rustlavel::validation::{Errors, validate};
+use rustlavel::validation::{Authorization, Errors, validate_authorized};
 
 use crate::models::post::Post;
 
@@ -41,8 +41,11 @@ impl PostController {
     /// A validation failure returns through `?` as a 422: each error type
     /// decides its own response, so nothing is unwrapped here.
     pub async fn store(mut req: Request) -> Result<Response, Errors> {
-        let data = validate(
+        // Anyone may write a post in this example. A real blog would say
+        // `Authorization::check(|req| ...)` against its own sign-in.
+        let data = validate_authorized(
             &mut req,
+            Authorization::anyone(),
             &[("title", "required|string|max:120"), ("body", "required|string|min:10")],
         )
         .await?;
