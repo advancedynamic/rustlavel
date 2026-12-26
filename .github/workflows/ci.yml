@@ -231,3 +231,21 @@ jobs:
           workspaces: framework
       - working-directory: framework
         run: cargo package --workspace --allow-dirty --no-verify
+
+  features:
+    name: Every package builds on its own
+    runs-on: ubuntu-latest
+    # Every other job builds with `--all-features`, the one configuration in
+    # which a package that relies on another being enabled cannot fail. This
+    # one checks the meta-crate with each feature alone and each crate by
+    # itself, which is what an application's `Cargo.toml` asks for.
+    # `check-features.sh` reads the feature list from the manifest.
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.98.0
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: framework
+      - run: ./check-features.sh
