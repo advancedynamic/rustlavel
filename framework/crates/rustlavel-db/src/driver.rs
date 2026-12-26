@@ -58,6 +58,17 @@ pub trait DriverConnection: Send {
 
     /// Say goodbye politely, then hang up.
     fn close(self: Box<Self>) -> BoxFuture<'static, ()>;
+
+    /// Whether the server is still there: one round trip that touches nothing.
+    ///
+    /// The pool asks this of a connection that has sat idle, because a
+    /// connection can die while nobody is using it — a restart, a failover, a
+    /// firewall forgetting the session — and the first anybody learns of it is
+    /// the query that fails. A provided method, so a driver outside this crate
+    /// keeps compiling; every database here answers `select 1`.
+    fn ping(&mut self) -> BoxFuture<'_, Result<()>> {
+        Box::pin(async move { self.simple_query("select 1").await.map(|_| ()) })
+    }
 }
 
 /// Opens connections, and knows what dialect they speak.

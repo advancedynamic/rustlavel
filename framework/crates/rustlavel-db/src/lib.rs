@@ -212,7 +212,23 @@ impl Database {
     /// a half-finished transaction behind.
     pub async fn begin(&self) -> Result<Transaction> {
         let mut connection = self.pool.acquire().await?;
-        connection.simple_query(self.dialect.begin_sql()).await?;
+        if let Err(error) = connection.simple_query(self.dialect.begin_sql()).await {
+            // A connection that turns out to be dead *at the very first
+            // statement* is retried once on a new one. This is the one place
+            // where that is safe by construction: nothing has run, and a
+            // transaction the server never saw — or saw and then lost with its
+            // session — leaves nothing behind. A lost connection further in is
+            // not retried anywhere in this crate: the statement may already have
+            // been applied, and running it again would apply it twice.
+            if !connection.is_broken() {
+                return Err(error);
+            }
+            // Given back before the next acquire, not after: a pool of one
+            // would otherwise wait for a connection this task is holding.
+            drop(connection);
+            connection = self.pool.acquire().await?;
+            connection.simple_query(self.dialect.begin_sql()).await?;
+        }
         Ok(Transaction {
             connection: Some(connection),
             dialect: Arc::clone(&self.dialect),
@@ -371,5 +387,139 @@ mod tests {
     fn quotes_qualified_names_part_by_part() {
         assert_eq!(quote_identifier("public.users").unwrap(), "\"public\".\"users\"");
         assert!(quote_identifier("public.users; drop table x").is_err());
+    }
+
+    /// A driver whose first connection is dead on arrival at its first
+    /// statement, and whose pool holds exactly one connection — the shape in
+    /// which retrying while still holding the dead connection would wait
+    /// forever for a permit this very task owns.
+    struct DeadFirst {
+        opened: Arc<std::sync::atomic::AtomicUsize>,
+    }
+
+    struct Line {
+        dead: bool,
+        broken: bool,
+    }
+
+    impl crate::driver::DriverConnection for Line {
+        fn query<'a>(
+            &'a mut self,
+            _sql: &'a str,
+            _params: &'a [Value],
+        ) -> crate::driver::BoxFuture<'a, Result<crate::driver::QueryResult>> {
+            Box::pin(async { Err(Error::msg("not a real connection")) })
+        }
+
+        fn simple_query<'a>(
+            &'a mut self,
+            _sql: &'a str,
+        ) -> crate::driver::BoxFuture<'a, Result<crate::driver::QueryResult>> {
+            if self.dead {
+                self.broken = true;
+                return Box::pin(async { Err(Error::msg("connection reset by peer")) });
+            }
+            Box::pin(async { Ok(crate::driver::QueryResult::default()) })
+        }
+
+        fn is_broken(&self) -> bool {
+            self.broken
+        }
+
+        fn in_transaction(&self) -> bool {
+            false
+        }
+
+        fn close(self: Box<Self>) -> crate::driver::BoxFuture<'static, ()> {
+            Box::pin(async {})
+        }
+    }
+
+    impl Driver for DeadFirst {
+        fn dialect(&self) -> Arc<dyn Dialect> {
+            Arc::new(crate::dialect::Postgres)
+        }
+
+        fn connect(&self) -> crate::driver::BoxFuture<'_, Result<Box<dyn crate::driver::DriverConnection>>> {
+            let number = self.opened.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            Box::pin(async move {
+                Ok(Box::new(Line { dead: number == 0, broken: false })
+                    as Box<dyn crate::driver::DriverConnection>)
+            })
+        }
+
+        fn describe(&self) -> String {
+            "test://dead-first".into()
+        }
+
+        fn max_connections(&self) -> usize {
+            1
+        }
+    }
+
+    #[tokio::test]
+    async fn begin_retries_once_on_a_new_connection_even_in_a_pool_of_one() {
+        let opened = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let db = Database::with_driver(Arc::new(DeadFirst { opened: Arc::clone(&opened) }));
+
+        // A timeout, because the failure this guards against is not an error
+        // but a task waiting for a permit it holds itself.
+        let started = tokio::time::timeout(std::time::Duration::from_secs(5), db.begin())
+            .await
+            .expect("begin hung: the dead connection was held while a new one was awaited");
+
+        assert!(started.is_ok(), "the retry on a second connection should have succeeded");
+        assert_eq!(opened.load(std::sync::atomic::Ordering::SeqCst), 2);
+    }
+
+    #[tokio::test]
+    async fn begin_does_not_retry_an_error_that_is_not_a_lost_connection() {
+        // A refusal from a live server — a syntax error, a permission — is not
+        // a dead connection, and a second attempt would only repeat it.
+        struct Refusing;
+        impl crate::driver::DriverConnection for Refusing {
+            fn query<'a>(
+                &'a mut self,
+                _: &'a str,
+                _: &'a [Value],
+            ) -> crate::driver::BoxFuture<'a, Result<crate::driver::QueryResult>> {
+                Box::pin(async { Err(Error::msg("no")) })
+            }
+            fn simple_query<'a>(
+                &'a mut self,
+                _: &'a str,
+            ) -> crate::driver::BoxFuture<'a, Result<crate::driver::QueryResult>> {
+                Box::pin(async { Err(Error::msg("permission denied")) })
+            }
+            fn is_broken(&self) -> bool {
+                false
+            }
+            fn in_transaction(&self) -> bool {
+                false
+            }
+            fn close(self: Box<Self>) -> crate::driver::BoxFuture<'static, ()> {
+                Box::pin(async {})
+            }
+        }
+        struct Live(Arc<std::sync::atomic::AtomicUsize>);
+        impl Driver for Live {
+            fn dialect(&self) -> Arc<dyn Dialect> {
+                Arc::new(crate::dialect::Postgres)
+            }
+            fn connect(&self) -> crate::driver::BoxFuture<'_, Result<Box<dyn crate::driver::DriverConnection>>> {
+                self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                Box::pin(async { Ok(Box::new(Refusing) as Box<dyn crate::driver::DriverConnection>) })
+            }
+            fn describe(&self) -> String {
+                "test://live".into()
+            }
+        }
+
+        let opened = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let db = Database::with_driver(Arc::new(Live(Arc::clone(&opened))));
+
+        let error = db.begin().await.err().expect("the server said no");
+        assert!(error.to_string().contains("permission denied"), "{error}");
+        assert_eq!(opened.load(std::sync::atomic::Ordering::SeqCst), 1, "no second attempt");
     }
 }

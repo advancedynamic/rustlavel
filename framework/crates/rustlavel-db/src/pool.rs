@@ -13,17 +13,40 @@ use crate::driver::{Driver, DriverConnection};
 use rustlavel_core::{Error, Result};
 use std::collections::VecDeque;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard};
+use std::time::{Duration, Instant};
 use tokio::sync::Semaphore;
+
+/// How long a connection may sit idle before it is asked whether it is still
+/// alive. A connection used a moment ago is not pinged: the check would cost a
+/// round trip on every borrow to catch something that only happens to
+/// connections nobody was using.
+const PING_AFTER: Duration = Duration::from_secs(1);
+
+/// How long a ping may take. A connection whose far end vanished without a
+/// reset — a NAT table that forgot it — never answers, and waiting for it would
+/// be slower than the failure the ping exists to avoid.
+const PING_TIMEOUT: Duration = Duration::from_secs(5);
+
+/// A connection waiting in the pool.
+struct Idle {
+    /// The credential generation it was opened under, so one belonging to a
+    /// rotated credential can be told apart from one that is still current.
+    generation: u64,
+    /// When it was handed back, which is how long it has been unobserved.
+    since: Instant,
+    connection: Box<dyn DriverConnection>,
+}
 
 struct Inner {
     driver: Arc<dyn Driver>,
-    /// Each idle connection beside the credential generation it was opened
-    /// under, so one belonging to a rotated credential can be told apart from
-    /// one that is still current.
-    idle: Mutex<VecDeque<(u64, Box<dyn DriverConnection>)>>,
+    idle: Mutex<VecDeque<Idle>>,
     /// Bounds how many connections exist at once, including those in use.
     permits: Arc<Semaphore>,
+    /// [`PING_AFTER`], in nanoseconds, settable so a test can ask for zero
+    /// instead of sleeping.
+    ping_after: AtomicU64,
 }
 
 #[derive(Clone)]
@@ -49,7 +72,7 @@ impl Inner {
     /// thread panicked while holding it, and none of these sections can panic;
     /// taking the whole pool down over somebody else's panic would turn one
     /// failed request into every request failing.
-    fn idle(&self) -> MutexGuard<'_, VecDeque<(u64, Box<dyn DriverConnection>)>> {
+    fn idle(&self) -> MutexGuard<'_, VecDeque<Idle>> {
         self.idle.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 }
@@ -59,7 +82,20 @@ impl Pool {
     /// application still boots when the database is briefly unavailable.
     pub fn new(driver: Arc<dyn Driver>) -> Self {
         let permits = Arc::new(Semaphore::new(driver.max_connections().max(1)));
-        Pool { inner: Arc::new(Inner { driver, idle: Mutex::new(VecDeque::new()), permits }) }
+        Pool {
+            inner: Arc::new(Inner {
+                driver,
+                idle: Mutex::new(VecDeque::new()),
+                permits,
+                ping_after: AtomicU64::new(PING_AFTER.as_nanos() as u64),
+            }),
+        }
+    }
+
+    /// Change how long a connection may sit idle before it is pinged on the way
+    /// out. One second by default; zero pings every reused connection.
+    pub fn set_ping_after(&self, idle: Duration) {
+        self.inner.ping_after.store(idle.as_nanos().min(u64::MAX as u128) as u64, Ordering::Relaxed);
     }
 
     /// Open one connection immediately, so a misconfiguration is reported at
@@ -87,26 +123,49 @@ impl Pool {
 
         let generation = self.inner.driver.generation();
 
+        let ping_after = Duration::from_nanos(self.inner.ping_after.load(Ordering::Relaxed));
+
         // Discard anything opened under a credential that has since been
         // replaced. Such a connection usually still *works* — a database
         // authenticates once, at connect time — which is exactly why it has to
         // be dropped deliberately: left alone it would keep an access granted
         // by a revoked account alive for as long as the process runs.
         loop {
-            let Some((opened_under, connection)) = self.inner.idle().pop_front() else {
+            // Popped with the lock released again before anything is awaited.
+            let Some(idle) = self.inner.idle().pop_front() else {
                 break;
             };
 
-            if opened_under == generation {
-                return Ok(PooledConnection {
-                    connection: Some(connection),
-                    generation,
-                    pool: Arc::clone(&self.inner),
-                    _permit: permit,
-                });
+            // Generation first: there is no point asking a connection whether
+            // it is alive when it is about to be closed for another reason.
+            if idle.generation != generation {
+                idle.connection.close().await;
+                continue;
             }
 
-            connection.close().await;
+            let mut connection = idle.connection;
+
+            // One that has sat idle may have died there. Asked *here*, on the
+            // bare connection and before it is wrapped in a
+            // [`PooledConnection`]: wrapped first, an `acquire` cancelled
+            // mid-ping would run `Drop`, which puts the connection back in the
+            // queue with a half-read reply still on the wire. Unwrapped, a
+            // cancelled ping just drops the socket.
+            if idle.since.elapsed() >= ping_after {
+                let answered =
+                    matches!(tokio::time::timeout(PING_TIMEOUT, connection.ping()).await, Ok(Ok(())));
+                if !answered || connection.is_broken() {
+                    connection.close().await;
+                    continue;
+                }
+            }
+
+            return Ok(PooledConnection {
+                connection: Some(connection),
+                generation,
+                pool: Arc::clone(&self.inner),
+                _permit: permit,
+            });
         }
 
         let connection = self.inner.driver.connect().await?;
@@ -152,8 +211,8 @@ impl Pool {
     pub async fn close_idle(&self, limit: usize) -> usize {
         let mut closed = 0;
         while closed < limit {
-            let Some((_, connection)) = self.inner.idle().pop_front() else { break };
-            connection.close().await;
+            let Some(idle) = self.inner.idle().pop_front() else { break };
+            idle.connection.close().await;
             closed += 1;
         }
         closed
@@ -164,8 +223,8 @@ impl Pool {
         // Taken out first and closed afterwards: closing is network I/O, and
         // nothing that slow may happen while the idle queue is locked.
         let drained: Vec<_> = self.inner.idle().drain(..).collect();
-        for (_, connection) in drained {
-            connection.close().await;
+        for idle in drained {
+            idle.connection.close().await;
         }
     }
 
@@ -188,7 +247,7 @@ impl Pool {
             let mut superseded = Vec::new();
             let mut keeping = VecDeque::with_capacity(idle.len());
             for entry in idle.drain(..) {
-                if entry.0 == generation {
+                if entry.generation == generation {
                     keeping.push_back(entry);
                 } else {
                     superseded.push(entry);
@@ -199,8 +258,8 @@ impl Pool {
         };
 
         let closed = superseded.len();
-        for (_, connection) in superseded {
-            connection.close().await;
+        for idle in superseded {
+            idle.connection.close().await;
         }
         closed
     }
@@ -254,7 +313,11 @@ impl Drop for PooledConnection {
         // `_permit` is dropped with the rest of the fields. That ordering is
         // the whole fix: the next caller cannot win this permit without also
         // finding this connection waiting for it.
-        self.pool.idle().push_back((self.generation, connection));
+        self.pool.idle().push_back(Idle {
+            generation: self.generation,
+            since: Instant::now(),
+            connection,
+        });
     }
 }
 
@@ -301,6 +364,13 @@ mod tests {
         fn close(self: Box<Self>) -> BoxFuture<'static, ()> {
             self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
             Box::pin(async {})
+        }
+
+        // `simple_query` above always fails, and the default ping goes through
+        // it: left alone, every reused connection older than the threshold
+        // would look dead.
+        fn ping(&mut self) -> BoxFuture<'_, Result<()>> {
+            Box::pin(async { Ok(()) })
         }
     }
 
@@ -563,5 +633,173 @@ mod tests {
     async fn the_pool_carries_its_drivers_dialect() {
         let pool = Pool::new(Arc::new(Unreachable));
         assert_eq!(pool.dialect().name(), "postgres");
+    }
+
+    /// A connection that can be killed from outside, the way a restarted
+    /// server or a firewall that forgot the session kills one: nobody is using
+    /// it when it happens.
+    struct Mortal {
+        rig: Arc<Rig>,
+        /// This connection's own switch. A killed connection stays dead; one
+        /// opened afterwards is alive, as a restarted server's would be.
+        alive: Arc<std::sync::atomic::AtomicBool>,
+    }
+
+    impl DriverConnection for Mortal {
+        fn query<'a>(
+            &'a mut self,
+            _sql: &'a str,
+            _params: &'a [crate::value::Value],
+        ) -> BoxFuture<'a, Result<crate::driver::QueryResult>> {
+            Box::pin(async { Err(Error::msg("not a real connection")) })
+        }
+
+        fn simple_query<'a>(
+            &'a mut self,
+            _sql: &'a str,
+        ) -> BoxFuture<'a, Result<crate::driver::QueryResult>> {
+            Box::pin(async { Err(Error::msg("not a real connection")) })
+        }
+
+        fn is_broken(&self) -> bool {
+            false
+        }
+
+        fn in_transaction(&self) -> bool {
+            false
+        }
+
+        fn close(self: Box<Self>) -> BoxFuture<'static, ()> {
+            self.rig.closed.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            Box::pin(async {})
+        }
+
+        fn ping(&mut self) -> BoxFuture<'_, Result<()>> {
+            self.rig.pings.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            let alive = self.alive.load(std::sync::atomic::Ordering::SeqCst);
+            Box::pin(async move {
+                if alive { Ok(()) } else { Err(Error::msg("server has gone away")) }
+            })
+        }
+    }
+
+    /// The switches and counters a test reaches the driver through.
+    #[derive(Default)]
+    struct Rig {
+        /// The switch of every connection opened so far.
+        switches: Mutex<Vec<Arc<std::sync::atomic::AtomicBool>>>,
+        generation: std::sync::atomic::AtomicU64,
+        opened: std::sync::atomic::AtomicUsize,
+        pings: std::sync::atomic::AtomicUsize,
+        closed: std::sync::atomic::AtomicUsize,
+    }
+
+    impl Rig {
+        fn count(counter: &std::sync::atomic::AtomicUsize) -> usize {
+            counter.load(std::sync::atomic::Ordering::SeqCst)
+        }
+
+        /// Every connection opened so far stops answering.
+        fn kill_all(&self) {
+            for switch in self.switches.lock().unwrap().iter() {
+                switch.store(false, std::sync::atomic::Ordering::SeqCst);
+            }
+        }
+    }
+
+    struct Fragile(Arc<Rig>);
+
+    impl Driver for Fragile {
+        fn dialect(&self) -> Arc<dyn Dialect> {
+            Arc::new(Postgres)
+        }
+
+        fn connect(&self) -> BoxFuture<'_, Result<Box<dyn DriverConnection>>> {
+            self.0.opened.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            let alive = Arc::new(std::sync::atomic::AtomicBool::new(true));
+            self.0.switches.lock().unwrap().push(Arc::clone(&alive));
+            let connection = Mortal { rig: Arc::clone(&self.0), alive };
+            Box::pin(async move { Ok(Box::new(connection) as Box<dyn DriverConnection>) })
+        }
+
+        fn describe(&self) -> String {
+            "test://fragile".into()
+        }
+
+        fn generation(&self) -> u64 {
+            self.0.generation.load(std::sync::atomic::Ordering::SeqCst)
+        }
+    }
+
+    fn fragile() -> (Pool, Arc<Rig>) {
+        let rig = Arc::new(Rig::default());
+        (Pool::new(Arc::new(Fragile(Arc::clone(&rig)))), rig)
+    }
+
+    #[tokio::test]
+    async fn a_connection_used_a_moment_ago_is_not_pinged() {
+        // The default threshold is a second, and nothing here waits that long:
+        // pinging every borrow would add a round trip to every query.
+        let (pool, rig) = fragile();
+
+        drop(pool.acquire().await.unwrap());
+        settle().await;
+        drop(pool.acquire().await.unwrap());
+        settle().await;
+
+        assert_eq!(Rig::count(&rig.opened), 1);
+        assert_eq!(Rig::count(&rig.pings), 0);
+    }
+
+    #[tokio::test]
+    async fn a_connection_that_sat_idle_is_pinged_before_it_is_reused() {
+        let (pool, rig) = fragile();
+        pool.set_ping_after(Duration::ZERO);
+
+        drop(pool.acquire().await.unwrap());
+        settle().await;
+        drop(pool.acquire().await.unwrap());
+        settle().await;
+
+        assert_eq!(Rig::count(&rig.pings), 1, "asked once, on the way out");
+        assert_eq!(Rig::count(&rig.opened), 1, "it answered, so it was reused");
+        assert_eq!(Rig::count(&rig.closed), 0);
+    }
+
+    /// The case the ping exists for. Without it the borrower is handed a dead
+    /// connection and the first query on it is the one that fails.
+    #[tokio::test]
+    async fn an_idle_connection_that_died_is_replaced_rather_than_handed_out() {
+        let (pool, rig) = fragile();
+        pool.set_ping_after(Duration::ZERO);
+
+        drop(pool.acquire().await.unwrap());
+        settle().await;
+        assert_eq!(pool.idle_count().await, 1);
+
+        // The server goes away while the connection sits in the pool.
+        rig.kill_all();
+        drop(pool.acquire().await.unwrap());
+        settle().await;
+
+        assert_eq!(Rig::count(&rig.opened), 2, "a new connection was opened");
+        assert_eq!(Rig::count(&rig.closed), 1, "the dead one was closed, not handed out");
+        assert_eq!(pool.idle_count().await, 1, "and the pool holds the fresh one");
+    }
+
+    #[tokio::test]
+    async fn a_connection_from_a_rotated_credential_is_closed_without_being_pinged() {
+        let (pool, rig) = fragile();
+        pool.set_ping_after(Duration::ZERO);
+
+        drop(pool.acquire().await.unwrap());
+        settle().await;
+        rig.generation.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        drop(pool.acquire().await.unwrap());
+        settle().await;
+
+        assert_eq!(Rig::count(&rig.closed), 1, "retired for its credential");
+        assert_eq!(Rig::count(&rig.pings), 0, "and not asked anything first");
+        assert_eq!(Rig::count(&rig.opened), 2);
     }
 }
