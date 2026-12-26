@@ -35,7 +35,8 @@ pub struct Throttle {
 }
 
 impl Throttle {
-    /// `max` requests per `window`, keyed by client IP and route.
+    /// `max` requests per `window`, keyed by client network and route — the
+    /// address for IPv4, the `/64` for IPv6.
     pub fn new(cache: &CacheStore, max: u64, window: Duration) -> Self {
         Throttle {
             limiter: RateLimiter::new(cache.driver_handle()),
@@ -77,13 +78,17 @@ impl Throttle {
     }
 }
 
-/// IP plus route, so a client that is being throttled on `/api/search` can
-/// still reach `/api/health`.
+/// Client network plus route, so a client that is being throttled on
+/// `/api/search` can still reach `/api/health`.
+///
+/// The network, not the address: an IPv6 client owns a whole `/64`, so keying
+/// on the address would give it a fresh allowance for every address it cares to
+/// use. For IPv4 the two are the same thing.
 ///
 /// A request with no discoverable IP falls into one shared bucket rather than
 /// escaping the limit — failing closed is the only safe direction here.
 fn default_key(request: &Request) -> String {
-    let who = request.ip().unwrap_or_else(|| "unknown".to_string());
+    let who = request.ip_network().unwrap_or_else(|| "unknown".to_string());
     let what = request.route().unwrap_or_else(|| request.path());
     format!("{who}|{what}")
 }
@@ -285,5 +290,33 @@ mod tests {
 
         client.send(from("10.0.0.9", "/api/search")).await.assert_ok();
         client.send(from("10.0.0.9", "/api/search")).await.assert_status(429);
+    }
+
+    #[tokio::test]
+    async fn an_ipv6_client_cannot_escape_by_changing_the_low_half_of_its_address() {
+        let client = client(Throttle::with_driver(store(), 1, Duration::from_secs(60)));
+        let from6 = |address: &str| {
+            Request::new(Method::Get, "/api/search")
+                .with_peer(format!("[{address}]:44321").parse().expect("an address"))
+        };
+
+        client.send(from6("2001:db8:a:b::1")).await.assert_ok();
+        // Same /64, different address: the same client.
+        client.send(from6("2001:db8:a:b:dead:beef:0:2")).await.assert_status(429);
+        // Another /64 is another client.
+        client.send(from6("2001:db8:a:c::1")).await.assert_ok();
+    }
+
+    #[tokio::test]
+    async fn an_ipv4_client_on_a_dual_stack_listener_does_not_share_a_bucket_with_the_rest() {
+        let client = client(Throttle::with_driver(store(), 1, Duration::from_secs(60)));
+        let mapped = |address: &str| {
+            Request::new(Method::Get, "/api/search")
+                .with_peer(format!("[::ffff:{address}]:44321").parse().expect("an address"))
+        };
+
+        client.send(mapped("203.0.113.9")).await.assert_ok();
+        client.send(mapped("203.0.113.9")).await.assert_status(429);
+        client.send(mapped("203.0.113.10")).await.assert_ok();
     }
 }

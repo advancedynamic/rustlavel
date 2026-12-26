@@ -102,7 +102,7 @@ fn upstreams() -> (Upstream, Upstream) {
 fn client_of(request: &Request) -> String {
     match request.header("authorization").and_then(|value| value.strip_prefix("Bearer ")) {
         Some(token) => rustlavel::auth::hashing::sha256_hex(token.as_bytes()),
-        None => request.ip().unwrap_or_else(|| "anonymous".to_string()),
+        None => request.ip_network().unwrap_or_else(|| "anonymous".to_string()),
     }
 }
 

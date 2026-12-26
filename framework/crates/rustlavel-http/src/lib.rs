@@ -51,7 +51,7 @@ pub use json_resource::{Attributes, JsonResource, ResourceResponse, attributes};
 pub use method::Method;
 pub use middleware::{Middleware, Next};
 pub use plugin::{Plugin, Setup};
-pub use request::Request;
+pub use request::{Request, network_of};
 pub use request_id::RequestId;
 pub use response::{IntoResponse, Response};
 pub use router::{NamedRoutes, Resource, Route, RouteHandle, Router};
