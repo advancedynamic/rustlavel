@@ -181,8 +181,7 @@ mod tests {
 
     #[test]
     fn several_registered_uris_each_match_only_themselves() {
-        let registered =
-            vec!["https://a.test/cb".to_string(), "https://a.test/other".to_string()];
+        let registered = vec!["https://a.test/cb".to_string(), "https://a.test/other".to_string()];
 
         assert!(is_registered(&registered, "https://a.test/other"));
         assert!(!is_registered(&registered, "https://a.test/oth"));

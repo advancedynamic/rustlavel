@@ -56,9 +56,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
     let target = env!("CARGO_PKG_VERSION");
 
     if manifest.version == target {
-        console::info(&format!(
-            "Already on {target}. Nothing to upgrade."
-        ));
+        console::info(&format!("Already on {target}. Nothing to upgrade."));
         return Ok(());
     }
 
@@ -130,7 +128,8 @@ pub fn run(args: &[String]) -> Result<(), String> {
                 if ours == theirs {
                     untouched += 1;
                 } else {
-                    let result = merge::merge("", &ours, &theirs, "yours", &format!("rustlavel {target}"));
+                    let result =
+                        merge::merge("", &ours, &theirs, "yours", &format!("rustlavel {target}"));
                     if result.conflicts == 0 {
                         clean += 1;
                         console::updated(path);
@@ -147,7 +146,13 @@ pub fn run(args: &[String]) -> Result<(), String> {
                 if ours == theirs {
                     untouched += 1;
                 } else {
-                    let result = merge::merge(&base, &ours, &theirs, "yours", &format!("rustlavel {target}"));
+                    let result = merge::merge(
+                        &base,
+                        &ours,
+                        &theirs,
+                        "yours",
+                        &format!("rustlavel {target}"),
+                    );
                     record(&mut clean, &mut conflicted, path, &result);
                     if !dry_run {
                         write(&target_path, result.text.as_bytes())?;
@@ -266,7 +271,10 @@ fn report(r: Report) {
     }
 
     if !r.skipped_binary.is_empty() {
-        println!("\n  {}", console::bold("Left alone — you changed these and they cannot be merged:"));
+        println!(
+            "\n  {}",
+            console::bold("Left alone — you changed these and they cannot be merged:")
+        );
         for path in &r.skipped_binary {
             println!("    {path}");
         }
@@ -284,13 +292,20 @@ fn report(r: Report) {
     }
 
     if !r.no_base.is_empty() {
-        println!("\n  {}", console::bold("Both versions are in these, because there was nothing to compare against:"));
+        println!(
+            "\n  {}",
+            console::bold(
+                "Both versions are in these, because there was nothing to compare against:"
+            )
+        );
         for path in &r.no_base {
             println!("    {path}");
         }
         println!(
             "    {}",
-            console::dim("the version you upgraded from had no such file, so neither side can be preferred — pick one")
+            console::dim(
+                "the version you upgraded from had no such file, so neither side can be preferred — pick one"
+            )
         );
     }
 
@@ -346,7 +361,8 @@ fn values_for(project: &Project) -> BTreeMap<&'static str, String> {
 
 fn write(path: &Path, bytes: &[u8]) -> Result<(), String> {
     if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent).map_err(|e| format!("cannot create {}: {e}", parent.display()))?;
+        std::fs::create_dir_all(parent)
+            .map_err(|e| format!("cannot create {}: {e}", parent.display()))?;
     }
     std::fs::write(path, bytes).map_err(|e| format!("cannot write {}: {e}", path.display()))
 }
@@ -380,7 +396,9 @@ fn missing_env_keys(root: &Path) -> Vec<String> {
         .filter_map(|line| line.split_once('='))
         .map(|(key, _)| key.trim())
         .filter(|key| !key.is_empty() && !key.starts_with('#'))
-        .filter(|key| !existing.lines().any(|line| line.trim_start().starts_with(&format!("{key}="))))
+        .filter(|key| {
+            !existing.lines().any(|line| line.trim_start().starts_with(&format!("{key}=")))
+        })
         .map(str::to_string)
         .collect()
 }
@@ -405,7 +423,8 @@ fn add_missing_env_keys(root: &Path) -> Result<Vec<String>, String> {
         if !path.exists() {
             continue;
         }
-        let mut text = std::fs::read_to_string(&path).map_err(|e| format!("cannot read {}: {e}", path.display()))?;
+        let mut text = std::fs::read_to_string(&path)
+            .map_err(|e| format!("cannot read {}: {e}", path.display()))?;
         if !text.ends_with('\n') {
             text.push('\n');
         }
@@ -430,7 +449,9 @@ fn check_clean(root: &Path) -> Result<(), String> {
 
     let Ok(output) = output else { return Ok(()) };
     if !output.status.success() {
-        console::info("Not a git repository, so there is no way back from this. Take a copy first.");
+        console::info(
+            "Not a git repository, so there is no way back from this. Take a copy first.",
+        );
         return Ok(());
     }
     if !String::from_utf8_lossy(&output.stdout).trim().is_empty() {
@@ -464,7 +485,8 @@ fn update_dependency(root: &Path, target: &str) -> Result<Option<String>, String
     let path = root.join("Cargo.toml");
     let Ok(text) = std::fs::read_to_string(&path) else { return Ok(None) };
 
-    let Some(line) = text.lines().find(|line| line.trim_start().starts_with("rustlavel = {")) else {
+    let Some(line) = text.lines().find(|line| line.trim_start().starts_with("rustlavel = {"))
+    else {
         return Ok(None);
     };
     if line.contains("path = ") {
@@ -536,11 +558,7 @@ fn check_no_unfinished_merge(root: &Path) -> Result<(), String> {
     Err(format!(
         "these files still hold conflict markers from an earlier upgrade:\n{}\n  Resolve them \
          first — merging on top would nest one set of markers inside another.",
-        unfinished
-            .iter()
-            .map(|path| format!("    {path}"))
-            .collect::<Vec<_>>()
-            .join("\n")
+        unfinished.iter().map(|path| format!("    {path}")).collect::<Vec<_>>().join("\n")
     ))
 }
 
@@ -548,7 +566,8 @@ fn read_manifest(root: &Path, from: Option<String>) -> Result<Manifest, String> 
     let path = root.join(".rustlavel/manifest.json");
     match std::fs::read_to_string(&path) {
         Ok(text) => {
-            let kit = field(&text, "kit").ok_or_else(|| format!("{} has no \"kit\"", path.display()))?;
+            let kit =
+                field(&text, "kit").ok_or_else(|| format!("{} has no \"kit\"", path.display()))?;
             let version = from
                 .or_else(|| field(&text, "version"))
                 .ok_or_else(|| format!("{} has no \"version\"", path.display()))?;
@@ -575,9 +594,7 @@ fn read_manifest(root: &Path, from: Option<String>) -> Result<Manifest, String> 
 /// is three strings.
 pub fn write_manifest(root: &Path, kit: &str, version: &str) -> Result<(), String> {
     let path = root.join(".rustlavel/manifest.json");
-    let body = format!(
-        "{{\n  \"kit\": \"{kit}\",\n  \"version\": \"{version}\"\n}}\n"
-    );
+    let body = format!("{{\n  \"kit\": \"{kit}\",\n  \"version\": \"{version}\"\n}}\n");
     write(&path, body.as_bytes())?;
     Ok(())
 }
@@ -608,15 +625,19 @@ mod tests {
 
     fn temp(name: &str) -> PathBuf {
         // Tests run concurrently, so every one gets a directory of its own.
-        let dir = std::env::temp_dir().join(format!("rustlavel-upgrade-{}-{name}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("rustlavel-upgrade-{}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir
     }
 
-
     fn cargo_toml(dir: &std::path::Path, line: &str) -> String {
-        std::fs::write(dir.join("Cargo.toml"), format!("[package]\nname = \"demo\"\n\n[dependencies]\n{line}\n")).unwrap();
+        std::fs::write(
+            dir.join("Cargo.toml"),
+            format!("[package]\nname = \"demo\"\n\n[dependencies]\n{line}\n"),
+        )
+        .unwrap();
         std::fs::read_to_string(dir.join("Cargo.toml")).unwrap()
     }
 
@@ -634,7 +655,10 @@ mod tests {
 
         let written = std::fs::read_to_string(dir.join("Cargo.toml")).unwrap();
         for required in auth_kit::REQUIRED_PACKAGES {
-            assert!(written.contains(&format!("\"{required}\"")), "{required} is missing:\n{written}");
+            assert!(
+                written.contains(&format!("\"{required}\"")),
+                "{required} is missing:\n{written}"
+            );
         }
         assert!(written.contains(r#"version = "0.7.2""#), "{written}");
     }
@@ -643,7 +667,10 @@ mod tests {
     #[test]
     fn features_of_your_own_survive() {
         let dir = temp("own-features");
-        cargo_toml(&dir, r#"rustlavel = { version = "0.5.0", features = ["auth", "openapi", "ws"] }"#);
+        cargo_toml(
+            &dir,
+            r#"rustlavel = { version = "0.5.0", features = ["auth", "openapi", "ws"] }"#,
+        );
         update_dependency(&dir, "0.7.2").unwrap();
         let written = std::fs::read_to_string(dir.join("Cargo.toml")).unwrap();
         assert!(written.contains("\"openapi\""), "{written}");
@@ -655,7 +682,10 @@ mod tests {
     #[test]
     fn a_path_dependency_is_never_rewritten() {
         let dir = temp("path-dep");
-        let before = cargo_toml(&dir, r#"rustlavel = { path = "../framework/crates/rustlavel", features = ["auth"] }"#);
+        let before = cargo_toml(
+            &dir,
+            r#"rustlavel = { path = "../framework/crates/rustlavel", features = ["auth"] }"#,
+        );
         let what = update_dependency(&dir, "0.7.2").unwrap().expect("it says why");
         assert!(what.contains("local checkout"), "{what}");
         assert_eq!(std::fs::read_to_string(dir.join("Cargo.toml")).unwrap(), before);
@@ -715,7 +745,10 @@ mod tests {
             .map(|f| format!("\"{f}\""))
             .collect::<Vec<_>>()
             .join(", ");
-        let before = cargo_toml(&dir, &format!(r#"rustlavel = {{ version = "0.7.2", features = [{list}] }}"#));
+        let before = cargo_toml(
+            &dir,
+            &format!(r#"rustlavel = {{ version = "0.7.2", features = [{list}] }}"#),
+        );
         assert!(update_dependency(&dir, "0.7.2").unwrap().is_none());
         assert_eq!(std::fs::read_to_string(dir.join("Cargo.toml")).unwrap(), before);
     }

@@ -172,7 +172,10 @@ impl Cache for CacheStore {
         self.inner.driver()
     }
 
-    fn get<'a>(&'a self, key: &'a str) -> crate::store::BoxFuture<'a, Result<Option<rustlavel_core::Json>>> {
+    fn get<'a>(
+        &'a self,
+        key: &'a str,
+    ) -> crate::store::BoxFuture<'a, Result<Option<rustlavel_core::Json>>> {
         self.inner.get(key)
     }
 
@@ -222,7 +225,10 @@ impl Cache for CacheStore {
         self.inner.increment_within(key, by, ttl)
     }
 
-    fn ttl<'a>(&'a self, key: &'a str) -> crate::store::BoxFuture<'a, Result<Option<std::time::Duration>>> {
+    fn ttl<'a>(
+        &'a self,
+        key: &'a str,
+    ) -> crate::store::BoxFuture<'a, Result<Option<std::time::Duration>>> {
         self.inner.ttl(key)
     }
 }
@@ -270,8 +276,8 @@ mod tests {
 
     #[tokio::test]
     async fn the_factory_builds_the_file_driver_at_the_configured_path() {
-        let directory = std::env::temp_dir()
-            .join(format!("rustlavel-cache-factory-{}", std::process::id()));
+        let directory =
+            std::env::temp_dir().join(format!("rustlavel-cache-factory-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&directory);
 
         let config = Config::new();

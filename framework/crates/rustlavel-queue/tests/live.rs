@@ -102,10 +102,7 @@ impl Job for RecordJob {
     const NAME: &'static str = "record";
 
     fn payload(&self) -> Json {
-        Json::object([
-            ("run", Json::from(self.run.as_str())),
-            ("index", Json::from(self.index)),
-        ])
+        Json::object([("run", Json::from(self.run.as_str())), ("index", Json::from(self.index))])
     }
 
     fn from_payload(payload: &Json) -> Result<Self> {
@@ -141,10 +138,7 @@ impl Job for BoomJob {
     const NAME: &'static str = "boom";
 
     fn payload(&self) -> Json {
-        Json::object([
-            ("run", Json::from(self.run.as_str())),
-            ("tries", Json::from(self.tries)),
-        ])
+        Json::object([("run", Json::from(self.run.as_str())), ("tries", Json::from(self.tries))])
     }
 
     fn from_payload(payload: &Json) -> Result<Self> {
@@ -265,10 +259,7 @@ async fn queues_in_one_table_do_not_see_each_other() {
     let run = run_id("queues");
 
     queue.dispatch(&RecordJob { run: run.clone(), index: 1 }).await.unwrap();
-    queue
-        .dispatch_on("emails", &RecordJob { run: run.clone(), index: 2 })
-        .await
-        .unwrap();
+    queue.dispatch_on("emails", &RecordJob { run: run.clone(), index: 2 }).await.unwrap();
 
     assert_eq!(queue.size("default").await.unwrap(), 1);
     assert_eq!(queue.size("emails").await.unwrap(), 1);
@@ -396,8 +387,8 @@ async fn many_workers_racing_for_the_same_jobs_each_run_exactly_once() {
     }
     assert_eq!(queue.size("default").await.unwrap(), JOBS as u64);
 
-    let worker = Worker::new(Arc::clone(&queue), registry())
-        .poll_interval(Duration::from_millis(10));
+    let worker =
+        Worker::new(Arc::clone(&queue), registry()).poll_interval(Duration::from_millis(10));
 
     // Stop the pool once the table is empty — which, because a reserved row is
     // still a row, cannot happen until every job has been deleted or buried.

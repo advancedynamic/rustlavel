@@ -132,10 +132,8 @@ impl Axis {
     }
 
     fn to_json(&self, horizontal_categories: bool) -> Json {
-        let mut fields = vec![
-            ("display", Json::from(!self.hidden)),
-            ("stacked", Json::from(self.stacked)),
-        ];
+        let mut fields =
+            vec![("display", Json::from(!self.hidden)), ("stacked", Json::from(self.stacked))];
         if !horizontal_categories {
             fields.push(("beginAtZero", Json::from(self.begin_at_zero)));
         }
@@ -223,7 +221,11 @@ impl Chart {
     }
 
     /// Points in two dimensions, which have no category labels at all.
-    pub fn scatter(title: impl Into<String>, label: impl Into<String>, points: impl IntoIterator<Item = (f64, f64)>) -> Chart {
+    pub fn scatter(
+        title: impl Into<String>,
+        label: impl Into<String>,
+        points: impl IntoIterator<Item = (f64, f64)>,
+    ) -> Chart {
         let mut chart = Chart::new(Kind::Scatter).title(title);
         chart.points.push((label.into(), points.into_iter().collect()));
         chart.x = Axis::new();
@@ -356,7 +358,9 @@ impl Chart {
             self.series
                 .iter()
                 .enumerate()
-                .map(|(index, series)| series.to_json(index, &self.palette, self.kind.colours_each_point()))
+                .map(|(index, series)| {
+                    series.to_json(index, &self.palette, self.kind.colours_each_point())
+                })
                 .collect()
         };
 
@@ -414,7 +418,10 @@ impl Chart {
             (
                 "data",
                 Json::object([
-                    ("labels", Json::Array(self.labels.iter().map(|l| Json::from(l.as_str())).collect())),
+                    (
+                        "labels",
+                        Json::Array(self.labels.iter().map(|l| Json::from(l.as_str())).collect()),
+                    ),
                     ("datasets", Json::Array(datasets)),
                 ]),
             ),
@@ -443,14 +450,8 @@ mod tests {
     fn the_shape_is_what_chart_js_reads() {
         let json = revenue().to_json();
         assert_eq!(json.get("type").and_then(Json::as_str), Some("line"));
-        assert_eq!(
-            json.get("data.labels").and_then(Json::as_array).map(|l| l.len()),
-            Some(3)
-        );
-        assert_eq!(
-            json.get("data.datasets").and_then(Json::as_array).map(|d| d.len()),
-            Some(1)
-        );
+        assert_eq!(json.get("data.labels").and_then(Json::as_array).map(|l| l.len()), Some(3));
+        assert_eq!(json.get("data.datasets").and_then(Json::as_array).map(|d| d.len()), Some(1));
         assert_eq!(json.get("options.plugins.title.text").and_then(Json::as_str), Some("Revenue"));
     }
 
@@ -521,7 +522,8 @@ mod tests {
 
     #[test]
     fn problems_names_the_mismatch_rather_than_drawing_a_short_line() {
-        let chart = Chart::line("x").labels(["Jan", "Feb", "Mar"]).series(Series::new("a", [1.0, 2.0]));
+        let chart =
+            Chart::line("x").labels(["Jan", "Feb", "Mar"]).series(Series::new("a", [1.0, 2.0]));
         let problems = chart.problems();
         assert_eq!(problems.len(), 1, "{problems:?}");
         assert!(problems[0].contains("2 values against 3 labels"), "{}", problems[0]);

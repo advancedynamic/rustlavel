@@ -123,7 +123,9 @@ pub fn default_template(rule: &Rule, kind: SizeKind) -> &'static str {
         Rule::AlphaDash => {
             "The :attribute field must only contain letters, numbers, dashes, and underscores."
         }
-        Rule::StartsWith(_) => "The :attribute field must start with one of the following: :values.",
+        Rule::StartsWith(_) => {
+            "The :attribute field must start with one of the following: :values."
+        }
         Rule::EndsWith(_) => "The :attribute field must end with one of the following: :values.",
         Rule::Date => "The :attribute field must be a valid date in the format YYYY-MM-DD.",
         Rule::Uuid => "The :attribute field must be a valid UUID.",
@@ -184,7 +186,10 @@ mod tests {
             messages.template("email", &Rule::Required, SizeKind::String),
             "An email address is required."
         );
-        assert_eq!(messages.template("name", &Rule::Required, SizeKind::String), "We need :attribute.");
+        assert_eq!(
+            messages.template("name", &Rule::Required, SizeKind::String),
+            "We need :attribute."
+        );
         assert_eq!(
             messages.template("name", &Rule::Email, SizeKind::String),
             "The :attribute field must be a valid email address."

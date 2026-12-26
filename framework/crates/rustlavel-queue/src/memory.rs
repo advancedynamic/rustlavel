@@ -131,11 +131,7 @@ impl Queue for MemoryQueue {
             // a job in a worker's hand is a job no other worker can see.
             let entry = entries.remove(index);
 
-            Ok(Some(ReservedJob {
-                id: entry.id,
-                job: entry.job,
-                attempts: entry.attempts + 1,
-            }))
+            Ok(Some(ReservedJob { id: entry.id, job: entry.job, attempts: entry.attempts + 1 }))
         })
     }
 
@@ -189,12 +185,7 @@ impl Queue for MemoryQueue {
 
     fn clear<'a>(&'a self, queue: &'a str) -> BoxFuture<'a, Result<u64>> {
         Box::pin(async move {
-            Ok(self
-                .state()?
-                .ready
-                .remove(queue)
-                .map(|entries| entries.len() as u64)
-                .unwrap_or(0))
+            Ok(self.state()?.ready.remove(queue).map(|entries| entries.len() as u64).unwrap_or(0))
         })
     }
 }
@@ -271,10 +262,7 @@ mod tests {
     #[tokio::test]
     async fn a_delayed_job_is_counted_but_not_yet_visible() {
         let queue = MemoryQueue::new();
-        queue
-            .later(Duration::from_secs(3600), QueuedJob::new("later", Json::Null))
-            .await
-            .unwrap();
+        queue.later(Duration::from_secs(3600), QueuedJob::new("later", Json::Null)).await.unwrap();
 
         assert_eq!(queue.size("default").await.unwrap(), 1, "it is on the queue");
         assert_eq!(queue.ready_size("default").unwrap(), 0, "but not ready");
@@ -292,10 +280,7 @@ mod tests {
     #[tokio::test]
     async fn a_delayed_job_does_not_block_a_ready_one_behind_it() {
         let queue = MemoryQueue::new();
-        queue
-            .later(Duration::from_secs(3600), QueuedJob::new("later", Json::Null))
-            .await
-            .unwrap();
+        queue.later(Duration::from_secs(3600), QueuedJob::new("later", Json::Null)).await.unwrap();
         queue.push(QueuedJob::new("now", Json::Null)).await.unwrap();
 
         assert_eq!(queue.pop("default").await.unwrap().unwrap().job.name, "now");

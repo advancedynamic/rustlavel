@@ -10,9 +10,9 @@
 //! registry.extend(rustlavel_rbac::migrations());
 //! ```
 
+use rustlavel_core::Result;
 use rustlavel_db::migration::Migration;
 use rustlavel_db::schema::{Schema, Table};
-use rustlavel_core::Result;
 
 /// The conventional table names, matching what a Laravel developer expects
 /// from `laravel-permission` closely enough to be recognisable.

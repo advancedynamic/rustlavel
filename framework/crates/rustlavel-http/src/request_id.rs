@@ -206,7 +206,11 @@ mod tests {
         let response = client(RequestId::new()).get("/").await;
         let id = response.header(HEADER).expect("the response carries the id").to_string();
         assert_eq!(id.len(), 36);
-        assert_eq!(response.body(), format!("{id}|{id}"), "request, task-local and header all agree");
+        assert_eq!(
+            response.body(),
+            format!("{id}|{id}"),
+            "request, task-local and header all agree"
+        );
     }
 
     #[tokio::test]
@@ -257,7 +261,9 @@ mod tests {
         let sink = seen.clone();
         rustlavel_core::events::subscribe(move |event: &rustlavel_core::Event| {
             if event.kind == "http.request" {
-                sink.lock().unwrap().push(event.field("request_id").and_then(|v| v.as_str().map(str::to_string)));
+                sink.lock()
+                    .unwrap()
+                    .push(event.field("request_id").and_then(|v| v.as_str().map(str::to_string)));
             }
         });
 

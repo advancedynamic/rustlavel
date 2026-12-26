@@ -20,12 +20,7 @@ pub fn line_column(source: &str, offset: usize) -> (usize, usize) {
 }
 
 /// Build a template error pointing at `offset` inside `source`.
-pub fn syntax_error(
-    file: &str,
-    source: &str,
-    offset: usize,
-    message: impl Into<String>,
-) -> Error {
+pub fn syntax_error(file: &str, source: &str, offset: usize, message: impl Into<String>) -> Error {
     let (line, column) = line_column(source, offset);
     Error::Template { file: file.to_string(), line, column, message: message.into() }
 }

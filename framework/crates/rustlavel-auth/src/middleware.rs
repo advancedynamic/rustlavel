@@ -271,8 +271,8 @@ impl SessionManager {
     /// millions of guessed ids and make the server hit the filesystem for each
     /// one; with it, a forged cookie is rejected before the store is touched.
     fn sign(&self, id: &str) -> String {
-        let mut mac =
-            HmacSha256::new_from_slice(&self.inner.cookie_key).expect("HMAC accepts any key length");
+        let mut mac = HmacSha256::new_from_slice(&self.inner.cookie_key)
+            .expect("HMAC accepts any key length");
         mac.update(id.as_bytes());
         format!("{id}.{}", base64::encode_url(&mac.finalize().into_bytes()))
     }
@@ -318,9 +318,8 @@ impl Middleware for SessionManager {
         let manager = self.clone();
 
         Box::pin(async move {
-            let presented = request
-                .cookie(&manager.inner.cookie)
-                .and_then(|value| manager.unsign(&value));
+            let presented =
+                request.cookie(&manager.inner.cookie).and_then(|value| manager.unsign(&value));
 
             let (session, existed) = match &presented {
                 Some(id) => match manager.inner.store.read(id).await {
@@ -348,7 +347,8 @@ impl Middleware for SessionManager {
             // Registered a second time behind the trait, so validation and the
             // view layer can leave and read a flash without depending on this
             // crate. See `rustlavel_http::flash`.
-            let flash: std::sync::Arc<dyn rustlavel_http::Flash> = std::sync::Arc::new(handle.clone());
+            let flash: std::sync::Arc<dyn rustlavel_http::Flash> =
+                std::sync::Arc::new(handle.clone());
             request.extend(flash);
 
             let response = next.run(request).await;
@@ -412,7 +412,8 @@ impl Middleware for SessionManager {
 
             // `regenerate` gave the session a new id; the old record is now a
             // valid credential nobody should still be able to present.
-            if existed && session.id() != loaded_id
+            if existed
+                && session.id() != loaded_id
                 && let Err(error) = manager.inner.store.destroy(&loaded_id).await
             {
                 rustlavel_core::error!("could not destroy the previous session: {error}");
@@ -451,7 +452,6 @@ mod tests {
     fn manager() -> SessionManager {
         SessionManager::new(&key(), MemoryStore::new())
     }
-
 
     /// A response that changed nothing must not hand back a session cookie.
     ///
@@ -549,9 +549,8 @@ mod tests {
             .await;
         assert_eq!(second.body(), "2");
 
-        let third = client
-            .send(Request::new(Method::Get, "/count").with_header("cookie", cookie))
-            .await;
+        let third =
+            client.send(Request::new(Method::Get, "/count").with_header("cookie", cookie)).await;
         assert_eq!(third.body(), "3");
     }
 
@@ -588,17 +587,16 @@ mod tests {
         // Same id, signature replaced.
         let (name_and_id, _) = cookie.rsplit_once('.').unwrap();
         let forged = format!("{name_and_id}.{}", base64::encode_url(&[0u8; 32]));
-        let response = client
-            .send(Request::new(Method::Get, "/count").with_header("cookie", forged))
-            .await;
+        let response =
+            client.send(Request::new(Method::Get, "/count").with_header("cookie", forged)).await;
         assert_eq!(response.body(), "1", "a forged cookie must not open the real session");
 
         // An id-shaped value with no signature at all.
         let response = client
-            .send(Request::new(Method::Get, "/count").with_header(
-                "cookie",
-                format!("{DEFAULT_COOKIE}={}", Session::new_id()),
-            ))
+            .send(
+                Request::new(Method::Get, "/count")
+                    .with_header("cookie", format!("{DEFAULT_COOKIE}={}", Session::new_id())),
+            )
             .await;
         assert_eq!(response.body(), "1");
     }
@@ -628,9 +626,8 @@ mod tests {
             .await;
         assert_eq!(next.body(), "Saved");
 
-        let after = client
-            .send(Request::new(Method::Get, "/status").with_header("cookie", cookie))
-            .await;
+        let after =
+            client.send(Request::new(Method::Get, "/status").with_header("cookie", cookie)).await;
         assert_eq!(after.body(), "none");
     }
 
@@ -667,9 +664,8 @@ mod tests {
         let first = client.get("/count").await;
         let cookie = cookie_of(&first);
 
-        let second = client
-            .send(Request::new(Method::Get, "/count").with_header("cookie", cookie))
-            .await;
+        let second =
+            client.send(Request::new(Method::Get, "/count").with_header("cookie", cookie)).await;
         assert_eq!(second.body(), "1", "the stored session had already expired");
     }
 

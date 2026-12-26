@@ -463,7 +463,10 @@ mod tests {
         let (_queue, mut schedule) = scheduler();
         let tally = counter();
 
-        assert_eq!(schedule.job(CountingJob::new(tally, 1)).every_minute().expression(), "* * * * *");
+        assert_eq!(
+            schedule.job(CountingJob::new(tally, 1)).every_minute().expression(),
+            "* * * * *"
+        );
         assert_eq!(schedule.job(CountingJob::new(tally, 1)).hourly().expression(), "0 * * * *");
         assert_eq!(schedule.job(CountingJob::new(tally, 1)).daily().expression(), "0 0 * * *");
         assert_eq!(
@@ -665,7 +668,10 @@ mod tests {
         let started = std::time::Instant::now();
         schedule.run(shutdown).await.unwrap();
 
-        assert!(started.elapsed() < Duration::from_secs(30), "it should not wait out a full minute");
+        assert!(
+            started.elapsed() < Duration::from_secs(30),
+            "it should not wait out a full minute"
+        );
     }
 
     #[test]

@@ -49,10 +49,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
     values.insert("config_prefix", prefix.clone());
     values.insert("route", format!("/{}", naming::kebab(&prefix)));
     values.insert("version", env!("CARGO_PKG_VERSION").to_string());
-    values.insert(
-        "description",
-        format!("A rustlavel package: {}", prefix.replace('_', " ")),
-    );
+    values.insert("description", format!("A rustlavel package: {}", prefix.replace('_', " ")));
 
     console::heading(&format!("Creating package {}", console::accent(&crate_name)));
 
@@ -136,10 +133,7 @@ mod tests {
             ("README.md", stubs::PACKAGE_README),
         ] {
             let rendered = render(template, &values);
-            assert!(
-                !rendered.contains("{{"),
-                "{label} still holds a placeholder:\n{rendered}"
-            );
+            assert!(!rendered.contains("{{"), "{label} still holds a placeholder:\n{rendered}");
         }
     }
 

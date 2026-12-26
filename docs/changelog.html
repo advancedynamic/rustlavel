@@ -31,6 +31,39 @@
 <a href="guide.html#upgrading">a separate step</a> from bumping the dependency &mdash;
 <code>rustlavel upgrade</code> merges them rather than overwriting what you wrote.</p>
 
+<h2 id="unreleased">Unreleased</h2>
+<h3>Added</h3>
+<ul>
+<li><strong><code>Authorization</code>, and a validation entry point that requires one.</strong> <code>validate_authorized(request, authorization, rules)</code> and <code>Validator::authorized(request, authorization)</code> take who may submit the form as an argument, so leaving it out is a compile error. <code>Authorization::anyone()</code> marks a form as open, <code>Authorization::check(|request| ..)</code> asks the application, and <code>Authorization::nobody()</code> refuses everyone. The check runs before the rules: a refused caller gets <code>403</code> and no field messages, and a browser is not redirected back to the form. A refusal is <code>Errors::forbidden()</code>, so <code>attempt</code> and <code>?</code> handle it like a validation failure.
+</li>
+<li><strong><code>Request::ip_network()</code></strong> returns the client&#x27;s address for IPv4 and its <code>/64</code> for IPv6. An IPv4-mapped address is converted back to IPv4 first.
+</li>
+<li><strong><code>DriverConnection::ping</code></strong> (provided, so existing drivers compile unchanged) and <code>Pool::set_ping_after</code>.
+</li>
+</ul>
+<h3>Changed</h3>
+<ul>
+<li><strong>The pool pings a connection that has been idle for more than a second</strong> before handing it out, and replaces it if it does not answer within five seconds. Before this, a connection that died in the pool failed the first query run on it. Connections reused within a second are not pinged.
+</li>
+<li><strong><code>Database::begin</code> retries once on a new connection</strong> if the first statement finds the connection dead. Nothing else is retried: a statement that fails partway may already have been applied, and running it again would apply it twice.
+</li>
+<li><strong><code>Throttle</code> keys on the client&#x27;s network instead of its address.</strong> An IPv6 client that changed the low half of its address used to get a fresh allowance each time. Clients that share a <code>/64</code> now share a limit.
+</li>
+<li>The auth kit&#x27;s login-failure counters and the microservices kit&#x27;s gateway limiter use the same key. Projects pick this up through <code>rustlavel upgrade</code>.
+</li>
+<li><code>make:crud</code> writes <code>validate_authorized(.., Authorization::anyone(), ..)</code> and a comment saying <code>anyone()</code> is only right while the routes are open.
+</li>
+</ul>
+<h3>Internal</h3>
+<ul>
+<li><code>check-features.sh</code> and a CI job that checks the meta-crate with each feature alone and every crate by itself. CI built only <code>--all-features</code> before. All 77 configurations compile today.
+</li>
+</ul>
+<h3>Deprecated</h3>
+<ul>
+<li><code>validate</code> and <code>Validator::from_request</code>. They still work. They take no <code>Authorization</code>, so a form validated through them records nobody&#x27;s decision about who may submit it.
+</li>
+</ul>
 <h2 id="0-9-1">0.9.1 — 2026-11-01</h2>
 <p>A scaffolding change; no API changes, so <code>rustlavel = &quot;0.9&quot;</code> picks it up on its own. Nothing but the CLI differs from 0.9.0. The commit before this version bump was verified by CI: the whole workspace against PostgreSQL, MySQL and Valkey, the MySQL step, the skip check and the nightly Elasticsearch, OpenSearch and Collector jobs all passed.</p>
 <h3>Changed</h3>

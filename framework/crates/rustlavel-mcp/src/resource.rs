@@ -133,10 +133,7 @@ mod tests {
         let contents = resource.contents().await.unwrap();
 
         assert_eq!(contents.get("contents.0.uri").unwrap().as_str(), Some("app://routes"));
-        assert_eq!(
-            contents.get("contents.0.mimeType").unwrap().as_str(),
-            Some("application/json")
-        );
+        assert_eq!(contents.get("contents.0.mimeType").unwrap().as_str(), Some("application/json"));
         assert_eq!(contents.get("contents.0.text").unwrap().as_str(), Some(r#"{"routes":[]}"#));
     }
 

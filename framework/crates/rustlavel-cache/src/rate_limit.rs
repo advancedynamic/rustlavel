@@ -124,13 +124,8 @@ impl RateLimiter {
         let slot = now_millis() / window_millis;
         let counter = format!("{NAMESPACE}{key}:{slot}");
 
-        Ok(self
-            .store
-            .get(&counter)
-            .await?
-            .and_then(|value| value.as_i64())
-            .unwrap_or(0)
-            .max(0) as u64)
+        Ok(self.store.get(&counter).await?.and_then(|value| value.as_i64()).unwrap_or(0).max(0)
+            as u64)
     }
 
     /// Forget a key's current window — after a successful login, say, so a user

@@ -130,10 +130,8 @@ mod tests {
 
     #[tokio::test]
     async fn a_prompt_renders_into_the_messages_shape() {
-        let rendered = review_prompt()
-            .render(Json::object([("order_id", Json::from("42"))]))
-            .await
-            .unwrap();
+        let rendered =
+            review_prompt().render(Json::object([("order_id", Json::from("42"))])).await.unwrap();
 
         assert_eq!(rendered.get("description").unwrap().as_str(), Some("Review one order"));
         assert_eq!(
@@ -147,7 +145,9 @@ mod tests {
     fn a_missing_required_argument_is_reported_before_rendering() {
         let prompt = review_prompt();
 
-        assert!(prompt.missing_arguments(&Json::object([("order_id", Json::from("1"))])).is_empty());
+        assert!(
+            prompt.missing_arguments(&Json::object([("order_id", Json::from("1"))])).is_empty()
+        );
         assert_eq!(prompt.missing_arguments(&Json::Null), ["`order_id` is required"]);
     }
 

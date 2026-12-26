@@ -26,7 +26,9 @@ macro_rules! db_or_skip {
         match database().await {
             Some(db) => db,
             None => {
-                eprintln!("skipped: set DATABASE_URL to run the PostgreSQL chain and progress tests");
+                eprintln!(
+                    "skipped: set DATABASE_URL to run the PostgreSQL chain and progress tests"
+                );
                 return;
             }
         }
@@ -58,8 +60,9 @@ impl Job for Mark {
 async fn a_chain_survives_the_payload_column() {
     let db = db_or_skip!();
     let name = format!("chain_{}", std::process::id());
-    let queue = DatabaseQueue::with_tables(db.clone(), &format!("q_{name}"), &format!("q_{name}_failed"))
-        .expect("a queue over two tables");
+    let queue =
+        DatabaseQueue::with_tables(db.clone(), &format!("q_{name}"), &format!("q_{name}_failed"))
+            .expect("a queue over two tables");
     queue.migrate().await.expect("tables");
     let queue = Arc::new(queue);
 
@@ -67,10 +70,16 @@ async fn a_chain_survives_the_payload_column() {
     let schema = Schema::new(&db);
     let _ = schema.drop(&progress_table).await;
     schema.create(&progress_table, define_job_progress_table).await.expect("progress table");
-    let progress: Arc<dyn ProgressStore> = Arc::new(DatabaseProgress::new(db.clone()).with_table(&progress_table));
+    let progress: Arc<dyn ProgressStore> =
+        Arc::new(DatabaseProgress::new(db.clone()).with_table(&progress_table));
 
     queue
-        .dispatch_chain(Chain::new(Mark("a".into())).then(Mark("b".into())).then(Mark("c".into())).named("pg-chain"))
+        .dispatch_chain(
+            Chain::new(Mark("a".into()))
+                .then(Mark("b".into()))
+                .then(Mark("c".into()))
+                .named("pg-chain"),
+        )
         .await
         .unwrap();
 
@@ -90,7 +99,8 @@ async fn a_chain_survives_the_payload_column() {
     // web process's view.
     let other = Database::connect(&std::env::var("DATABASE_URL").unwrap()).await.unwrap();
     let reader = DatabaseProgress::new(other).with_table(&progress_table);
-    let whole = reader.get("chain:pg-chain").await.unwrap().expect("the chain's progress is in the table");
+    let whole =
+        reader.get("chain:pg-chain").await.unwrap().expect("the chain's progress is in the table");
     assert!(whole.finished);
     assert_eq!(whole.percent, 100);
 

@@ -94,9 +94,7 @@ fn messages(body: &str) -> String {
         .as_ref()
         .and_then(|json| json.get("errors"))
         .and_then(Json::as_array)
-        .map(|items| {
-            items.iter().filter_map(Json::as_str).collect::<Vec<_>>().join("; ")
-        })
+        .map(|items| items.iter().filter_map(Json::as_str).collect::<Vec<_>>().join("; "))
         .filter(|joined| !joined.is_empty());
 
     match errors {
@@ -117,7 +115,9 @@ fn messages(body: &str) -> String {
 impl std::fmt::Display for VaultError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            VaultError::BadRequest(message) => write!(f, "the secret store rejected the request: {message}"),
+            VaultError::BadRequest(message) => {
+                write!(f, "the secret store rejected the request: {message}")
+            }
             VaultError::PermissionDenied(message) => write!(
                 f,
                 "the secret store refused: {message}. The token is missing, expired, or has no \
@@ -126,10 +126,9 @@ impl std::fmt::Display for VaultError {
             VaultError::NotFound { path } => {
                 write!(f, "nothing is stored at `{path}`")
             }
-            VaultError::Stale(message) => write!(
-                f,
-                "a standby node is behind and cannot serve this yet: {message}"
-            ),
+            VaultError::Stale(message) => {
+                write!(f, "a standby node is behind and cannot serve this yet: {message}")
+            }
             VaultError::Standby(message) => {
                 write!(f, "this node is a standby and will not serve the request: {message}")
             }

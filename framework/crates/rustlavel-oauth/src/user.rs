@@ -218,8 +218,11 @@ mod tests {
     #[test]
     fn a_response_with_no_id_is_refused_rather_than_half_mapped() {
         assert!(
-            SocialUser::from_provider(&Provider::github(), &Json::parse(r#"{"login":"ada"}"#).unwrap())
-                .is_none()
+            SocialUser::from_provider(
+                &Provider::github(),
+                &Json::parse(r#"{"login":"ada"}"#).unwrap()
+            )
+            .is_none()
         );
     }
 

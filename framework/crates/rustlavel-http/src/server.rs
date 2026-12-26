@@ -67,7 +67,7 @@ fn port_attempts(config: &rustlavel_core::Config) -> u16 {
 ///
 /// RFC 7230 §3.3.3 says refuse, and refusing is cheap.
 fn check_framing(headers: &Headers) -> Result<()> {
-        //
+    //
     // These checks are the difference between a proxy and this server
     // agreeing about where one request stops and the next begins. When they
     // disagree, the bytes left in the connection buffer are read as the
@@ -80,9 +80,7 @@ fn check_framing(headers: &Headers) -> Result<()> {
     // RFC 7230 §3.3.3 says refuse, and refusing is cheap.
     let lengths = headers.get_all("content-length");
     if lengths.len() > 1 && lengths.iter().any(|value| value != &lengths[0]) {
-        return Err(Error::Protocol(
-            "more than one Content-Length, and they disagree".into(),
-        ));
+        return Err(Error::Protocol("more than one Content-Length, and they disagree".into()));
     }
     if !lengths.is_empty() && headers.get("transfer-encoding").is_some() {
         return Err(Error::Protocol(
@@ -233,7 +231,8 @@ impl Server {
     pub fn new(mut router: Router, context: Context) -> Self {
         router.finalize();
         let limits = Limits {
-            max_body_bytes: context.config().int("server.max_body_bytes", 10 * 1024 * 1024) as usize,
+            max_body_bytes: context.config().int("server.max_body_bytes", 10 * 1024 * 1024)
+                as usize,
             ..Limits::default()
         };
         Server { router: Arc::new(router), context, limits, on_shutdown: Vec::new() }
@@ -333,15 +332,17 @@ impl Server {
                 None => return Ok(()),
             };
 
-            let (mut request, keep_alive) = match self.parse(&head, &mut reader, &mut buffer, peer).await {
-                Ok(parsed) => parsed,
-                Err(error) => {
-                    let response = Response::new(Status::BAD_REQUEST).with_text(error.to_string());
-                    writer.write_all(&response.to_bytes(true)).await.map_err(Error::Io)?;
-                    writer.flush().await.map_err(Error::Io)?;
-                    return Ok(());
-                }
-            };
+            let (mut request, keep_alive) =
+                match self.parse(&head, &mut reader, &mut buffer, peer).await {
+                    Ok(parsed) => parsed,
+                    Err(error) => {
+                        let response =
+                            Response::new(Status::BAD_REQUEST).with_text(error.to_string());
+                        writer.write_all(&response.to_bytes(true)).await.map_err(Error::Io)?;
+                        writer.flush().await.map_err(Error::Io)?;
+                        return Ok(());
+                    }
+                };
 
             request.context = self.context.clone();
             let is_head = request.method() == Method::Head;
@@ -448,7 +449,8 @@ impl Server {
         buffer: &mut Vec<u8>,
         peer: SocketAddr,
     ) -> Result<(Request, bool)> {
-        let text = std::str::from_utf8(head).map_err(|_| Error::Protocol("headers are not UTF-8".into()))?;
+        let text = std::str::from_utf8(head)
+            .map_err(|_| Error::Protocol("headers are not UTF-8".into()))?;
         let mut lines = text.split("\r\n");
 
         let request_line = lines.next().ok_or_else(|| Error::Protocol("empty request".into()))?;
@@ -457,7 +459,8 @@ impl Server {
             .next()
             .and_then(Method::parse)
             .ok_or_else(|| Error::Protocol("unsupported method".into()))?;
-        let target = parts.next().ok_or_else(|| Error::Protocol("missing request target".into()))?;
+        let target =
+            parts.next().ok_or_else(|| Error::Protocol("missing request target".into()))?;
         let version = parts.next().unwrap_or("HTTP/1.1");
 
         let mut headers = Headers::new();
@@ -627,7 +630,6 @@ fn find_crlf(buffer: &[u8]) -> Option<usize> {
 
 #[cfg(test)]
 mod tests {
-
 
     /// Parse just the headers of a raw message and run the framing checks over
     /// them, which is what `parse` does before it reads a body.

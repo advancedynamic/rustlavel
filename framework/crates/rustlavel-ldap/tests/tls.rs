@@ -124,12 +124,13 @@ async fn start_tls_upgrades_a_connection_that_began_in_the_clear() {
 async fn a_user_authenticates_over_an_upgraded_connection() {
     let url = url!("LDAP_STARTTLS_TEST_URL");
 
-    let directory =
-        Directory::from_config(LdapConfig::parse(&url).unwrap().dangerously_accept_any_certificate())
-            .service_account(ADMIN, ADMIN_PASSWORD)
-            .base_dn(BASE)
-            .username_attribute("uid")
-            .attributes(["cn", "uid"]);
+    let directory = Directory::from_config(
+        LdapConfig::parse(&url).unwrap().dangerously_accept_any_certificate(),
+    )
+    .service_account(ADMIN, ADMIN_PASSWORD)
+    .base_dn(BASE)
+    .username_attribute("uid")
+    .attributes(["cn", "uid"]);
 
     let user = directory.authenticate("alice", "alicepass").await.unwrap();
     assert_eq!(user.dn(), "cn=alice,ou=users,dc=example,dc=test");

@@ -481,7 +481,10 @@ pub enum Packet {
     Eof(EofPacket),
     /// The server wants a different authentication plugin than the one the
     /// handshake named.
-    AuthSwitch { plugin: String, data: Vec<u8> },
+    AuthSwitch {
+        plugin: String,
+        data: Vec<u8>,
+    },
     /// Plugin-specific data mid-authentication, such as caching_sha2's verdict.
     AuthMoreData(Vec<u8>),
     /// A payload the caller has to interpret itself — a result-set header.
@@ -617,10 +620,7 @@ pub fn parse_eof(payload: &[u8]) -> Result<EofPacket> {
     let mut reader = Reader::new(payload);
     reader.skip(1)?; // the 0xFE header
 
-    Ok(EofPacket {
-        warnings: reader.u16().unwrap_or(0),
-        status: reader.u16().unwrap_or(0),
-    })
+    Ok(EofPacket { warnings: reader.u16().unwrap_or(0), status: reader.u16().unwrap_or(0) })
 }
 
 /// Parse a `ColumnDefinition41` packet.
@@ -658,12 +658,7 @@ pub fn parse_prepare_ok(payload: &[u8]) -> Result<PrepareOk> {
     let params = reader.u16()?;
     reader.skip(1).ok(); // reserved filler
 
-    Ok(PrepareOk {
-        statement_id,
-        columns,
-        params,
-        warnings: reader.u16().unwrap_or(0),
-    })
+    Ok(PrepareOk { statement_id, columns, params, warnings: reader.u16().unwrap_or(0) })
 }
 
 /// Split a text-protocol row into its columns.
@@ -1106,14 +1101,8 @@ mod tests {
         assert_eq!(Buffer::new().com_query("select 1").clone_bytes(), b"\x03select 1");
         assert_eq!(Buffer::new().com_ping().clone_bytes(), vec![COM_PING]);
         assert_eq!(Buffer::new().com_quit().clone_bytes(), vec![COM_QUIT]);
-        assert_eq!(
-            Buffer::new().com_stmt_prepare("select ?").clone_bytes(),
-            b"\x16select ?"
-        );
-        assert_eq!(
-            Buffer::new().com_stmt_close(5).clone_bytes(),
-            vec![COM_STMT_CLOSE, 5, 0, 0, 0]
-        );
+        assert_eq!(Buffer::new().com_stmt_prepare("select ?").clone_bytes(), b"\x16select ?");
+        assert_eq!(Buffer::new().com_stmt_close(5).clone_bytes(), vec![COM_STMT_CLOSE, 5, 0, 0, 0]);
     }
 
     #[test]
@@ -1129,7 +1118,9 @@ mod tests {
         assert!(matches!(Packet::parse(&[0x00, 0, 0, 2, 0, 0, 0]).unwrap(), Packet::Ok(_)));
         assert!(matches!(Packet::parse(&[0xFF, 0x15, 0x04]).unwrap(), Packet::Err(_)));
         assert!(matches!(Packet::parse(&[0xFE, 0, 0, 2, 0]).unwrap(), Packet::Eof(_)));
-        assert!(matches!(Packet::parse(&[0x01, 3]).unwrap(), Packet::AuthMoreData(data) if data == [3]));
+        assert!(
+            matches!(Packet::parse(&[0x01, 3]).unwrap(), Packet::AuthMoreData(data) if data == [3])
+        );
 
         let mut switch = vec![0xFE];
         switch.extend_from_slice(b"mysql_native_password\0");

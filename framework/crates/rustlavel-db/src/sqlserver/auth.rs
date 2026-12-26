@@ -309,8 +309,9 @@ impl AsyncWrite for TdsHandshakeStream {
 
         while self.pending_at < self.pending.len() {
             let this = &mut *self;
-            let written =
-                ready!(Pin::new(&mut this.socket).poll_write(cx, &this.pending[this.pending_at..]))?;
+            let written = ready!(
+                Pin::new(&mut this.socket).poll_write(cx, &this.pending[this.pending_at..])
+            )?;
             if written == 0 {
                 return Poll::Ready(Err(io::ErrorKind::WriteZero.into()));
             }
@@ -436,9 +437,7 @@ pub async fn start_tls(
 
     let wrapper = TdsHandshakeStream::new(socket, packet_size);
     let mut stream = connector.connect(name, wrapper).await.map_err(|e| {
-        Error::msg(format!(
-            "the TLS handshake inside SQL Server's pre-login exchange failed: {e}"
-        ))
+        Error::msg(format!("the TLS handshake inside SQL Server's pre-login exchange failed: {e}"))
     })?;
 
     // The handshake is over, so both sides stop framing at exactly this byte.
@@ -553,8 +552,8 @@ impl rustls::client::danger::ServerCertVerifier for TrustAnyCertificate {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use super::super::protocol::encryption as level;
+    use super::*;
 
     #[test]
     fn the_password_scheme_swaps_nibbles_then_xors_with_a5() {
@@ -603,7 +602,10 @@ mod tests {
         assert!(error.contains("cannot encrypt"), "{error}");
 
         // Login-only was a preference, so it continues in the clear instead.
-        assert_eq!(negotiate(Encryption::LoginOnly, level::NOT_SUPPORTED).unwrap(), Negotiated::None);
+        assert_eq!(
+            negotiate(Encryption::LoginOnly, level::NOT_SUPPORTED).unwrap(),
+            Negotiated::None
+        );
     }
 
     #[test]
@@ -613,7 +615,10 @@ mod tests {
         let error = negotiate(Encryption::Disabled, level::REQUIRED).unwrap_err().to_string();
         assert!(error.contains("requires an encrypted connection"), "{error}");
 
-        assert_eq!(negotiate(Encryption::Disabled, level::NOT_SUPPORTED).unwrap(), Negotiated::None);
+        assert_eq!(
+            negotiate(Encryption::Disabled, level::NOT_SUPPORTED).unwrap(),
+            Negotiated::None
+        );
     }
 
     #[tokio::test]
@@ -638,8 +643,7 @@ mod tests {
             received
         });
 
-        let mut wrapper =
-            TdsHandshakeStream::new(TcpStream::connect(address).await.unwrap(), 4096);
+        let mut wrapper = TdsHandshakeStream::new(TcpStream::connect(address).await.unwrap(), 4096);
         wrapper.write_all(b"handshake").await.unwrap();
         wrapper.flush().await.unwrap();
         wrapper.stop_wrapping();

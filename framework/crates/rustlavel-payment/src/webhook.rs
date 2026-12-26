@@ -145,7 +145,10 @@ mod tests {
     async fn the_same_event_is_recorded_once() {
         let log = MemoryWebhookLog::new();
         assert!(log.record(&event("ch_1", EventKind::ChargePaid)).await.unwrap());
-        assert!(!log.record(&event("ch_1", EventKind::ChargePaid)).await.unwrap(), "a duplicate was accepted");
+        assert!(
+            !log.record(&event("ch_1", EventKind::ChargePaid)).await.unwrap(),
+            "a duplicate was accepted"
+        );
         assert_eq!(log.len(), 1);
     }
 

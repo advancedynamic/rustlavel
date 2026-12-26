@@ -72,12 +72,17 @@ impl Transcriber for FakeTranscriber {
         "fake"
     }
 
-    fn transcribe<'a>(&'a self, request: &'a TranscribeRequest) -> BoxFuture<'a, Result<Transcript>> {
+    fn transcribe<'a>(
+        &'a self,
+        request: &'a TranscribeRequest,
+    ) -> BoxFuture<'a, Result<Transcript>> {
         Box::pin(async move {
             self.requests.lock().expect("fake lock poisoned").push(request.clone());
             let mut answers = self.answers.lock().expect("fake lock poisoned");
             if answers.is_empty() {
-                return Err(Error::msg("the fake transcriber has no answer left; add `.saying(…)` for each call"));
+                return Err(Error::msg(
+                    "the fake transcriber has no answer left; add `.saying(…)` for each call",
+                ));
             }
             let mut transcript = answers.remove(0);
             if let Some(model) = &request.model {
@@ -96,12 +101,14 @@ mod tests {
     #[tokio::test]
     async fn the_script_is_answered_in_order_and_then_runs_out() {
         let speech = Transcription::fake(FakeTranscriber::new().saying("Halo semua. Apa kabar"));
-        let transcript = speech.transcribe(Audio::new(vec![1], "a.mp3")).language("id").run().await.unwrap();
+        let transcript =
+            speech.transcribe(Audio::new(vec![1], "a.mp3")).language("id").run().await.unwrap();
         assert_eq!(transcript.words.len(), 4);
         assert_eq!(transcript.words[2].start, 1.0);
         assert_eq!(transcript.segments.len(), 2);
 
-        let error = speech.transcribe(Audio::new(vec![1], "b.mp3")).run().await.unwrap_err().to_string();
+        let error =
+            speech.transcribe(Audio::new(vec![1], "b.mp3")).run().await.unwrap_err().to_string();
         assert!(error.contains("no answer left"), "{error}");
     }
 
@@ -109,7 +116,8 @@ mod tests {
     async fn empty_audio_is_refused_before_the_backend_sees_it() {
         let fake = std::sync::Arc::new(FakeTranscriber::new().saying("x"));
         let speech = Transcription::shared(fake.clone());
-        let error = speech.transcribe(Audio::new(Vec::new(), "a.mp3")).run().await.unwrap_err().to_string();
+        let error =
+            speech.transcribe(Audio::new(Vec::new(), "a.mp3")).run().await.unwrap_err().to_string();
         assert!(error.contains("empty"), "{error}");
         assert!(fake.requests().is_empty());
     }

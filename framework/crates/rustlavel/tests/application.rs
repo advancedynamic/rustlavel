@@ -1,7 +1,7 @@
 //! End-to-end tests for an application built on the framework.
 
-use rustlavel::test_prelude::*;
 use rustlavel::error_page;
+use rustlavel::test_prelude::*;
 
 fn app() -> App {
     App::bare().routes(|r| {
@@ -96,19 +96,26 @@ async fn unknown_paths_and_methods_are_reported_distinctly() {
 #[cfg(feature = "validation")]
 mod validation {
     use super::*;
-    use rustlavel::validation::validate;
+    use rustlavel::validation::{Authorization, validate_authorized};
 
     fn app() -> App {
         App::bare().routes(|r| {
             r.post("/register", |mut req: Request| async move {
-                let data = validate(
+                let data = validate_authorized(
                     &mut req,
+                    Authorization::anyone(),
                     &[("email", "required|email"), ("age", "required|integer|min:18")],
                 )
                 .await?;
 
                 Ok::<_, rustlavel::validation::Errors>(
-                    (201, Json::object([("email", Json::from(data.string("email").unwrap_or_default()))]))
+                    (
+                        201,
+                        Json::object([(
+                            "email",
+                            Json::from(data.string("email").unwrap_or_default()),
+                        )]),
+                    )
                         .into_response(),
                 )
             });
@@ -132,13 +139,54 @@ mod validation {
     async fn invalid_input_becomes_a_422_before_the_handler_body_runs() {
         let response = app()
             .test_client()
-            .post_json("/register", Json::object([("email", "not-an-email".into()), ("age", 12.into())]))
+            .post_json(
+                "/register",
+                Json::object([("email", "not-an-email".into()), ("age", 12.into())]),
+            )
             .await
             .assert_status(422);
 
         let body = response.json();
-        assert!(body.get("errors.email").is_some(), "email should be rejected: {}", response.body());
+        assert!(
+            body.get("errors.email").is_some(),
+            "email should be rejected: {}",
+            response.body()
+        );
         assert!(body.get("errors.age").is_some(), "age should be rejected: {}", response.body());
+    }
+
+    #[tokio::test]
+    async fn a_form_that_refuses_the_caller_answers_403_even_when_the_input_is_invalid() {
+        let client = App::bare()
+            .routes(|r| {
+                r.post("/members", |mut req: Request| async move {
+                    let data = validate_authorized(
+                        &mut req,
+                        Authorization::check(|req| req.header("x-member") == Some("yes")),
+                        &[("email", "required|email")],
+                    )
+                    .await?;
+                    Ok::<_, rustlavel::validation::Errors>(
+                        (
+                            201,
+                            Json::object([(
+                                "email",
+                                Json::from(data.string("email").unwrap_or_default()),
+                            )]),
+                        )
+                            .into_response(),
+                    )
+                });
+            })
+            .test_client();
+
+        // Invalid input *and* not a member: the refusal comes first, and says
+        // nothing about the email.
+        let refused = client
+            .post_json("/members", Json::object([("email", "nope".into())]))
+            .await
+            .assert_status(403);
+        assert!(refused.json().get("errors").is_none(), "{}", refused.body());
     }
 }
 

@@ -35,7 +35,9 @@ impl TransferRequest {
     pub fn validate(&self) -> Result<()> {
         self.amount.positive()?;
         if self.reference.trim().is_empty() {
-            return Err(Error::msg("a transfer needs a reference: it is what stops a retry paying twice"));
+            return Err(Error::msg(
+                "a transfer needs a reference: it is what stops a retry paying twice",
+            ));
         }
         let number = match &self.to {
             Account::Bank { number, .. } => number,
@@ -103,11 +105,15 @@ mod tests {
 
     #[test]
     fn a_transfer_needs_a_reference_and_a_destination() {
-        let to = Account::Bank { bank: Bank::Bca, number: "1234567890".into(), holder: "Ada".into() };
-        assert!(TransferRequest::new("payout-1", Money::idr(50_000), to.clone()).validate().is_ok());
+        let to =
+            Account::Bank { bank: Bank::Bca, number: "1234567890".into(), holder: "Ada".into() };
+        assert!(
+            TransferRequest::new("payout-1", Money::idr(50_000), to.clone()).validate().is_ok()
+        );
         assert!(TransferRequest::new("", Money::idr(50_000), to.clone()).validate().is_err());
 
-        let nowhere = Account::Wallet { wallet: Wallet::Dana, phone: " ".into(), holder: "Ada".into() };
+        let nowhere =
+            Account::Wallet { wallet: Wallet::Dana, phone: " ".into(), holder: "Ada".into() };
         assert!(TransferRequest::new("payout-2", Money::idr(50_000), nowhere).validate().is_err());
     }
 }

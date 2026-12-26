@@ -68,7 +68,9 @@ macro_rules! migration {
                 &'a self,
                 schema: &'a $crate::schema::Schema<'a>,
             ) -> ::std::pin::Pin<
-                ::std::boxed::Box<dyn ::std::future::Future<Output = $crate::Result<()>> + Send + 'a>,
+                ::std::boxed::Box<
+                    dyn ::std::future::Future<Output = $crate::Result<()>> + Send + 'a,
+                >,
             > {
                 let $up_schema = schema;
                 ::std::boxed::Box::pin(async move { $up })
@@ -78,7 +80,9 @@ macro_rules! migration {
                 &'a self,
                 schema: &'a $crate::schema::Schema<'a>,
             ) -> ::std::pin::Pin<
-                ::std::boxed::Box<dyn ::std::future::Future<Output = $crate::Result<()>> + Send + 'a>,
+                ::std::boxed::Box<
+                    dyn ::std::future::Future<Output = $crate::Result<()>> + Send + 'a,
+                >,
             > {
                 let $down_schema = schema;
                 ::std::boxed::Box::pin(async move { $down })
@@ -202,10 +206,7 @@ impl<'a> Migrator<'a> {
     async fn next_batch(&self) -> Result<i64> {
         let highest = self
             .db
-            .scalar::<Option<i64>>(
-                &format!("select max(batch) from {}", self.quoted_table()),
-                &[],
-            )
+            .scalar::<Option<i64>>(&format!("select max(batch) from {}", self.quoted_table()), &[])
             .await?
             .flatten();
         Ok(highest.unwrap_or(0) + 1)
@@ -261,10 +262,7 @@ impl<'a> Migrator<'a> {
 
         let batch = self
             .db
-            .scalar::<Option<i64>>(
-                &format!("select max(batch) from {}", self.quoted_table()),
-                &[],
-            )
+            .scalar::<Option<i64>>(&format!("select max(batch) from {}", self.quoted_table()), &[])
             .await?
             .flatten();
 
@@ -427,9 +425,10 @@ pub fn pluralize(word: &str) -> String {
         return word.to_string();
     }
     if let Some(stem) = lower.strip_suffix('y')
-        && !stem.ends_with(['a', 'e', 'i', 'o', 'u']) {
-            return format!("{}ies", &word[..word.len() - 1]);
-        }
+        && !stem.ends_with(['a', 'e', 'i', 'o', 'u'])
+    {
+        return format!("{}ies", &word[..word.len() - 1]);
+    }
     if lower.ends_with(['s', 'x', 'z']) || lower.ends_with("ch") || lower.ends_with("sh") {
         return format!("{word}es");
     }
@@ -474,11 +473,12 @@ impl Faker {
 
     pub fn name(&mut self) -> String {
         const FIRST: &[&str] = &[
-            "Ada", "Grace", "Alan", "Linus", "Barbara", "Ken", "Margaret", "Dennis", "Radia", "Guido",
+            "Ada", "Grace", "Alan", "Linus", "Barbara", "Ken", "Margaret", "Dennis", "Radia",
+            "Guido",
         ];
         const LAST: &[&str] = &[
-            "Lovelace", "Hopper", "Turing", "Torvalds", "Liskov", "Thompson", "Hamilton", "Ritchie",
-            "Perlman", "Rossum",
+            "Lovelace", "Hopper", "Turing", "Torvalds", "Liskov", "Thompson", "Hamilton",
+            "Ritchie", "Perlman", "Rossum",
         ];
         format!("{} {}", self.pick(FIRST), self.pick(LAST))
     }
@@ -490,8 +490,16 @@ impl Faker {
 
     pub fn sentence(&mut self) -> String {
         const WORDS: &[&str] = &[
-            "rust", "framework", "query", "handler", "migration", "route", "template", "record",
-            "worker", "cache",
+            "rust",
+            "framework",
+            "query",
+            "handler",
+            "migration",
+            "route",
+            "template",
+            "record",
+            "worker",
+            "cache",
         ];
         let count = self.number(4, 9) as usize;
         let mut words: Vec<String> = (0..count).map(|_| self.pick(WORDS).to_string()).collect();

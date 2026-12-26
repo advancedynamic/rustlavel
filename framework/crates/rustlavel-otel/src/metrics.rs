@@ -182,7 +182,10 @@ impl Default for Meter {
 impl Meter {
     pub fn new() -> Meter {
         Meter {
-            inner: Arc::new(Inner { store: RwLock::new(Store::default()), start: SystemTime::now() }),
+            inner: Arc::new(Inner {
+                store: RwLock::new(Store::default()),
+                start: SystemTime::now(),
+            }),
         }
     }
 
@@ -452,7 +455,10 @@ fn gauge_json(series: &Series<f64>, start: &str, now: &str) -> Json {
         })
         .collect();
 
-    metric_header_json(series.instrument, ("gauge", Json::object([("dataPoints", Json::Array(points))])))
+    metric_header_json(
+        series.instrument,
+        ("gauge", Json::object([("dataPoints", Json::Array(points))])),
+    )
 }
 
 fn histogram_json(series: &Series<Histogram>, start: &str, now: &str) -> Json {
@@ -511,11 +517,8 @@ pub fn record_event(meter: &Meter, event: &Event) {
             // they would be two, and a busy application would create a new
             // series for every identifier it has ever served until the
             // collector's memory or the backend's index gives out.
-            let route = event
-                .field("route")
-                .and_then(Json::as_str)
-                .unwrap_or("unmatched")
-                .to_string();
+            let route =
+                event.field("route").and_then(Json::as_str).unwrap_or("unmatched").to_string();
             let mut attributes = vec![
                 ("http.request.method".to_string(), Value::String(text("method", "GET"))),
                 ("http.route".to_string(), Value::String(route)),
@@ -705,7 +708,8 @@ mod tests {
     fn the_json_mapping_renders_counts_as_strings_and_bounds_as_numbers() {
         let meter = Meter::new();
         meter.record(instruments::HTTP_SERVER_DURATION, Vec::new(), 0.02);
-        let rendered = meter.export_request_json(&Resource::new("x")).expect("a payload").to_string();
+        let rendered =
+            meter.export_request_json(&Resource::new("x")).expect("a payload").to_string();
 
         assert!(rendered.contains(r#""count":"1""#), "{rendered}");
         assert!(rendered.contains(r#""aggregationTemporality":2"#), "{rendered}");
@@ -746,7 +750,10 @@ mod tests {
         for path in ["/a", "/b", "/c"] {
             meter_event(
                 &meter,
-                Event::new("http.request").with("method", "GET").with("path", path).with("status", 404),
+                Event::new("http.request")
+                    .with("method", "GET")
+                    .with("path", path)
+                    .with("status", 404),
             );
         }
 

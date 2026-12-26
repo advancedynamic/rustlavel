@@ -82,8 +82,8 @@ pub mod escape;
 pub mod expr;
 pub mod lexer;
 pub mod parser;
-pub mod source;
 pub mod routes;
+pub mod source;
 pub mod translate;
 pub mod value;
 
@@ -91,8 +91,8 @@ mod render;
 
 pub use ast::{Branch, Node, Template, TemplateRef};
 pub use context::{Context, Scope};
-pub use translate::Translate;
 pub use engine::{DEFAULT_ROOT, EXTENSION, Engine};
 pub use escape::escape;
 pub use expr::{BinaryOp, Expr};
+pub use translate::Translate;
 pub use value::{to_text, truthy};

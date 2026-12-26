@@ -195,9 +195,7 @@ async fn work(app: &App, args: &[String]) -> Result<()> {
     use rustlavel_queue::{Shutdown, Worker, run_pool};
 
     let queue = app.registered_queue().ok_or_else(|| {
-        Error::msg(
-            "no queue is registered. Add `.queue(...)` to the App in main.rs.".to_string(),
-        )
+        Error::msg("no queue is registered. Add `.queue(...)` to the App in main.rs.".to_string())
     })?;
     let registry = app.registered_jobs().ok_or_else(|| {
         Error::msg(
@@ -226,7 +224,8 @@ async fn work(app: &App, args: &[String]) -> Result<()> {
     // database, jobs still run and their reports go nowhere.
     #[cfg(feature = "db")]
     if let Some(db) = app.registered::<rustlavel_db::Database>() {
-        worker = worker.reporting_to(std::sync::Arc::new(rustlavel_queue::DatabaseProgress::new(db.clone())));
+        worker = worker
+            .reporting_to(std::sync::Arc::new(rustlavel_queue::DatabaseProgress::new(db.clone())));
     }
 
     run_pool(worker, workers, shutdown).await?;
@@ -237,9 +236,8 @@ async fn work(app: &App, args: &[String]) -> Result<()> {
 
 #[cfg(feature = "queue")]
 async fn failed(app: &App) -> Result<()> {
-    let queue = app
-        .registered_queue()
-        .ok_or_else(|| Error::msg("no queue is registered.".to_string()))?;
+    let queue =
+        app.registered_queue().ok_or_else(|| Error::msg("no queue is registered.".to_string()))?;
 
     let failures = queue.failed_jobs().await?;
     if failures.is_empty() {
@@ -260,7 +258,9 @@ async fn schedule(mut app: App) -> Result<()> {
     use rustlavel_queue::Shutdown;
 
     let scheduler = app.take_scheduler().ok_or_else(|| {
-        Error::msg("no schedule is registered. Add `.schedule(...)` to the App in main.rs.".to_string())
+        Error::msg(
+            "no schedule is registered. Add `.schedule(...)` to the App in main.rs.".to_string(),
+        )
     })?;
 
     let shutdown = Shutdown::new();
@@ -292,10 +292,7 @@ mod tests {
     #[cfg(feature = "db")]
     #[tokio::test]
     async fn migrating_without_a_registry_says_what_to_add_without_touching_a_database() {
-        let error = Console::dispatch(App::bare(), "migrate", &[])
-            .await
-            .unwrap_err()
-            .to_string();
+        let error = Console::dispatch(App::bare(), "migrate", &[]).await.unwrap_err().to_string();
 
         assert!(error.contains(".migrations(database::migrations::all())"), "{error}");
     }
@@ -303,10 +300,7 @@ mod tests {
     #[cfg(feature = "db")]
     #[tokio::test]
     async fn seeding_without_seeders_says_what_to_add() {
-        let error = Console::dispatch(App::bare(), "db:seed", &[])
-            .await
-            .unwrap_err()
-            .to_string();
+        let error = Console::dispatch(App::bare(), "db:seed", &[]).await.unwrap_err().to_string();
 
         assert!(error.contains(".seeders(database::seeders::all())"), "{error}");
     }

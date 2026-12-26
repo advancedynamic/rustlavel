@@ -293,25 +293,22 @@ mod tests {
     #[test]
     fn nonsense_expressions_are_rejected_with_an_explanation() {
         for expression in [
-            "* * * *",           // four fields
-            "* * * * * *",       // six fields
-            "",                  // nothing at all
-            "60 * * * *",        // minute out of range
-            "* 24 * * *",        // hour out of range
-            "* * 0 * *",         // there is no day zero
-            "* * 32 * *",        // nor a thirty-second
-            "* * * 13 *",        // nor a thirteenth month
-            "* * * * 8",         // nor an eighth weekday
-            "*/0 * * * *",       // a step of zero selects nothing
-            "5-1 * * * *",       // backwards range
-            "abc * * * *",       // not a number
-            "*/x * * * *",       // not a step
-            "1,, * * * *",       // empty list member
+            "* * * *",     // four fields
+            "* * * * * *", // six fields
+            "",            // nothing at all
+            "60 * * * *",  // minute out of range
+            "* 24 * * *",  // hour out of range
+            "* * 0 * *",   // there is no day zero
+            "* * 32 * *",  // nor a thirty-second
+            "* * * 13 *",  // nor a thirteenth month
+            "* * * * 8",   // nor an eighth weekday
+            "*/0 * * * *", // a step of zero selects nothing
+            "5-1 * * * *", // backwards range
+            "abc * * * *", // not a number
+            "*/x * * * *", // not a step
+            "1,, * * * *", // empty list member
         ] {
-            assert!(
-                Cron::parse(expression).is_err(),
-                "{expression:?} should have been rejected"
-            );
+            assert!(Cron::parse(expression).is_err(), "{expression:?} should have been rejected");
         }
     }
 
@@ -391,18 +388,12 @@ mod tests {
 
     #[test]
     fn a_yearly_schedule_crosses_the_year_boundary() {
-        assert_eq!(
-            next("0 0 1 1 *", to_unix(2026, 8, 29, 0, 0, 0)),
-            to_unix(2027, 1, 1, 0, 0, 0)
-        );
+        assert_eq!(next("0 0 1 1 *", to_unix(2026, 8, 29, 0, 0, 0)), to_unix(2027, 1, 1, 0, 0, 0));
     }
 
     #[test]
     fn a_leap_day_schedule_waits_for_a_leap_year() {
-        assert_eq!(
-            next("0 0 29 2 *", to_unix(2026, 3, 1, 0, 0, 0)),
-            to_unix(2028, 2, 29, 0, 0, 0)
-        );
+        assert_eq!(next("0 0 29 2 *", to_unix(2026, 3, 1, 0, 0, 0)), to_unix(2028, 2, 29, 0, 0, 0));
     }
 
     #[test]

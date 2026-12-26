@@ -120,12 +120,7 @@ mod tests {
     use super::*;
 
     fn aged(duration: Duration, elapsed: Duration, renewable: bool) -> Lease {
-        Lease {
-            id: "lease/x".into(),
-            duration,
-            renewable,
-            issued: Instant::now() - elapsed,
-        }
+        Lease { id: "lease/x".into(), duration, renewable, issued: Instant::now() - elapsed }
     }
 
     #[test]

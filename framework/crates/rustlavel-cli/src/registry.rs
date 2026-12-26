@@ -116,7 +116,8 @@ pub fn base_kit(version: &str, kit: &str) -> Result<Base, String> {
         .parent()
         .ok_or_else(|| "the cache directory has no parent".to_string())?
         .to_path_buf();
-    std::fs::create_dir_all(&parent).map_err(|e| format!("cannot create {}: {e}", parent.display()))?;
+    std::fs::create_dir_all(&parent)
+        .map_err(|e| format!("cannot create {}: {e}", parent.display()))?;
 
     let archive = parent.join(format!("rustlavel-cli-{version}.crate"));
     if !archive.is_file() {
@@ -135,7 +136,8 @@ pub fn base_kit(version: &str, kit: &str) -> Result<Base, String> {
 }
 
 fn download(version: &str, into: &Path) -> Result<(), String> {
-    let url = format!("https://static.crates.io/crates/rustlavel-cli/rustlavel-cli-{version}.crate");
+    let url =
+        format!("https://static.crates.io/crates/rustlavel-cli/rustlavel-cli-{version}.crate");
 
     let output = Command::new("curl")
         .args(["--proto", "=https", "--tlsv1.2", "--location", "--fail", "--silent", "--show-error"])
@@ -188,15 +190,16 @@ fn cache_root() -> Result<PathBuf, String> {
     {
         return Ok(PathBuf::from(dir).join("rustlavel").join("base"));
     }
-    let home = std::env::var("HOME")
-        .map_err(|_| "neither HOME nor XDG_CACHE_HOME is set, so there is nowhere to cache the download".to_string())?;
+    let home = std::env::var("HOME").map_err(|_| {
+        "neither HOME nor XDG_CACHE_HOME is set, so there is nowhere to cache the download"
+            .to_string()
+    })?;
     Ok(PathBuf::from(home).join(".cache").join("rustlavel").join("base"))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
 
     /// A path in `LEGACY_CONSTANTS` that the kit no longer writes reconstructs
     /// a base for a file nobody wants, and — worse — a *renamed* kit file

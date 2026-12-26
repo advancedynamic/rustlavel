@@ -65,9 +65,10 @@ pub fn etag_for(body: &[u8]) -> String {
 /// have", and a weakly-equal representation answers yes.
 fn none_match(header: &str, etag: &str) -> bool {
     let ours = etag.trim_start_matches("W/");
-    header.split(',').map(str::trim).any(|candidate| {
-        candidate == "*" || candidate.trim_start_matches("W/") == ours
-    })
+    header
+        .split(',')
+        .map(str::trim)
+        .any(|candidate| candidate == "*" || candidate.trim_start_matches("W/") == ours)
 }
 
 fn not_modified(response: Response) -> Response {
@@ -145,8 +146,11 @@ mod tests {
         let mut router = Router::new();
         router.middleware(etag);
         router.get("/report", |_req: Request| async {
-            Response::json(rustlavel_core::Json::object([("total", rustlavel_core::Json::from("42"))]))
-                .with_header("cache-control", "private, max-age=0")
+            Response::json(rustlavel_core::Json::object([(
+                "total",
+                rustlavel_core::Json::from("42"),
+            )]))
+            .with_header("cache-control", "private, max-age=0")
         });
         router.get("/dated", |_req: Request| async {
             Response::text("dated").with_header("last-modified", "Sun, 06 Nov 1994 08:49:37 GMT")
@@ -194,7 +198,8 @@ mod tests {
 
     #[tokio::test]
     async fn a_stale_tag_gets_the_full_response() {
-        let request = Request::new(Method::Get, "/report").with_header("if-none-match", "\"something-old\"");
+        let request =
+            Request::new(Method::Get, "/report").with_header("if-none-match", "\"something-old\"");
         let response = client(ETag::new()).send(request).await;
         let response = response.assert_ok();
         assert!(response.body().contains("42"));
@@ -226,7 +231,8 @@ mod tests {
         let client = client(ETag::new());
         assert_eq!(client.get("/own-tag").await.header("etag"), Some("\"version-7\""));
 
-        let request = Request::new(Method::Get, "/own-tag").with_header("if-none-match", "\"version-7\"");
+        let request =
+            Request::new(Method::Get, "/own-tag").with_header("if-none-match", "\"version-7\"");
         client.send(request).await.assert_status(304);
     }
 
@@ -234,19 +240,23 @@ mod tests {
     async fn if_modified_since_is_honoured_against_last_modified() {
         let client = client(ETag::new());
 
-        let later = Request::new(Method::Get, "/dated").with_header("if-modified-since", "Mon, 07 Nov 1994 00:00:00 GMT");
+        let later = Request::new(Method::Get, "/dated")
+            .with_header("if-modified-since", "Mon, 07 Nov 1994 00:00:00 GMT");
         client.send(later).await.assert_status(304);
 
-        let same = Request::new(Method::Get, "/dated").with_header("if-modified-since", "Sun, 06 Nov 1994 08:49:37 GMT");
+        let same = Request::new(Method::Get, "/dated")
+            .with_header("if-modified-since", "Sun, 06 Nov 1994 08:49:37 GMT");
         client.send(same).await.assert_status(304);
 
-        let earlier = Request::new(Method::Get, "/dated").with_header("if-modified-since", "Sat, 05 Nov 1994 00:00:00 GMT");
+        let earlier = Request::new(Method::Get, "/dated")
+            .with_header("if-modified-since", "Sat, 05 Nov 1994 00:00:00 GMT");
         client.send(earlier).await.assert_ok();
     }
 
     #[tokio::test]
     async fn an_unreadable_if_modified_since_is_ignored() {
-        let request = Request::new(Method::Get, "/dated").with_header("if-modified-since", "last tuesday");
+        let request =
+            Request::new(Method::Get, "/dated").with_header("if-modified-since", "last tuesday");
         client(ETag::new()).send(request).await.assert_ok();
     }
 

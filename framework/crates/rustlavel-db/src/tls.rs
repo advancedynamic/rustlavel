@@ -221,9 +221,10 @@ fn client_config(config: &DatabaseConfig) -> Result<Arc<rustls::ClientConfig>> {
             .with_custom_certificate_verifier(Arc::new(TrustAnyCertificate::new()?))
             .with_no_client_auth(),
         TlsMode::VerifyCa => {
-            let verifier = rustls::client::WebPkiServerVerifier::builder(Arc::new(roots))
-                .build()
-                .map_err(|error| Error::msg(format!("could not build a certificate verifier: {error}")))?;
+            let verifier =
+                rustls::client::WebPkiServerVerifier::builder(Arc::new(roots)).build().map_err(
+                    |error| Error::msg(format!("could not build a certificate verifier: {error}")),
+                )?;
             builder
                 .dangerous()
                 .with_custom_certificate_verifier(Arc::new(ChainOnly(verifier)))
@@ -445,7 +446,8 @@ mod tests {
 
     #[test]
     fn a_pem_file_that_is_not_a_certificate_says_so() {
-        let path = std::env::temp_dir().join(format!("rustlavel-tls-not-a-cert-{}.pem", std::process::id()));
+        let path = std::env::temp_dir()
+            .join(format!("rustlavel-tls-not-a-cert-{}.pem", std::process::id()));
         std::fs::write(&path, "just some text\n").unwrap();
 
         let error = root_store_from_pem(path.to_str().unwrap()).unwrap_err().to_string();

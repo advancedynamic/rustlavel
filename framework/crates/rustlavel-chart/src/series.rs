@@ -42,7 +42,10 @@ impl Series {
     }
 
     /// With gaps. `None` breaks the line rather than drawing it through zero.
-    pub fn sparse(label: impl Into<String>, values: impl IntoIterator<Item = Option<f64>>) -> Series {
+    pub fn sparse(
+        label: impl Into<String>,
+        values: impl IntoIterator<Item = Option<f64>>,
+    ) -> Series {
         Series { values: values.into_iter().collect(), ..Series::new(label, []) }
     }
 

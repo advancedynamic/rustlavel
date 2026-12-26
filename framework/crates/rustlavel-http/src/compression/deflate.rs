@@ -63,7 +63,9 @@ impl fmt::Display for InflateError {
             Self::InvalidBlockType => "compressed block uses the reserved block type",
             Self::InvalidCode => "compressed block contains an invalid Huffman code",
             Self::InvalidCodeLengths => "compressed block header has malformed code lengths",
-            Self::DistanceTooFar => "compressed block refers to data before the start of the output",
+            Self::DistanceTooFar => {
+                "compressed block refers to data before the start of the output"
+            }
             Self::LengthMismatch => "compressed stream's length fields disagree with its contents",
             Self::OutputTooLarge => "decompressed output exceeds the permitted size",
             Self::InvalidHeader => "compressed stream has an invalid or unsupported header",
@@ -99,24 +101,27 @@ const WINDOW_SIZE: usize = 32 * 1024;
 /// Match lengths for length codes 257..=285: the base length of each code and
 /// how many extra bits follow it.
 const LENGTH_BASE: [u16; 29] = [
-    3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195,
-    227, 258,
+    3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131,
+    163, 195, 227, 258,
 ];
 const LENGTH_EXTRA: [u8; 29] =
     [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
 
 /// The same for distance codes 0..=29.
 const DIST_BASE: [u16; 30] = [
-    1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073,
-    4097, 6145, 8193, 12289, 16385, 24577,
+    1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537,
+    2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577,
 ];
-const DIST_EXTRA: [u8; 30] =
-    [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13];
+const DIST_EXTRA: [u8; 30] = [
+    0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13,
+    13,
+];
 
 /// The order in which a dynamic block header lists the code-length code
 /// lengths (RFC 1951 §3.2.7). Most useful lengths come first so that unused
 /// trailing ones can be left out.
-const CODE_LENGTH_ORDER: [usize; 19] = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+const CODE_LENGTH_ORDER: [usize; 19] =
+    [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
 
 /// The length code for each match length, indexed by `length - MIN_MATCH`.
 /// Built by walking the base table, so the two cannot drift apart. Length 258
@@ -442,13 +447,15 @@ fn inflate_codes(
         if code >= LENGTH_BASE.len() {
             return Err(InflateError::InvalidCode);
         }
-        let length = usize::from(LENGTH_BASE[code]) + reader.read(u32::from(LENGTH_EXTRA[code]))? as usize;
+        let length =
+            usize::from(LENGTH_BASE[code]) + reader.read(u32::from(LENGTH_EXTRA[code]))? as usize;
 
         let code = usize::from(dist.decode(reader)?);
         if code >= DIST_BASE.len() {
             return Err(InflateError::InvalidCode);
         }
-        let distance = usize::from(DIST_BASE[code]) + reader.read(u32::from(DIST_EXTRA[code]))? as usize;
+        let distance =
+            usize::from(DIST_BASE[code]) + reader.read(u32::from(DIST_EXTRA[code]))? as usize;
         if distance > output.len() {
             return Err(InflateError::DistanceTooFar);
         }
@@ -646,13 +653,18 @@ const NO_POSITION: u32 = u32::MAX;
 
 impl MatchFinder {
     fn new() -> Self {
-        Self { head: vec![NO_POSITION; HASH_SIZE], prev: vec![NO_POSITION; WINDOW_SIZE], next_insert: 0 }
+        Self {
+            head: vec![NO_POSITION; HASH_SIZE],
+            prev: vec![NO_POSITION; WINDOW_SIZE],
+            next_insert: 0,
+        }
     }
 
     /// Requires `pos + MIN_MATCH <= input.len()`.
     fn hash(input: &[u8], pos: usize) -> usize {
-        let key =
-            (u32::from(input[pos]) << 16) | (u32::from(input[pos + 1]) << 8) | u32::from(input[pos + 2]);
+        let key = (u32::from(input[pos]) << 16)
+            | (u32::from(input[pos + 1]) << 8)
+            | u32::from(input[pos + 2]);
         (key.wrapping_mul(0x9E37_79B1) >> (32 - HASH_BITS)) as usize
     }
 
@@ -905,10 +917,16 @@ fn write_tokens(writer: &mut BitWriter, tokens: &[Token], litlen: &[Code], dist:
                 let distance = usize::from(distance);
                 let lc = length_code(len);
                 writer.write_code(&litlen[257 + lc]);
-                writer.write((len - usize::from(LENGTH_BASE[lc])) as u32, u32::from(LENGTH_EXTRA[lc]));
+                writer.write(
+                    (len - usize::from(LENGTH_BASE[lc])) as u32,
+                    u32::from(LENGTH_EXTRA[lc]),
+                );
                 let dc = dist_code(distance);
                 writer.write_code(&dist[dc]);
-                writer.write((distance - usize::from(DIST_BASE[dc])) as u32, u32::from(DIST_EXTRA[dc]));
+                writer.write(
+                    (distance - usize::from(DIST_BASE[dc])) as u32,
+                    u32::from(DIST_EXTRA[dc]),
+                );
             }
         }
     }
@@ -931,7 +949,8 @@ fn build_dynamic_header(litlen_freq: &[u32], dist_freq: &[u32]) -> DynamicHeader
     // Both alphabets' lengths are run-length coded as one sequence: 16
     // repeats the previous length 3–6 times, 17 gives 3–10 zeros, 18 gives
     // 11–138 zeros.
-    let all: Vec<u8> = litlen_lengths[..hlit].iter().chain(&dist_lengths[..hdist]).copied().collect();
+    let all: Vec<u8> =
+        litlen_lengths[..hlit].iter().chain(&dist_lengths[..hdist]).copied().collect();
     let mut sequence = Vec::new();
     let mut i = 0;
     while i < all.len() {
@@ -966,10 +985,21 @@ fn build_dynamic_header(litlen_freq: &[u32], dist_freq: &[u32]) -> DynamicHeader
         code_length_freq[usize::from(sym)] += 1;
     }
     let code_length_lengths = build_lengths(&code_length_freq, MAX_CODE_LENGTH_BITS as u8);
-    let hclen =
-        CODE_LENGTH_ORDER.iter().rposition(|&sym| code_length_lengths[sym] != 0).map_or(4, |i| i + 1).max(4);
+    let hclen = CODE_LENGTH_ORDER
+        .iter()
+        .rposition(|&sym| code_length_lengths[sym] != 0)
+        .map_or(4, |i| i + 1)
+        .max(4);
 
-    DynamicHeader { litlen_lengths, dist_lengths, hlit, hdist, hclen, code_length_lengths, sequence }
+    DynamicHeader {
+        litlen_lengths,
+        dist_lengths,
+        hlit,
+        hdist,
+        hclen,
+        code_length_lengths,
+        sequence,
+    }
 }
 
 fn write_dynamic_header(writer: &mut BitWriter, header: &DynamicHeader) {
@@ -1084,8 +1114,9 @@ mod tests {
         }
         input.extend_from_slice(&noise(70_000, 42));
         for i in 0..1500 {
-            input
-                .extend_from_slice(format!("<item id=\"{i}\"><value>{}</value></item>\n", i * 31).as_bytes());
+            input.extend_from_slice(
+                format!("<item id=\"{i}\"><value>{}</value></item>\n", i * 31).as_bytes(),
+            );
         }
         assert!(input.len() > 64 * 1024);
         let compressed = round_trip(&input);
@@ -1157,23 +1188,26 @@ mod tests {
         // The same raw compressor over `fox_text()`; zlib chose a dynamic
         // block (BTYPE=10) for it.
         let stream = [
-            0x95, 0x95, 0x5b, 0x56, 0xc3, 0x30, 0x0c, 0x44, 0xff, 0x59, 0x85, 0x96, 0x60, 0x49, 0xb6, 0x63,
-            0xb3, 0x1b, 0x1e, 0x01, 0x0a, 0xa1, 0x81, 0x96, 0xd2, 0xc2, 0xea, 0x79, 0x58, 0x93, 0xff, 0xf9,
-            0xee, 0xb9, 0x47, 0xd1, 0xe8, 0x7a, 0xba, 0xec, 0xf6, 0xb3, 0xa4, 0x6b, 0xf9, 0x78, 0x9a, 0xe5,
-            0xfd, 0xb4, 0xbb, 0x7b, 0x91, 0xdb, 0xc3, 0x7a, 0xde, 0xcb, 0xc3, 0x7a, 0x91, 0xe7, 0xd3, 0xeb,
-            0xdb, 0x51, 0xd6, 0xcf, 0xf9, 0xf0, 0xff, 0xf3, 0x72, 0xf3, 0xfd, 0x25, 0xf7, 0xeb, 0xa3, 0xa4,
-            0xab, 0xe5, 0x8f, 0x52, 0x8e, 0xd2, 0x41, 0x19, 0x47, 0xe5, 0x41, 0x39, 0x47, 0xf5, 0x41, 0x65,
-            0xf2, 0x0b, 0xeb, 0xc0, 0x0a, 0x87, 0x59, 0x19, 0x58, 0xe5, 0x30, 0x8f, 0x69, 0x13, 0x19, 0x48,
-            0xec, 0xd6, 0x38, 0xac, 0x46, 0x90, 0x9d, 0xc3, 0x5a, 0x5c, 0x4d, 0x49, 0x45, 0x34, 0x41, 0x12,
-            0xd6, 0x12, 0xc3, 0x44, 0x52, 0x14, 0xcd, 0xb1, 0xa1, 0x3a, 0x7b, 0xf5, 0x48, 0x54, 0x59, 0x5d,
-            0x7a, 0x5c, 0x50, 0x59, 0x61, 0x60, 0x8c, 0x56, 0xd6, 0x34, 0x4c, 0x24, 0xa5, 0xb1, 0x86, 0x1d,
-            0x49, 0x6d, 0xdc, 0x90, 0x6a, 0x67, 0xed, 0xc6, 0x7b, 0x27, 0xcd, 0xc9, 0x30, 0xc7, 0x48, 0x73,
-            0x72, 0xc6, 0x44, 0xb6, 0x62, 0x5a, 0xec, 0x68, 0xa4, 0x39, 0xc5, 0x22, 0x55, 0x23, 0xcd, 0x29,
-            0x53, 0xdc, 0xd1, 0x48, 0x73, 0x2a, 0xcc, 0x31, 0xd2, 0x9c, 0xba, 0x4d, 0x24, 0xcd, 0x99, 0xb6,
-            0x1d, 0x49, 0x73, 0xa6, 0x2d, 0x55, 0xb6, 0x72, 0x70, 0x47, 0x27, 0xcd, 0xe9, 0x30, 0xc7, 0x49,
-            0x73, 0x3a, 0x5c, 0x75, 0xb6, 0x73, 0x12, 0x9e, 0x87, 0xb3, 0xa5, 0x93, 0xf0, 0x22, 0x9d, 0x6d,
-            0x1d, 0x45, 0x09, 0x78, 0x61, 0xab, 0x15, 0xf6, 0x78, 0x65, 0x49, 0x54, 0x9d, 0x93, 0xfa, 0xa8,
-            0xa3, 0x5d, 0xbd, 0xd1, 0x7d, 0x8e, 0x6c, 0x49, 0x81, 0xb4, 0xfc, 0xfe, 0x87, 0xfc, 0x00,
+            0x95, 0x95, 0x5b, 0x56, 0xc3, 0x30, 0x0c, 0x44, 0xff, 0x59, 0x85, 0x96, 0x60, 0x49,
+            0xb6, 0x63, 0xb3, 0x1b, 0x1e, 0x01, 0x0a, 0xa1, 0x81, 0x96, 0xd2, 0xc2, 0xea, 0x79,
+            0x58, 0x93, 0xff, 0xf9, 0xee, 0xb9, 0x47, 0xd1, 0xe8, 0x7a, 0xba, 0xec, 0xf6, 0xb3,
+            0xa4, 0x6b, 0xf9, 0x78, 0x9a, 0xe5, 0xfd, 0xb4, 0xbb, 0x7b, 0x91, 0xdb, 0xc3, 0x7a,
+            0xde, 0xcb, 0xc3, 0x7a, 0x91, 0xe7, 0xd3, 0xeb, 0xdb, 0x51, 0xd6, 0xcf, 0xf9, 0xf0,
+            0xff, 0xf3, 0x72, 0xf3, 0xfd, 0x25, 0xf7, 0xeb, 0xa3, 0xa4, 0xab, 0xe5, 0x8f, 0x52,
+            0x8e, 0xd2, 0x41, 0x19, 0x47, 0xe5, 0x41, 0x39, 0x47, 0xf5, 0x41, 0x65, 0xf2, 0x0b,
+            0xeb, 0xc0, 0x0a, 0x87, 0x59, 0x19, 0x58, 0xe5, 0x30, 0x8f, 0x69, 0x13, 0x19, 0x48,
+            0xec, 0xd6, 0x38, 0xac, 0x46, 0x90, 0x9d, 0xc3, 0x5a, 0x5c, 0x4d, 0x49, 0x45, 0x34,
+            0x41, 0x12, 0xd6, 0x12, 0xc3, 0x44, 0x52, 0x14, 0xcd, 0xb1, 0xa1, 0x3a, 0x7b, 0xf5,
+            0x48, 0x54, 0x59, 0x5d, 0x7a, 0x5c, 0x50, 0x59, 0x61, 0x60, 0x8c, 0x56, 0xd6, 0x34,
+            0x4c, 0x24, 0xa5, 0xb1, 0x86, 0x1d, 0x49, 0x6d, 0xdc, 0x90, 0x6a, 0x67, 0xed, 0xc6,
+            0x7b, 0x27, 0xcd, 0xc9, 0x30, 0xc7, 0x48, 0x73, 0x72, 0xc6, 0x44, 0xb6, 0x62, 0x5a,
+            0xec, 0x68, 0xa4, 0x39, 0xc5, 0x22, 0x55, 0x23, 0xcd, 0x29, 0x53, 0xdc, 0xd1, 0x48,
+            0x73, 0x2a, 0xcc, 0x31, 0xd2, 0x9c, 0xba, 0x4d, 0x24, 0xcd, 0x99, 0xb6, 0x1d, 0x49,
+            0x73, 0xa6, 0x2d, 0x55, 0xb6, 0x72, 0x70, 0x47, 0x27, 0xcd, 0xe9, 0x30, 0xc7, 0x49,
+            0x73, 0x3a, 0x5c, 0x75, 0xb6, 0x73, 0x12, 0x9e, 0x87, 0xb3, 0xa5, 0x93, 0xf0, 0x22,
+            0x9d, 0x6d, 0x1d, 0x45, 0x09, 0x78, 0x61, 0xab, 0x15, 0xf6, 0x78, 0x65, 0x49, 0x54,
+            0x9d, 0x93, 0xfa, 0xa8, 0xa3, 0x5d, 0xbd, 0xd1, 0x7d, 0x8e, 0x6c, 0x49, 0x81, 0xb4,
+            0xfc, 0xfe, 0x87, 0xfc, 0x00,
         ];
         assert_eq!(block_type(&stream), 0b10);
         assert_eq!(decompress(&stream).unwrap(), fox_text());
@@ -1302,7 +1336,11 @@ mod tests {
         let compressed = compress(&input);
         // About 4 065 matches of 258 bytes at two bits apiece: roughly a
         // kilobyte, which is also what zlib makes of it.
-        assert!(compressed.len() < 1500, "a megabyte of zeros compressed to {} bytes", compressed.len());
+        assert!(
+            compressed.len() < 1500,
+            "a megabyte of zeros compressed to {} bytes",
+            compressed.len()
+        );
         assert_eq!(decompress_with_limit(&compressed, 4096), Err(InflateError::OutputTooLarge));
         assert_eq!(decompress_with_limit(&compressed, 1 << 20).unwrap().len(), 1 << 20);
         // The limit applies to stored blocks too.

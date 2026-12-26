@@ -65,10 +65,7 @@ impl Pkce {
     /// RFC 7636 §4.1 allows 43–128 characters; 32 random bytes base64url-encode
     /// to 43, which is the minimum length and already 256 bits of entropy.
     pub fn generate() -> Pkce {
-        Pkce {
-            verifier: base64::encode_url(&random::bytes(32)),
-            method: ChallengeMethod::S256,
-        }
+        Pkce { verifier: base64::encode_url(&random::bytes(32)), method: ChallengeMethod::S256 }
     }
 
     /// Rebuild from a verifier the client stored between the two legs.
@@ -149,9 +146,9 @@ pub fn validate_verifier(verifier: &str) -> Result<(), String> {
         ));
     }
 
-    match verifier.bytes().find(|byte| {
-        !matches!(byte, b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~')
-    }) {
+    match verifier.bytes().find(
+        |byte| !matches!(byte, b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~'),
+    ) {
         Some(byte) => Err(format!(
             "a PKCE verifier may only contain [A-Za-z0-9-._~]; this one contains {:?}",
             byte as char

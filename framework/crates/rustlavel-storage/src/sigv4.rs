@@ -63,8 +63,7 @@ pub fn canonical_request(
 
     let canonical_headers: String =
         sorted.iter().map(|(name, value)| format!("{name}:{value}\n")).collect();
-    let signed_headers =
-        sorted.iter().map(|(name, _)| name.as_str()).collect::<Vec<_>>().join(";");
+    let signed_headers = sorted.iter().map(|(name, _)| name.as_str()).collect::<Vec<_>>().join(";");
 
     let request = format!(
         "{method}\n{}\n{query}\n{canonical_headers}\n{signed_headers}\n{payload_hash}",
@@ -165,8 +164,7 @@ pub fn authorization(
     headers: &[(String, String)],
     payload_hash: &str,
 ) -> String {
-    let (canonical, signed_headers) =
-        canonical_request(method, path, query, headers, payload_hash);
+    let (canonical, signed_headers) = canonical_request(method, path, query, headers, payload_hash);
     let signature = signature(signing, &canonical);
 
     format!(
@@ -218,8 +216,14 @@ mod tests {
             timestamp: "20130524T000000Z",
         };
 
-        let query =
-            presigned_query(&signing, "GET", "examplebucket.s3.amazonaws.com", "/test.txt", 86400, &[]);
+        let query = presigned_query(
+            &signing,
+            "GET",
+            "examplebucket.s3.amazonaws.com",
+            "/test.txt",
+            86400,
+            &[],
+        );
 
         assert!(
             query.ends_with(
@@ -295,7 +299,9 @@ mod tests {
             "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         );
 
-        assert!(header.contains("Credential=AKIAIOSFODNN7EXAMPLE/20130524/us-east-1/s3/aws4_request"));
+        assert!(
+            header.contains("Credential=AKIAIOSFODNN7EXAMPLE/20130524/us-east-1/s3/aws4_request")
+        );
         assert!(header.contains("SignedHeaders=host;range;x-amz-content-sha256;x-amz-date"));
         assert!(
             header.ends_with(

@@ -90,9 +90,9 @@ impl Impersonation {
     /// those because it does nothing and leaves a session that looks
     /// impersonated but is not.
     pub fn start(session: &SessionHandle, target: impl Into<String>) -> Result<()> {
-        let real = session
-            .get_string(crate::guard::IDENTIFIER_KEY)
-            .ok_or_else(|| Error::msg("nobody is logged in, so there is nobody to impersonate as"))?;
+        let real = session.get_string(crate::guard::IDENTIFIER_KEY).ok_or_else(|| {
+            Error::msg("nobody is logged in, so there is nobody to impersonate as")
+        })?;
 
         if session.has(IMPERSONATOR_KEY) {
             return Err(Error::msg(
@@ -186,10 +186,13 @@ mod tests {
             let session = req.session();
             match req.query("do") {
                 Some("login") => {
-                    crate::Guard::new(session.clone()).login_using_id(req.query("as").unwrap_or("1"));
+                    crate::Guard::new(session.clone())
+                        .login_using_id(req.query("as").unwrap_or("1"));
                 }
                 Some("start") => {
-                    if let Err(error) = Impersonation::start(session, req.query("as").unwrap_or("2")) {
+                    if let Err(error) =
+                        Impersonation::start(session, req.query("as").unwrap_or("2"))
+                    {
                         return Response::text(format!("error: {error}"));
                     }
                 }
@@ -198,8 +201,11 @@ mod tests {
                 }
                 _ => {}
             }
-            let identity = session.get_string(crate::guard::IDENTIFIER_KEY).unwrap_or_else(|| "-".into());
-            let real = Impersonation::impersonator(session).map(|i| i.id().to_string()).unwrap_or_else(|| "-".into());
+            let identity =
+                session.get_string(crate::guard::IDENTIFIER_KEY).unwrap_or_else(|| "-".into());
+            let real = Impersonation::impersonator(session)
+                .map(|i| i.id().to_string())
+                .unwrap_or_else(|| "-".into());
             Response::text(format!("{identity}|{real}"))
         });
         TestClient::new(router)

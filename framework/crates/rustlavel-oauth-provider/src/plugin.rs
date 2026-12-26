@@ -350,7 +350,9 @@ mod tests {
             .await
             .assert_status(302);
 
-        assert!(response.header("location").expect("location").starts_with("https://b.test/cb?code="));
+        assert!(
+            response.header("location").expect("location").starts_with("https://b.test/cb?code=")
+        );
     }
 
     #[tokio::test]
@@ -608,8 +610,7 @@ mod tests {
         let exchange = || client.post("/oauth/token", &grant);
 
         let first = exchange().await.assert_ok().json();
-        let access =
-            first.get("access_token").and_then(Json::as_str).expect("a token").to_string();
+        let access = first.get("access_token").and_then(Json::as_str).expect("a token").to_string();
 
         exchange().await.assert_status(400).assert_see("already been used");
 

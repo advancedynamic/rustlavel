@@ -111,7 +111,9 @@ impl Entry {
     /// answer for an unknown one.
     pub fn badge(&self) -> Option<String> {
         match self.kind.as_str() {
-            "http.request" => self.fields.get("status").and_then(Json::as_i64).map(|s| s.to_string()),
+            "http.request" => {
+                self.fields.get("status").and_then(Json::as_i64).map(|s| s.to_string())
+            }
             "log" => self.text("level").map(str::to_uppercase),
             "db.query" => Some(match self.fields.get("ok").and_then(Json::as_bool) {
                 Some(false) => "failed".to_string(),
@@ -130,7 +132,8 @@ impl Entry {
     /// How the badge should read: a colour role, not a colour.
     pub fn tone(&self) -> &'static str {
         match self.kind.as_str() {
-            "http.request" => match self.fields.get("status").and_then(Json::as_i64).unwrap_or(200) {
+            "http.request" => match self.fields.get("status").and_then(Json::as_i64).unwrap_or(200)
+            {
                 code if code >= 500 => "error",
                 code if code >= 400 => "warn",
                 code if code >= 300 => "muted",

@@ -72,10 +72,8 @@ pub fn render(diagnostic: &Diagnostic, request: Option<&Request>) -> Response {
             format!("{}: {}", diagnostic.title, diagnostic.message),
         );
         return if wants_json {
-            Response::new(diagnostic.status).with_json(Json::object([(
-                "message",
-                Json::from("Server Error"),
-            )]))
+            Response::new(diagnostic.status)
+                .with_json(Json::object([("message", Json::from("Server Error"))]))
         } else {
             Response::new(diagnostic.status).with_html(PRODUCTION_PAGE)
         };
@@ -183,11 +181,7 @@ fn request_panel(request: &Request) -> String {
     for (name, value) in request.headers().iter() {
         // Never echo credentials back onto a page someone might screenshot.
         let shown = if is_sensitive(name) { "[hidden]" } else { value };
-        rows.push_str(&format!(
-            r#"<tr><th>{}</th><td>{}</td></tr>"#,
-            escape(name),
-            escape(shown)
-        ));
+        rows.push_str(&format!(r#"<tr><th>{}</th><td>{}</td></tr>"#, escape(name), escape(shown)));
     }
     format!(r#"<div class="panel"><h2>Request</h2><table>{rows}</table></div>"#)
 }
@@ -296,7 +290,8 @@ mod tests {
     fn json_clients_get_json_errors() {
         let _guard = exclusive();
         set_debug(true);
-        let request = Request::new(Method::Get, "/api/users").with_header("accept", "application/json");
+        let request =
+            Request::new(Method::Get, "/api/users").with_header("accept", "application/json");
         let response = render(&Diagnostic::from_error(&Error::msg("nope")), Some(&request));
 
         assert_eq!(response.headers.content_type(), Some("application/json"));

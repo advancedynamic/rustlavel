@@ -388,7 +388,8 @@ impl LogShipper {
                     }
 
                     // Overloaded, not wrong: put these back, up to the limit.
-                    let overloaded: std::collections::HashSet<usize> = retry.iter().copied().collect();
+                    let overloaded: std::collections::HashSet<usize> =
+                        retry.iter().copied().collect();
                     let mut requeue = Vec::new();
                     for (at, mut queued) in batch.into_iter().enumerate() {
                         if !overloaded.contains(&at) {
@@ -704,19 +705,29 @@ mod tests {
         let event = Event { at: at(1_792_589_067, 5), ..log_event("warn", "disk at 91%") };
         let document = log_document(&event, "blog");
 
-        assert_eq!(document.get("@timestamp").and_then(Json::as_str), Some("2026-10-21T13:24:27.005Z"));
+        assert_eq!(
+            document.get("@timestamp").and_then(Json::as_str),
+            Some("2026-10-21T13:24:27.005Z")
+        );
         assert_eq!(document.get("message").and_then(Json::as_str), Some("disk at 91%"));
-        assert_eq!(document.get("log").and_then(|l| l.get("level")).and_then(Json::as_str), Some("warn"));
-        assert_eq!(document.get("service").and_then(|s| s.get("name")).and_then(Json::as_str), Some("blog"));
-        assert_eq!(document.get("event").and_then(|e| e.get("dataset")).and_then(Json::as_str), Some("log"));
+        assert_eq!(
+            document.get("log").and_then(|l| l.get("level")).and_then(Json::as_str),
+            Some("warn")
+        );
+        assert_eq!(
+            document.get("service").and_then(|s| s.get("name")).and_then(Json::as_str),
+            Some("blog")
+        );
+        assert_eq!(
+            document.get("event").and_then(|e| e.get("dataset")).and_then(Json::as_str),
+            Some("log")
+        );
         assert!(document.get("labels").is_none(), "level and message are not repeated as labels");
     }
 
     #[test]
     fn another_kind_is_named_for_itself_and_keeps_its_duration_and_fields() {
-        let event = Event::new("http.request")
-            .with("status", 200)
-            .took(Duration::from_millis(12));
+        let event = Event::new("http.request").with("status", 200).took(Duration::from_millis(12));
         let document = log_document(&event, "");
 
         assert_eq!(document.get("message").and_then(Json::as_str), Some("http.request"));

@@ -27,9 +27,14 @@ pub enum ColumnType {
     BigInteger,
     /// Approximate; for money use [`ColumnType::Decimal`].
     Float,
-    Decimal { precision: u32, scale: u32 },
+    Decimal {
+        precision: u32,
+        scale: u32,
+    },
     Boolean,
-    String { length: u32 },
+    String {
+        length: u32,
+    },
     Text,
     Json,
     Uuid,
@@ -222,8 +227,7 @@ pub fn quote_qualified(dialect: &dyn Dialect, name: &str) -> Result<String> {
     let parts: Result<Vec<String>> = name
         .split('.')
         .map(|part| {
-            validate_identifier(part, dialect.max_identifier_length())
-                .map(|_| dialect.quote(part))
+            validate_identifier(part, dialect.max_identifier_length()).map(|_| dialect.quote(part))
         })
         .collect();
     Ok(parts?.join("."))
@@ -805,10 +809,7 @@ mod tests {
 
     #[test]
     fn a_qualified_name_is_quoted_one_part_at_a_time() {
-        assert_eq!(
-            quote_qualified(&Postgres, "public.users").unwrap(),
-            "\"public\".\"users\""
-        );
+        assert_eq!(quote_qualified(&Postgres, "public.users").unwrap(), "\"public\".\"users\"");
         assert_eq!(quote_qualified(&MySql, "shop.orders").unwrap(), "`shop`.`orders`");
         assert_eq!(quote_qualified(&SqlServer, "dbo.users").unwrap(), "[dbo].[users]");
     }
@@ -899,10 +900,7 @@ mod tests {
     fn generated_keys_come_back_differently() {
         assert_eq!(Postgres.returning(), ReturningStyle::Suffix);
         assert_eq!(SqlServer.returning(), ReturningStyle::OutputClause);
-        assert_eq!(
-            MySql.returning(),
-            ReturningStyle::SeparateQuery("select last_insert_id()")
-        );
+        assert_eq!(MySql.returning(), ReturningStyle::SeparateQuery("select last_insert_id()"));
     }
 
     #[test]

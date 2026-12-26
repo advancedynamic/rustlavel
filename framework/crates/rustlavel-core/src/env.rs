@@ -32,7 +32,8 @@ pub fn parse(source: &str, file: &str) -> Result<BTreeMap<String, String>> {
         };
 
         let key = key.trim();
-        if key.is_empty() || !key.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '.') {
+        if key.is_empty() || !key.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '.')
+        {
             return Err(Error::Config {
                 file: file.to_string(),
                 line: line_number,
@@ -57,24 +58,24 @@ fn parse_value(
     match chars.peek() {
         // Single quotes are literal: no escapes, no interpolation.
         Some('\'') => {
-            let body = raw
-                .strip_prefix('\'')
-                .and_then(|r| r.strip_suffix('\''))
-                .ok_or_else(|| Error::Config {
-                    file: file.to_string(),
-                    line,
-                    message: "unterminated single-quoted value".into(),
+            let body =
+                raw.strip_prefix('\'').and_then(|r| r.strip_suffix('\'')).ok_or_else(|| {
+                    Error::Config {
+                        file: file.to_string(),
+                        line,
+                        message: "unterminated single-quoted value".into(),
+                    }
                 })?;
             Ok(body.to_string())
         }
         Some('"') => {
-            let body = raw
-                .strip_prefix('"')
-                .and_then(|r| r.strip_suffix('"'))
-                .ok_or_else(|| Error::Config {
-                    file: file.to_string(),
-                    line,
-                    message: "unterminated double-quoted value".into(),
+            let body =
+                raw.strip_prefix('"').and_then(|r| r.strip_suffix('"')).ok_or_else(|| {
+                    Error::Config {
+                        file: file.to_string(),
+                        line,
+                        message: "unterminated double-quoted value".into(),
+                    }
                 })?;
             let unescaped = unescape(body);
             Ok(interpolate(&unescaped, known))
@@ -124,18 +125,17 @@ fn interpolate(value: &str, known: &BTreeMap<String, String>) -> String {
     let bytes = value.as_bytes();
     let mut i = 0;
     while i < bytes.len() {
-        if bytes[i] == b'$' && bytes.get(i + 1) == Some(&b'{')
-            && let Some(end) = value[i + 2..].find('}') {
-                let name = &value[i + 2..i + 2 + end];
-                let resolved = known
-                    .get(name)
-                    .cloned()
-                    .or_else(|| std::env::var(name).ok())
-                    .unwrap_or_default();
-                out.push_str(&resolved);
-                i += end + 3;
-                continue;
-            }
+        if bytes[i] == b'$'
+            && bytes.get(i + 1) == Some(&b'{')
+            && let Some(end) = value[i + 2..].find('}')
+        {
+            let name = &value[i + 2..i + 2 + end];
+            let resolved =
+                known.get(name).cloned().or_else(|| std::env::var(name).ok()).unwrap_or_default();
+            out.push_str(&resolved);
+            i += end + 3;
+            continue;
+        }
         // Push whole UTF-8 characters, never partial bytes.
         let ch = value[i..].chars().next().expect("index is on a char boundary");
         out.push(ch);

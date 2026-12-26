@@ -111,7 +111,11 @@ pub fn clear_subscribers() {
 }
 
 /// Time a block and dispatch an event with its duration.
-pub fn timed<T>(kind: &'static str, fields: impl FnOnce() -> Vec<(String, Json)>, work: impl FnOnce() -> T) -> T {
+pub fn timed<T>(
+    kind: &'static str,
+    fields: impl FnOnce() -> Vec<(String, Json)>,
+    work: impl FnOnce() -> T,
+) -> T {
     if !has_subscribers() {
         return work();
     }
@@ -176,7 +180,8 @@ mod tests {
             *sink.write().unwrap() = event.duration_ms();
         });
 
-        let result = timed("db.query", || vec![("sql".to_string(), Json::from("select 1"))], || 21 * 2);
+        let result =
+            timed("db.query", || vec![("sql".to_string(), Json::from("select 1"))], || 21 * 2);
 
         assert_eq!(result, 42);
         assert!(millis.read().unwrap().is_some());

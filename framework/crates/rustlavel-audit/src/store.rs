@@ -40,7 +40,11 @@ pub struct Page {
 
 impl Page {
     pub fn pages(&self) -> i64 {
-        if self.per_page <= 0 { 1 } else { ((self.total + self.per_page - 1) / self.per_page).max(1) }
+        if self.per_page <= 0 {
+            1
+        } else {
+            ((self.total + self.per_page - 1) / self.per_page).max(1)
+        }
     }
 
     /// The 1-based index of the first row on this page, for "showing 1 to 50".
@@ -90,7 +94,10 @@ impl Trail {
                     ("ip_address", optional(entry.ip_address)),
                     // Long agent strings are a nuisance in a table and tell
                     // nobody anything past the first line's worth.
-                    ("user_agent", optional(entry.user_agent.map(|a| a.chars().take(255).collect::<String>()))),
+                    (
+                        "user_agent",
+                        optional(entry.user_agent.map(|a| a.chars().take(255).collect::<String>())),
+                    ),
                     ("created_at", Value::from(now.clone())),
                     ("updated_at", Value::from(now)),
                 ],
@@ -131,7 +138,8 @@ impl Trail {
     /// dropdown. Read from the trail rather than declared, so an application
     /// that records something new does not also have to register it.
     pub async fn events(&self) -> Result<Vec<String>> {
-        let rows = self.db.table(TABLE).group_by(&["event"]).select(&["event"]).get(&self.db).await?;
+        let rows =
+            self.db.table(TABLE).group_by(&["event"]).select(&["event"]).get(&self.db).await?;
         let mut names: Vec<String> =
             rows.iter().filter_map(|row| row.get::<String>("event").ok()).collect();
         names.sort();
@@ -148,8 +156,11 @@ impl Trail {
             .select(&["model_type"])
             .get(&self.db)
             .await?;
-        let mut names: Vec<String> =
-            rows.iter().filter_map(|row| row.get::<String>("model_type").ok()).filter(|n| !n.is_empty()).collect();
+        let mut names: Vec<String> = rows
+            .iter()
+            .filter_map(|row| row.get::<String>("model_type").ok())
+            .filter(|n| !n.is_empty())
+            .collect();
         names.sort();
         Ok(names)
     }

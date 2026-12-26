@@ -65,9 +65,11 @@ impl Plugin for Charts {
         setup.router.get(&format!("{}/chart.umd.js", self.prefix), move |_: Request| async move {
             script(CHART_JS, immutable)
         });
-        setup.router.get(&format!("{}/rustlavel-chart.js", self.prefix), move |_: Request| async move {
-            script(INIT_JS, immutable)
-        });
+        setup
+            .router
+            .get(&format!("{}/rustlavel-chart.js", self.prefix), move |_: Request| async move {
+                script(INIT_JS, immutable)
+            });
     }
 }
 

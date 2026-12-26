@@ -306,7 +306,9 @@ impl Frame {
 
         if opcode.is_control() {
             if length > 125 {
-                return Err(WsError::protocol("a control frame payload must be 125 bytes or fewer"));
+                return Err(WsError::protocol(
+                    "a control frame payload must be 125 bytes or fewer",
+                ));
             }
             if !fin {
                 return Err(WsError::protocol("a control frame must not be fragmented"));
@@ -500,14 +502,27 @@ mod tests {
     fn a_fragmented_message_decodes_as_three_frames() {
         // "Hel" + "lo " + "there", the way a client streams a long message.
         let mut wire = Vec::new();
-        wire.extend(Frame { fin: false, opcode: OpCode::Text, mask: None, payload: b"Hel".to_vec() }.encode());
         wire.extend(
-            Frame { fin: false, opcode: OpCode::Continuation, mask: None, payload: b"lo ".to_vec() }
+            Frame { fin: false, opcode: OpCode::Text, mask: None, payload: b"Hel".to_vec() }
                 .encode(),
         );
         wire.extend(
-            Frame { fin: true, opcode: OpCode::Continuation, mask: None, payload: b"there".to_vec() }
-                .encode(),
+            Frame {
+                fin: false,
+                opcode: OpCode::Continuation,
+                mask: None,
+                payload: b"lo ".to_vec(),
+            }
+            .encode(),
+        );
+        wire.extend(
+            Frame {
+                fin: true,
+                opcode: OpCode::Continuation,
+                mask: None,
+                payload: b"there".to_vec(),
+            }
+            .encode(),
         );
 
         let mut rest = &wire[..];
@@ -523,11 +538,7 @@ mod tests {
         assert_eq!(assembled, b"Hello there");
         assert_eq!(
             opcodes,
-            [
-                (OpCode::Text, false),
-                (OpCode::Continuation, false),
-                (OpCode::Continuation, true),
-            ]
+            [(OpCode::Text, false), (OpCode::Continuation, false), (OpCode::Continuation, true),]
         );
     }
 
@@ -558,7 +569,10 @@ mod tests {
     /// after the RFC — so a future tidy-up of the range cannot take them out.
     #[test]
     fn every_registered_close_code_is_accepted() {
-        for code in [1000u16, 1001, 1002, 1003, 1007, 1008, 1009, 1010, 1011, 1012, 1013, 1014, 3000, 3999, 4000, 4999] {
+        for code in [
+            1000u16, 1001, 1002, 1003, 1007, 1008, 1009, 1010, 1011, 1012, 1013, 1014, 3000, 3999,
+            4000, 4999,
+        ] {
             let payload = code.to_be_bytes();
             assert!(
                 CloseFrame::parse(&payload).is_ok(),

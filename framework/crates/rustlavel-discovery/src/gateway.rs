@@ -64,10 +64,10 @@ mod tests {
     use rustlavel_client::{Client as Http, Fake, FakeResponse};
 
     fn balancer_over(instances: Vec<Instance>) -> Balancer {
-        let http = Http::new().faking(
-            Fake::new()
-                .on("/eureka/apps/ORDERS", FakeResponse::json(eureka::application_json("ORDERS", &instances))),
-        );
+        let http = Http::new().faking(Fake::new().on(
+            "/eureka/apps/ORDERS",
+            FakeResponse::json(eureka::application_json("ORDERS", &instances)),
+        ));
         Balancer::new(Discovery::new(vec!["http://registry:8761".into()]).http(http))
     }
 
@@ -102,7 +102,8 @@ mod tests {
     #[tokio::test]
     async fn an_unreachable_registry_locates_nothing() {
         let balancer = Balancer::new(
-            Discovery::new(vec!["http://registry:8761".into()]).http(Http::new().faking(Fake::new())),
+            Discovery::new(vec!["http://registry:8761".into()])
+                .http(Http::new().faking(Fake::new())),
         );
         assert!(balancer.base_for("ORDERS").await.is_none());
     }

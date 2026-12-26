@@ -1,0 +1,6 @@
+# Short calls, structs and closures stay on one line when they fit in 100
+# columns. This is how the code was already written by hand; rustfmt's default
+# breaks them earlier, which turned 4,519 places into a diff and the Max setting
+# only 1,306. The edition's own style (import ordering and so on) comes from
+# `edition = "2024"` in Cargo.toml and is not set here.
+use_small_heuristics = "Max"

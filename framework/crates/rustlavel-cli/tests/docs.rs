@@ -24,16 +24,99 @@ use std::path::{Path, PathBuf};
 /// Methods that are legitimately called in examples and defined by nobody here:
 /// the standard library, Tokio, and the conventions of the prelude.
 const NOT_OURS: &[&str] = &[
-    "all", "and_then", "any", "as_bytes", "as_ref", "as_str", "assert", "assert_eq", "await", "build",
-    "bytes", "chain", "clone", "cloned", "close", "collect", "contains", "copied", "count",
-    "dedup", "default", "ends_with", "entry", "enumerate", "eprintln", "expect", "extend",
-    "filter_map", "find", "first", "flush", "fold", "format", "from", "get", "insert", "into",
-    "err", "is_empty", "is_err", "is_none", "is_ok", "is_some", "iter", "ok", "join", "keys", "last", "len", "lines", "lock", "map", "map_err", "max",
-    "min", "next", "ok_or", "ok_or_else", "or_default", "or_insert", "parse", "position",
-    "println", "push", "read", "recv", "remove", "replace", "rev", "run", "send", "sleep",
-    "sort", "sort_by", "spawn", "split", "starts_with", "sum", "take", "to_lowercase",
-    "to_owned", "to_string", "to_uppercase", "to_vec", "trim", "unwrap", "unwrap_or",
-    "unwrap_or_default", "unwrap_or_else", "values", "with_capacity", "write", "zip",
+    "all",
+    "and_then",
+    "any",
+    "as_bytes",
+    "as_ref",
+    "as_str",
+    "assert",
+    "assert_eq",
+    "await",
+    "build",
+    "bytes",
+    "chain",
+    "clone",
+    "cloned",
+    "close",
+    "collect",
+    "contains",
+    "copied",
+    "count",
+    "dedup",
+    "default",
+    "ends_with",
+    "entry",
+    "enumerate",
+    "eprintln",
+    "expect",
+    "extend",
+    "filter_map",
+    "find",
+    "first",
+    "flush",
+    "fold",
+    "format",
+    "from",
+    "get",
+    "insert",
+    "into",
+    "err",
+    "is_empty",
+    "is_err",
+    "is_none",
+    "is_ok",
+    "is_some",
+    "iter",
+    "ok",
+    "join",
+    "keys",
+    "last",
+    "len",
+    "lines",
+    "lock",
+    "map",
+    "map_err",
+    "max",
+    "min",
+    "next",
+    "ok_or",
+    "ok_or_else",
+    "or_default",
+    "or_insert",
+    "parse",
+    "position",
+    "println",
+    "push",
+    "read",
+    "recv",
+    "remove",
+    "replace",
+    "rev",
+    "run",
+    "send",
+    "sleep",
+    "sort",
+    "sort_by",
+    "spawn",
+    "split",
+    "starts_with",
+    "sum",
+    "take",
+    "to_lowercase",
+    "to_owned",
+    "to_string",
+    "to_uppercase",
+    "to_vec",
+    "trim",
+    "unwrap",
+    "unwrap_or",
+    "unwrap_or_default",
+    "unwrap_or_else",
+    "values",
+    "with_capacity",
+    "write",
+    "zip",
 ];
 
 fn repository_root() -> Option<PathBuf> {
@@ -94,9 +177,10 @@ fn rust_blocks(page: &str) -> Vec<String> {
         let Some(start) = after.find('>') else { break };
         let Some(end) = after.find("</code></pre>") else { break };
         let block = unescape(&after[start + 1..end]);
-        let looks_like_rust = ["let ", "fn ", "use ", "async ", ".await", "App::", "Router", "req."]
-            .iter()
-            .any(|marker| block.contains(marker));
+        let looks_like_rust =
+            ["let ", "fn ", "use ", "async ", ".await", "App::", "Router", "req."]
+                .iter()
+                .any(|marker| block.contains(marker));
         if looks_like_rust {
             blocks.push(block);
         }
@@ -162,7 +246,10 @@ fn every_method_the_documentation_calls_exists_somewhere_in_the_framework() {
         }
     }
 
-    assert!(blocks_checked > 10, "only {blocks_checked} code blocks were checked; the scan is broken");
+    assert!(
+        blocks_checked > 10,
+        "only {blocks_checked} code blocks were checked; the scan is broken"
+    );
     assert!(
         unknown.is_empty(),
         "the documentation calls methods that no function in the framework defines: {unknown:?}. \

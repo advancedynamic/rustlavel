@@ -9,7 +9,9 @@ use crate::subscription::{
 use rustlavel_core::{Error, Json, Result};
 use rustlavel_db::{Database, Direction, Row, Value};
 use rustlavel_ledger::Ledger;
-use rustlavel_payment::{Channel, ChargeRequest, Customer, EventKind, Gateway, Instructions, Money, WebhookEvent};
+use rustlavel_payment::{
+    Channel, ChargeRequest, Customer, EventKind, Gateway, Instructions, Money, WebhookEvent,
+};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
@@ -103,7 +105,12 @@ pub enum Paid {
 impl Billing {
     /// Credits go into `ledger` under the subscriber's id; money is asked for
     /// through `gateway`.
-    pub fn new(db: Database, ledger: Ledger, gateway: Arc<dyn Gateway>, plans: Vec<Plan>) -> Billing {
+    pub fn new(
+        db: Database,
+        ledger: Ledger,
+        gateway: Arc<dyn Gateway>,
+        plans: Vec<Plan>,
+    ) -> Billing {
         Billing {
             db,
             ledger,
@@ -162,7 +169,8 @@ impl Billing {
     // ------------------------------------------------------------------
 
     pub async fn subscription(&self, id: &str) -> Result<Option<Subscription>> {
-        let row = self.db.table(SUBSCRIPTIONS).filter("subscription_id", id).first(&self.db).await?;
+        let row =
+            self.db.table(SUBSCRIPTIONS).filter("subscription_id", id).first(&self.db).await?;
         row.as_ref().map(subscription_from).transpose()
     }
 
@@ -229,7 +237,12 @@ impl Billing {
     /// starts the clock.
     ///
     /// One live subscription per customer; a second is refused.
-    pub async fn subscribe(&self, subscriber: Subscriber, plan_id: &str, channel: Channel) -> Result<Invoice> {
+    pub async fn subscribe(
+        &self,
+        subscriber: Subscriber,
+        plan_id: &str,
+        channel: Channel,
+    ) -> Result<Invoice> {
         let plan = self.plan(plan_id)?.clone();
         if let Some(existing) = self.for_customer(&subscriber.id).await? {
             return Err(Error::msg(format!(
@@ -278,10 +291,10 @@ impl Billing {
             .await?;
 
         let due = now + self.first_invoice_ttl.as_secs();
-        let invoice = self
-            .raise(&subscription, &plan, 1, 0, 0, due, now)
-            .await?
-            .ok_or_else(|| Error::msg("the first invoice of a brand-new subscription already existed"))?;
+        let invoice =
+            self.raise(&subscription, &plan, 1, 0, 0, due, now).await?.ok_or_else(|| {
+                Error::msg("the first invoice of a brand-new subscription already existed")
+            })?;
         Ok(self.charge_for(invoice, &subscription, &plan, now).await)
     }
 
@@ -309,26 +322,39 @@ impl Billing {
                     .filter("subscription_id", subscription_id)
                     .update(
                         &self.db,
-                        &[("plan_id", plan.id.as_str().into()), ("updated_at", (now as i64).into())],
+                        &[
+                            ("plan_id", plan.id.as_str().into()),
+                            ("updated_at", (now as i64).into()),
+                        ],
                     )
                     .await?;
                 let number = self.next_number(subscription_id).await?;
                 let due = now + self.first_invoice_ttl.as_secs();
-                if let Some(invoice) = self.raise(&subscription, &plan, number, 0, 0, due, now).await? {
+                if let Some(invoice) =
+                    self.raise(&subscription, &plan, number, 0, 0, due, now).await?
+                {
                     self.charge_for(invoice, &subscription, &plan, now).await;
                 }
             }
             _ => {
-                let next = if plan.id == subscription.plan_id { Value::Null } else { plan.id.as_str().into() };
+                let next = if plan.id == subscription.plan_id {
+                    Value::Null
+                } else {
+                    plan.id.as_str().into()
+                };
                 self.db
                     .table(SUBSCRIPTIONS)
                     .filter("subscription_id", subscription_id)
-                    .update(&self.db, &[("next_plan_id", next), ("updated_at", (now as i64).into())])
+                    .update(
+                        &self.db,
+                        &[("next_plan_id", next), ("updated_at", (now as i64).into())],
+                    )
                     .await?;
                 // A renewal already on the table is for the old plan.
                 if self.void_open_invoices(&subscription).await? > 0 {
                     let mut refreshed = self.require(subscription_id).await?;
-                    refreshed.next_plan_id = if plan.id == subscription.plan_id { None } else { Some(plan.id.clone()) };
+                    refreshed.next_plan_id =
+                        if plan.id == subscription.plan_id { None } else { Some(plan.id.clone()) };
                     self.raise_renewal(&refreshed, now).await?;
                 }
             }
@@ -353,7 +379,11 @@ impl Billing {
                 ("updated_at", (now as i64).into()),
             ],
         };
-        self.db.table(SUBSCRIPTIONS).filter("subscription_id", subscription_id).update(&self.db, &values).await?;
+        self.db
+            .table(SUBSCRIPTIONS)
+            .filter("subscription_id", subscription_id)
+            .update(&self.db, &values)
+            .await?;
         self.require(subscription_id).await
     }
 
@@ -393,16 +423,17 @@ impl Billing {
         }
         let now = now();
         self.set_channel(subscription_id, channel, now).await?;
-        let plan = self.plan(subscription.next_plan_id.as_deref().unwrap_or(&subscription.plan_id))?.clone();
+        let plan = self
+            .plan(subscription.next_plan_id.as_deref().unwrap_or(&subscription.plan_id))?
+            .clone();
         let number = self.next_number(subscription_id).await?;
         let due = now + self.first_invoice_ttl.as_secs();
         let subscription = Subscription { channel, ..subscription };
         match self.raise(&subscription, &plan, number, 0, 0, due, now).await? {
             Some(invoice) => Ok(self.charge_for(invoice, &subscription, &plan, now).await),
-            None => self
-                .open_invoice(subscription_id)
-                .await?
-                .ok_or_else(|| Error::msg("the renewal was raised by another call and is not there")),
+            None => self.open_invoice(subscription_id).await?.ok_or_else(|| {
+                Error::msg("the renewal was raised by another call and is not there")
+            }),
         }
     }
 
@@ -411,7 +442,10 @@ impl Billing {
     pub async fn reissue(&self, invoice_id: &str, channel: Channel) -> Result<Invoice> {
         let invoice = self.require_invoice(invoice_id).await?;
         if invoice.status != InvoiceStatus::Open {
-            return Err(Error::msg(format!("invoice `{invoice_id}` is {}, not open", invoice.status.as_str())));
+            return Err(Error::msg(format!(
+                "invoice `{invoice_id}` is {}, not open",
+                invoice.status.as_str()
+            )));
         }
         let subscription = self.require(&invoice.subscription_id).await?;
         let plan = self.plan(&invoice.plan_id)?.clone();
@@ -428,10 +462,15 @@ impl Billing {
             .filter("invoice_id", invoice_id)
             .update(
                 &self.db,
-                &[("charge_id", Value::Null), ("channel", channel.code().into()), ("instructions", Value::Null)],
+                &[
+                    ("charge_id", Value::Null),
+                    ("channel", channel.code().into()),
+                    ("instructions", Value::Null),
+                ],
             )
             .await?;
-        let invoice = Invoice { channel, charge_id: None, instructions: Instructions::default(), ..invoice };
+        let invoice =
+            Invoice { channel, charge_id: None, instructions: Instructions::default(), ..invoice };
         let subscription = Subscription { channel, ..subscription };
         Ok(self.charge_for(invoice, &subscription, &plan, now).await)
     }
@@ -473,7 +512,9 @@ impl Billing {
         match invoice.status {
             InvoiceStatus::Open => {}
             InvoiceStatus::Paid => return Ok(Paid::Already),
-            InvoiceStatus::Void | InvoiceStatus::Expired => return Ok(Paid::Unexpected { invoice }),
+            InvoiceStatus::Void | InvoiceStatus::Expired => {
+                return Ok(Paid::Unexpected { invoice });
+            }
         }
         let subscription = self.require(&invoice.subscription_id).await?;
         let plan = self.plan(&invoice.plan_id)?.clone();
@@ -485,8 +526,10 @@ impl Billing {
         // now: nothing was served before it.
         let start = if invoice.number == 1
             || invoice.period_start == 0
-            || matches!(subscription.status, SubscriptionStatus::Pending | SubscriptionStatus::Suspended)
-        {
+            || matches!(
+                subscription.status,
+                SubscriptionStatus::Pending | SubscriptionStatus::Suspended
+            ) {
             now
         } else {
             invoice.period_start
@@ -494,8 +537,11 @@ impl Billing {
         let end = start + plan.cycle.length().as_secs();
 
         if plan.credits_per_cycle > 0 {
-            let lifetime = self.credits_expire.then(|| Duration::from_secs(end.saturating_sub(now).max(1)));
-            self.ledger.top_up(&subscription.subscriber.id, plan.credits_per_cycle, &invoice.id, lifetime).await?;
+            let lifetime =
+                self.credits_expire.then(|| Duration::from_secs(end.saturating_sub(now).max(1)));
+            self.ledger
+                .top_up(&subscription.subscriber.id, plan.credits_per_cycle, &invoice.id, lifetime)
+                .await?;
         }
 
         let mut tx = self.db.begin().await?;
@@ -622,7 +668,9 @@ impl Billing {
             .await?;
         for row in &rows {
             let invoice = invoice_from(row)?;
-            let Some(subscription) = self.subscription(&invoice.subscription_id).await? else { continue };
+            let Some(subscription) = self.subscription(&invoice.subscription_id).await? else {
+                continue;
+            };
             let Ok(plan) = self.plan(&invoice.plan_id) else { continue };
             let plan = plan.clone();
             if self.attach_charge(invoice, &subscription, &plan, now).await.1 {
@@ -653,7 +701,8 @@ impl Billing {
                 _ => {
                     tick.moved_to_grace += 1;
                     if let Some(invoice) = self.open_invoice(&subscription.id).await? {
-                        self.remind(&mut tick, ReminderKind::Overdue, &subscription, invoice, now).await?;
+                        self.remind(&mut tick, ReminderKind::Overdue, &subscription, invoice, now)
+                            .await?;
                     }
                 }
             }
@@ -690,7 +739,14 @@ impl Billing {
                     tick.suspended += 1;
                     if let Some(invoice) = open {
                         let invoice = Invoice { status: InvoiceStatus::Expired, ..invoice };
-                        self.remind(&mut tick, ReminderKind::Suspended, &subscription, invoice, now).await?;
+                        self.remind(
+                            &mut tick,
+                            ReminderKind::Suspended,
+                            &subscription,
+                            invoice,
+                            now,
+                        )
+                        .await?;
                     }
                 }
             }
@@ -707,7 +763,15 @@ impl Billing {
             let subscription = subscription_from(row)?;
             let Some(invoice) = self.open_invoice(&subscription.id).await? else {
                 // Voided and never re-raised, or cancelled mid-way: close it.
-                if self.move_status(&subscription.id, SubscriptionStatus::Pending, SubscriptionStatus::Cancelled, now).await? {
+                if self
+                    .move_status(
+                        &subscription.id,
+                        SubscriptionStatus::Pending,
+                        SubscriptionStatus::Cancelled,
+                        now,
+                    )
+                    .await?
+                {
                     tick.cancelled += 1;
                 }
                 continue;
@@ -715,7 +779,15 @@ impl Billing {
             if invoice.due_at > now {
                 continue;
             }
-            if self.move_status(&subscription.id, SubscriptionStatus::Pending, SubscriptionStatus::Cancelled, now).await? {
+            if self
+                .move_status(
+                    &subscription.id,
+                    SubscriptionStatus::Pending,
+                    SubscriptionStatus::Cancelled,
+                    now,
+                )
+                .await?
+            {
                 self.expire_invoice(&invoice.id).await?;
                 tick.cancelled += 1;
             }
@@ -732,7 +804,9 @@ impl Billing {
             .await?;
         for row in &rows {
             let invoice = invoice_from(row)?;
-            let Some(subscription) = self.subscription(&invoice.subscription_id).await? else { continue };
+            let Some(subscription) = self.subscription(&invoice.subscription_id).await? else {
+                continue;
+            };
             if subscription.status != SubscriptionStatus::Active {
                 continue;
             }
@@ -759,7 +833,9 @@ impl Billing {
     }
 
     async fn require_invoice(&self, invoice_id: &str) -> Result<Invoice> {
-        self.invoice(invoice_id).await?.ok_or_else(|| Error::msg(format!("no invoice `{invoice_id}`")))
+        self.invoice(invoice_id)
+            .await?
+            .ok_or_else(|| Error::msg(format!("no invoice `{invoice_id}`")))
     }
 
     async fn next_number(&self, subscription_id: &str) -> Result<i64> {
@@ -775,8 +851,14 @@ impl Billing {
 
     /// Raise the renewal for the period after the current one, unless it is
     /// already there. `None` when it was.
-    async fn raise_renewal(&self, subscription: &Subscription, now: u64) -> Result<Option<Invoice>> {
-        let plan = self.plan(subscription.next_plan_id.as_deref().unwrap_or(&subscription.plan_id))?.clone();
+    async fn raise_renewal(
+        &self,
+        subscription: &Subscription,
+        now: u64,
+    ) -> Result<Option<Invoice>> {
+        let plan = self
+            .plan(subscription.next_plan_id.as_deref().unwrap_or(&subscription.plan_id))?
+            .clone();
         let already = self
             .db
             .table(INVOICES)
@@ -794,7 +876,8 @@ impl Billing {
         let number = self.next_number(&subscription.id).await?;
         let start = subscription.period_end;
         let end = start + plan.cycle.length().as_secs();
-        let Some(invoice) = self.raise(subscription, &plan, number, start, end, start, now).await? else {
+        let Some(invoice) = self.raise(subscription, &plan, number, start, end, start, now).await?
+        else {
             return Ok(None);
         };
         Ok(Some(self.charge_for(invoice, subscription, &plan, now).await))
@@ -871,7 +954,13 @@ impl Billing {
     /// Create the charge at the gateway and store how to pay. On failure the
     /// invoice keeps `charge_id = NULL`, which the next tick retries; the
     /// invoice is returned as it stands, and `is_payable()` says which.
-    async fn charge_for(&self, invoice: Invoice, subscription: &Subscription, plan: &Plan, now: u64) -> Invoice {
+    async fn charge_for(
+        &self,
+        invoice: Invoice,
+        subscription: &Subscription,
+        plan: &Plan,
+        now: u64,
+    ) -> Invoice {
         self.attach_charge(invoice, subscription, plan, now).await.0
     }
 
@@ -888,19 +977,20 @@ impl Billing {
     ) -> (Invoice, bool) {
         let grace = plan.grace.as_secs();
         let payable_for = (invoice.due_at + grace).saturating_sub(now).max(600);
-        let request = ChargeRequest::new(invoice.id.clone(), invoice.amount.clone(), invoice.channel)
-            .expires_in(Duration::from_secs(payable_for))
-            .customer(Customer {
-                name: subscription.subscriber.name.clone(),
-                email: subscription.subscriber.email.clone(),
-                phone: subscription.subscriber.phone.clone(),
-            })
-            .description(format!("{} — invoice #{}", plan.name, invoice.number))
-            .metadata(Json::object([
-                ("subscription_id", Json::from(subscription.id.as_str())),
-                ("invoice_id", Json::from(invoice.id.as_str())),
-                ("plan", Json::from(plan.id.as_str())),
-            ]));
+        let request =
+            ChargeRequest::new(invoice.id.clone(), invoice.amount.clone(), invoice.channel)
+                .expires_in(Duration::from_secs(payable_for))
+                .customer(Customer {
+                    name: subscription.subscriber.name.clone(),
+                    email: subscription.subscriber.email.clone(),
+                    phone: subscription.subscriber.phone.clone(),
+                })
+                .description(format!("{} — invoice #{}", plan.name, invoice.number))
+                .metadata(Json::object([
+                    ("subscription_id", Json::from(subscription.id.as_str())),
+                    ("invoice_id", Json::from(invoice.id.as_str())),
+                    ("plan", Json::from(plan.id.as_str())),
+                ]));
         let Ok(charge) = self.gateway.create_charge(&request).await else {
             return (invoice, false);
         };
@@ -924,7 +1014,14 @@ impl Billing {
                 let _ = self.gateway.cancel_charge(&charge.id).await;
                 (self.invoice(&invoice.id).await.ok().flatten().unwrap_or(invoice), false)
             }
-            Ok(_) => (Invoice { charge_id: Some(charge.id), instructions: charge.instructions, ..invoice }, true),
+            Ok(_) => (
+                Invoice {
+                    charge_id: Some(charge.id),
+                    instructions: charge.instructions,
+                    ..invoice
+                },
+                true,
+            ),
         }
     }
 
@@ -979,7 +1076,9 @@ impl Billing {
                 ],
             )
             .await?;
-        if won == 1 && let Some(charge_id) = &invoice.charge_id {
+        if won == 1
+            && let Some(charge_id) = &invoice.charge_id
+        {
             let _ = self.gateway.cancel_charge(charge_id).await;
         }
         Ok(())
@@ -998,7 +1097,10 @@ impl Billing {
             .table(SUBSCRIPTIONS)
             .filter("subscription_id", subscription_id)
             .filter("status", from.as_str())
-            .update(&self.db, &[("status", to.as_str().into()), ("updated_at", (now as i64).into())])
+            .update(
+                &self.db,
+                &[("status", to.as_str().into()), ("updated_at", (now as i64).into())],
+            )
             .await?;
         Ok(won == 1)
     }
@@ -1007,7 +1109,10 @@ impl Billing {
         self.db
             .table(SUBSCRIPTIONS)
             .filter("subscription_id", subscription_id)
-            .update(&self.db, &[("channel", channel.code().into()), ("updated_at", (now as i64).into())])
+            .update(
+                &self.db,
+                &[("channel", channel.code().into()), ("updated_at", (now as i64).into())],
+            )
             .await?;
         Ok(())
     }
@@ -1062,10 +1167,16 @@ fn subscription_from(row: &Row) -> Result<Subscription> {
         },
         plan_id: row.get("plan_id")?,
         next_plan_id: row.get::<String>("next_plan_id").ok(),
-        status: SubscriptionStatus::parse(&status)
-            .ok_or_else(|| Error::msg(format!("a subscription row holds the status `{status}`, which this crate does not know")))?,
-        channel: Channel::parse(&channel)
-            .ok_or_else(|| Error::msg(format!("a subscription row holds the channel `{channel}`, which this crate does not know")))?,
+        status: SubscriptionStatus::parse(&status).ok_or_else(|| {
+            Error::msg(format!(
+                "a subscription row holds the status `{status}`, which this crate does not know"
+            ))
+        })?,
+        channel: Channel::parse(&channel).ok_or_else(|| {
+            Error::msg(format!(
+                "a subscription row holds the channel `{channel}`, which this crate does not know"
+            ))
+        })?,
         period_start: unsigned(row.get("period_start")?),
         period_end: unsigned(row.get("period_end")?),
         cancel_at_period_end: row.get("cancel_at_period_end")?,
@@ -1087,12 +1198,21 @@ fn invoice_from(row: &Row) -> Result<Invoice> {
         credits: row.get("credits")?,
         period_start: unsigned(row.get("period_start")?),
         period_end: unsigned(row.get("period_end")?),
-        status: InvoiceStatus::parse(&status)
-            .ok_or_else(|| Error::msg(format!("an invoice row holds the status `{status}`, which this crate does not know")))?,
+        status: InvoiceStatus::parse(&status).ok_or_else(|| {
+            Error::msg(format!(
+                "an invoice row holds the status `{status}`, which this crate does not know"
+            ))
+        })?,
         charge_id: row.get::<String>("charge_id").ok(),
-        channel: Channel::parse(&channel)
-            .ok_or_else(|| Error::msg(format!("an invoice row holds the channel `{channel}`, which this crate does not know")))?,
-        instructions: row.get::<Json>("instructions").map(|json| instructions_from_json(&json)).unwrap_or_default(),
+        channel: Channel::parse(&channel).ok_or_else(|| {
+            Error::msg(format!(
+                "an invoice row holds the channel `{channel}`, which this crate does not know"
+            ))
+        })?,
+        instructions: row
+            .get::<Json>("instructions")
+            .map(|json| instructions_from_json(&json))
+            .unwrap_or_default(),
         due_at: unsigned(row.get("due_at")?),
         paid_at: row.get::<i64>("paid_at").ok().map(unsigned),
         created_at: unsigned(row.get("created_at")?),
@@ -1114,9 +1234,7 @@ fn opt(value: &Option<String>) -> Value {
 }
 
 fn now() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs())
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs())
 }
 
 /// Ids that sort by time and never collide within a process: time, a
@@ -1126,5 +1244,9 @@ fn id(prefix: &str) -> String {
     let nanos = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_nanos());
-    format!("{prefix}_{nanos:x}{:x}{:x}", COUNTER.fetch_add(1, Ordering::Relaxed), std::process::id())
+    format!(
+        "{prefix}_{nanos:x}{:x}{:x}",
+        COUNTER.fetch_add(1, Ordering::Relaxed),
+        std::process::id()
+    )
 }

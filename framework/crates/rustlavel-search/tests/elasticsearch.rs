@@ -40,9 +40,9 @@
 //! Every test owns an index named after itself, because the suite runs
 //! concurrently and a shared index would make the results depend on the order.
 
+use rustlavel_core::Json;
 use rustlavel_search::prelude::*;
 use rustlavel_search::{IndexedDocument, TotalRelation, WriteResult};
-use rustlavel_core::Json;
 
 /// A client for the cluster, or a skip.
 macro_rules! cluster {
@@ -50,10 +50,8 @@ macro_rules! cluster {
         match std::env::var("ELASTICSEARCH_URL") {
             Ok(url) if !url.is_empty() => {
                 let client = SearchClient::new(url);
-                match (
-                    std::env::var("ELASTICSEARCH_USER"),
-                    std::env::var("ELASTICSEARCH_PASSWORD"),
-                ) {
+                match (std::env::var("ELASTICSEARCH_USER"), std::env::var("ELASTICSEARCH_PASSWORD"))
+                {
                     (Ok(user), Ok(password)) if !user.is_empty() => {
                         client.basic_auth(&user, &password)
                     }
@@ -103,8 +101,14 @@ async fn seed(client: &SearchClient, index: &str) {
             "1",
             r#"{"title":"Rust web frameworks","tags":["rust","web"],"views":120,"published_at":"2024-05-01"}"#,
         ),
-        ("2", r#"{"title":"Rust and Tokio","tags":["rust"],"views":45,"published_at":"2024-05-02"}"#),
-        ("3", r#"{"title":"Gardening in May","tags":["garden"],"views":7,"published_at":"2024-05-03"}"#),
+        (
+            "2",
+            r#"{"title":"Rust and Tokio","tags":["rust"],"views":45,"published_at":"2024-05-02"}"#,
+        ),
+        (
+            "3",
+            r#"{"title":"Gardening in May","tags":["garden"],"views":7,"published_at":"2024-05-03"}"#,
+        ),
     ];
 
     for (id, body) in documents {
@@ -273,10 +277,7 @@ async fn a_search_returns_the_documents_the_query_asked_for() {
 
     // Sorting replaces scoring, paging works, and `_source` filtering trims.
     let page = client
-        .search(
-            &index,
-            &Search::new().sort_desc("views").from(1).size(1).source(["title"]),
-        )
+        .search(&index, &Search::new().sort_desc("views").from(1).size(1).source(["title"]))
         .await
         .unwrap();
     assert_eq!(page.ids(), vec!["2"], "the second-most-viewed post");
@@ -301,7 +302,9 @@ async fn an_aggregation_buckets_and_summarises() {
                 .size(0)
                 .aggregate(
                     "by_tag",
-                    Aggregation::terms("tags").size(10).aggregate("views", Aggregation::stats("views")),
+                    Aggregation::terms("tags")
+                        .size(10)
+                        .aggregate("views", Aggregation::stats("views")),
                 )
                 .aggregate("total_views", Aggregation::sum("views")),
         )
@@ -402,7 +405,13 @@ async fn a_bulk_that_answered_200_lost_two_of_its_four_documents() {
         .unwrap();
     report.ok_or_error().unwrap();
     assert_eq!(
-        client.get_document(&index, "4").await.unwrap().unwrap().field("views").and_then(Json::as_i64),
+        client
+            .get_document(&index, "4")
+            .await
+            .unwrap()
+            .unwrap()
+            .field("views")
+            .and_then(Json::as_i64),
         Some(99)
     );
 
@@ -417,10 +426,7 @@ async fn a_concurrent_write_is_refused_rather_than_silently_overwriting() {
     let written = client.index_document(&index, "1", json(r#"{"views":1}"#)).await.unwrap();
 
     // Writing at an id that is taken is a conflict rather than an overwrite.
-    let error = client
-        .create_document(&index, "1", json(r#"{"views":2}"#))
-        .await
-        .unwrap_err();
+    let error = client.create_document(&index, "1", json(r#"{"views":2}"#)).await.unwrap_err();
     assert!(error.is_conflict(), "got {error:?}");
     assert!(!error.is_retryable(), "resending would overwrite whoever won");
 
@@ -461,10 +467,8 @@ async fn a_document_that_does_not_fit_the_mapping_is_refused_and_never_retried()
     let client = cluster!();
     let index = fresh_index(&client, "mapping", posts_mapping()).await;
 
-    let wrong_type = client
-        .index_document(&index, "1", json(r#"{"views":"many"}"#))
-        .await
-        .unwrap_err();
+    let wrong_type =
+        client.index_document(&index, "1", json(r#"{"views":"many"}"#)).await.unwrap_err();
     assert!(matches!(wrong_type, SearchError::MapperParsing { .. }), "got {wrong_type:?}");
     assert!(!wrong_type.is_retryable());
     assert!(
@@ -474,10 +478,7 @@ async fn a_document_that_does_not_fit_the_mapping_is_refused_and_never_retried()
 
     // `dynamic: strict` is what turns a typo into an error instead of a new
     // field nobody will ever query.
-    let typo = client
-        .index_document(&index, "2", json(r#"{"titel":"typo"}"#))
-        .await
-        .unwrap_err();
+    let typo = client.index_document(&index, "2", json(r#"{"titel":"typo"}"#)).await.unwrap_err();
     assert!(matches!(typo, SearchError::MapperParsing { .. }), "got {typo:?}");
     assert!(typo.to_string().contains("titel"), "got {typo}");
 
@@ -518,18 +519,13 @@ async fn the_total_is_a_floor_until_it_is_asked_to_be_exact() {
     client.bulk(&index, &operations).await.unwrap().ok_or_error().unwrap();
     client.refresh(&index).await.unwrap();
 
-    let capped = client
-        .search(&index, &Search::new().size(1).track_total_hits_up_to(5))
-        .await
-        .unwrap();
+    let capped =
+        client.search(&index, &Search::new().size(1).track_total_hits_up_to(5)).await.unwrap();
     assert_eq!(capped.total.relation, TotalRelation::AtLeast);
     assert_eq!(capped.total.exact(), None, "a floor must not be handed out as a count");
     assert_eq!(capped.total.to_string(), "at least 5");
 
-    let exact = client
-        .search(&index, &Search::new().size(1).track_total_hits(true))
-        .await
-        .unwrap();
+    let exact = client.search(&index, &Search::new().size(1).track_total_hits(true)).await.unwrap();
     assert_eq!(exact.total.exact(), Some(12));
 
     client.delete_index(&index).await.unwrap();

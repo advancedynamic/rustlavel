@@ -68,13 +68,11 @@ const ALICE_PASSWORD: &str = "alicepass";
 /// Everything the tests need, with plain text allowed because the container
 /// has no certificate.
 fn directory(url: &str) -> Directory {
-    Directory::from_config(
-        LdapConfig::parse(url).unwrap().plaintext().allow_plaintext_password(),
-    )
-    .service_account(ADMIN, ADMIN_PASSWORD)
-    .base_dn(BASE)
-    .username_attribute("uid")
-    .attributes(["cn", "uid", "sn"])
+    Directory::from_config(LdapConfig::parse(url).unwrap().plaintext().allow_plaintext_password())
+        .service_account(ADMIN, ADMIN_PASSWORD)
+        .base_dn(BASE)
+        .username_attribute("uid")
+        .attributes(["cn", "uid", "sn"])
 }
 
 #[tokio::test]
@@ -88,10 +86,7 @@ async fn a_correct_password_authenticates() {
     // The entry has two `cn` values; both come back.
     assert!(user.values("cn").contains(&"alice"), "got {:?}", user.values("cn"));
     // And the identifier a session would remember is the DN, not the username.
-    assert_eq!(
-        rustlavel_auth::Authenticatable::auth_identifier(&user),
-        ALICE
-    );
+    assert_eq!(rustlavel_auth::Authenticatable::auth_identifier(&user), ALICE);
 }
 
 #[tokio::test]

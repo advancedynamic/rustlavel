@@ -282,9 +282,10 @@ impl App {
 
         // Static files answer only what no route claimed.
         if let Some(dir) = self.public.clone()
-            && self.router.routes().iter().all(|route| route.pattern != "/{path:*}") {
-                self.router.fallback(Files::new(dir));
-            }
+            && self.router.routes().iter().all(|route| route.pattern != "/{path:*}")
+        {
+            self.router.fallback(Files::new(dir));
+        }
 
         // A `resources/views` directory is enough to turn views on, the way a
         // `public` directory turns on static files — **unless the application
@@ -314,16 +315,14 @@ impl App {
         // an application may have built its own engine with `.views(...)` long
         // before a single route was declared.
         let named = self.router.named_routes();
-        self.context =
-            Some(self.context.take().expect("context builder").state(named.clone()));
+        self.context = Some(self.context.take().expect("context builder").state(named.clone()));
 
         let context = self.context.take().expect("context builder").build();
 
         #[cfg(feature = "view")]
         if let Some(engine) = context.state::<rustlavel_view::Engine>() {
-            let _ = engine
-                .routes_cell()
-                .set(std::sync::Arc::new(crate::view::RouteTable::new(named)));
+            let _ =
+                engine.routes_cell().set(std::sync::Arc::new(crate::view::RouteTable::new(named)));
         }
 
         (self.router, context)
@@ -554,9 +553,10 @@ mod tests {
         let client = App::bare()
             .state(Greeting("hello from state"))
             .routes(|r| {
-                r.get("/", |req: Request| async move {
-                    req.state::<Greeting>().unwrap().0.to_string()
-                });
+                r.get(
+                    "/",
+                    |req: Request| async move { req.state::<Greeting>().unwrap().0.to_string() },
+                );
             })
             .test_client();
 

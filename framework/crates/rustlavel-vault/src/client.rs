@@ -308,10 +308,8 @@ impl VaultClient {
             });
         }
 
-        VaultResponse::parse(&text).map_err(|e| VaultError::Unexpected {
-            status,
-            message: e.to_string(),
-        })
+        VaultResponse::parse(&text)
+            .map_err(|e| VaultError::Unexpected { status, message: e.to_string() })
     }
 }
 
@@ -433,10 +431,9 @@ mod tests {
 
     #[test]
     fn keeps_the_warnings_the_store_attached() {
-        let response = VaultResponse::parse(
-            r#"{"data":null,"warnings":["this mount is deprecated"]}"#,
-        )
-        .unwrap();
+        let response =
+            VaultResponse::parse(r#"{"data":null,"warnings":["this mount is deprecated"]}"#)
+                .unwrap();
 
         assert_eq!(response.warnings, vec!["this mount is deprecated".to_string()]);
     }
@@ -479,10 +476,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_missing_secret_can_be_asked_for_without_it_being_an_error() {
-        let fake = Fake::new().on(
-            "vault.test",
-            FakeResponse::text(r#"{"errors":[]}"#).status(404),
-        );
+        let fake = Fake::new().on("vault.test", FakeResponse::text(r#"{"errors":[]}"#).status(404));
         let client = client(fake);
 
         assert!(client.get_optional("secret/data/missing").await.unwrap().is_none());

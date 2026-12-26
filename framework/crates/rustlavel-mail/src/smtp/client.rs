@@ -93,8 +93,8 @@ impl<S: AsyncRead + AsyncWrite + Unpin> SmtpClient<S> {
     /// caller is responsible for having a TLS connection first.
     pub async fn authenticate(&mut self, username: &str, password: &str) -> Result<()> {
         let mechanisms = self.auth_mechanisms();
-        let use_login = mechanisms.iter().any(|m| m == "LOGIN")
-            && !mechanisms.iter().any(|m| m == "PLAIN");
+        let use_login =
+            mechanisms.iter().any(|m| m == "LOGIN") && !mechanisms.iter().any(|m| m == "PLAIN");
 
         if use_login {
             self.auth_login(username, password).await
@@ -115,7 +115,8 @@ impl<S: AsyncRead + AsyncWrite + Unpin> SmtpClient<S> {
         let prompt = self.command("AUTH LOGIN").await?;
         self.require(prompt, "AUTH LOGIN", &[334])?;
 
-        let user_reply = self.command_hiding_payload("", &base64_encode(username.as_bytes())).await?;
+        let user_reply =
+            self.command_hiding_payload("", &base64_encode(username.as_bytes())).await?;
         self.require(user_reply, "AUTH LOGIN (username)", &[334])?;
 
         let final_reply =
@@ -173,7 +174,10 @@ impl<S: AsyncRead + AsyncWrite + Unpin> SmtpClient<S> {
     /// The base64 in an `AUTH` line is the password. It must never reach a log
     /// file, an event, or an error message.
     async fn command_hiding_payload(&mut self, prefix: &str, secret: &str) -> Result<Reply> {
-        rustlavel_core::debug!("smtp > {} <credentials>", if prefix.is_empty() { "AUTH" } else { prefix });
+        rustlavel_core::debug!(
+            "smtp > {} <credentials>",
+            if prefix.is_empty() { "AUTH" } else { prefix }
+        );
         let line =
             if prefix.is_empty() { secret.to_string() } else { format!("{prefix} {secret}") };
         self.write_line(&line).await?;
@@ -251,12 +255,7 @@ impl<S: AsyncRead + AsyncWrite + Unpin> SmtpClient<S> {
             return Ok(reply);
         }
 
-        let base = format!(
-            "{} rejected {doing} with {} {}",
-            self.server,
-            reply.code,
-            reply.text()
-        );
+        let base = format!("{} rejected {doing} with {} {}", self.server, reply.code, reply.text());
 
         match advice(reply.code) {
             Some(advice) => Err(Error::msg(format!("{base}\n  {advice}"))),
@@ -312,11 +311,7 @@ impl SmtpClient<SmtpStream> {
     /// server said before the handshake is discarded: capabilities learned in
     /// cleartext are not trustworthy, which is exactly the STARTTLS stripping
     /// attack this re-`EHLO` defends against.
-    pub async fn start_tls(
-        mut self,
-        host: &str,
-        hello: &str,
-    ) -> Result<SmtpClient<SmtpStream>> {
+    pub async fn start_tls(mut self, host: &str, hello: &str) -> Result<SmtpClient<SmtpStream>> {
         let reply = self.command("STARTTLS").await?;
         self.require(reply, "STARTTLS", &[220])?;
 
@@ -348,14 +343,24 @@ impl SmtpClient<SmtpStream> {
 /// What to do about the codes that actually come up.
 fn advice(code: u16) -> Option<&'static str> {
     match code {
-        421 => Some("The server is closing the connection — it is overloaded or throttling. Retry later."),
-        450..=452 => Some("A temporary failure: the message was not lost, but was not sent either. Retry."),
+        421 => Some(
+            "The server is closing the connection — it is overloaded or throttling. Retry later.",
+        ),
+        450..=452 => {
+            Some("A temporary failure: the message was not lost, but was not sent either. Retry.")
+        }
         454 => Some("The server could not start TLS. Check mail.port and mail.encryption."),
         530 => Some("The server wants authentication first. Set mail.username and mail.password."),
-        534 | 535 => Some("Authentication was refused. Check mail.username and mail.password — a provider may also need an app-specific password rather than the account one."),
-        550 | 551 | 553 => Some("The recipient was refused. Check the address, and whether this sender is allowed to send as that From address."),
+        534 | 535 => Some(
+            "Authentication was refused. Check mail.username and mail.password — a provider may also need an app-specific password rather than the account one.",
+        ),
+        550 | 551 | 553 => Some(
+            "The recipient was refused. Check the address, and whether this sender is allowed to send as that From address.",
+        ),
         552 => Some("The message is too large. Reduce the attachments."),
-        554 => Some("The server refused the transaction outright — often a spam rule, or a From address the server will not relay for."),
+        554 => Some(
+            "The server refused the transaction outright — often a spam rule, or a From address the server will not relay for.",
+        ),
         _ => None,
     }
 }
@@ -386,7 +391,10 @@ mod tests {
     /// said, so assertions happen on the test's thread where a failure is
     /// readable. Each test gets its own pipe — there is no shared fixture and
     /// no port, so tests can run concurrently without coordinating.
-    fn scripted(greeting: &'static str, script: Vec<Step>) -> (DuplexStream, JoinHandle<Vec<String>>) {
+    fn scripted(
+        greeting: &'static str,
+        script: Vec<Step>,
+    ) -> (DuplexStream, JoinHandle<Vec<String>>) {
         let (client, server) = tokio::io::duplex(64 * 1024);
 
         let handle = tokio::spawn(async move {

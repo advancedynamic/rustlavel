@@ -78,7 +78,10 @@ pub trait Transcriber: Send + Sync + 'static {
 
     fn default_model(&self) -> &str;
 
-    fn transcribe<'a>(&'a self, request: &'a TranscribeRequest) -> BoxFuture<'a, Result<Transcript>>;
+    fn transcribe<'a>(
+        &'a self,
+        request: &'a TranscribeRequest,
+    ) -> BoxFuture<'a, Result<Transcript>>;
 }
 
 /// The front door. Cheap to clone; the backend is shared.
@@ -109,12 +112,12 @@ impl Transcription {
         // the floor, not a generous ceiling.
         let client = rustlavel_client::Client::new().retries(1).timeout(Duration::from_secs(600));
         let backend: Arc<dyn Transcriber> = match settings.provider.as_str() {
-            "whisper" | "openai" => {
-                Arc::new(Whisper::new(settings.api_key.clone()).base_url(&settings.base_url).client(client))
-            }
-            "deepgram" => {
-                Arc::new(Deepgram::new(settings.api_key.clone()).base_url(&settings.base_url).client(client))
-            }
+            "whisper" | "openai" => Arc::new(
+                Whisper::new(settings.api_key.clone()).base_url(&settings.base_url).client(client),
+            ),
+            "deepgram" => Arc::new(
+                Deepgram::new(settings.api_key.clone()).base_url(&settings.base_url).client(client),
+            ),
             other => {
                 return Err(Error::msg(format!(
                     "unknown transcription provider `{other}`. Set `ai.transcribe.provider` to whisper \
@@ -151,7 +154,10 @@ impl Transcription {
 
 impl std::fmt::Debug for Transcription {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Transcription").field("provider", &self.backend.name()).field("model", &self.model).finish()
+        f.debug_struct("Transcription")
+            .field("provider", &self.backend.name())
+            .field("model", &self.model)
+            .finish()
     }
 }
 
@@ -192,7 +198,12 @@ impl Job {
         }
         let started = std::time::Instant::now();
         let transcript = self.backend.transcribe(&self.request).await?;
-        record_transcription(self.backend.name(), &transcript, self.request.audio.len(), started.elapsed());
+        record_transcription(
+            self.backend.name(),
+            &transcript,
+            self.request.audio.len(),
+            started.elapsed(),
+        );
         Ok(transcript)
     }
 }
@@ -223,7 +234,10 @@ impl TranscribeSettings {
         TranscribeSettings::resolve_with(config, |name| std::env::var(name).ok())
     }
 
-    pub fn resolve_with(config: &Config, env: impl Fn(&str) -> Option<String>) -> TranscribeSettings {
+    pub fn resolve_with(
+        config: &Config,
+        env: impl Fn(&str) -> Option<String>,
+    ) -> TranscribeSettings {
         let read = |key: &str, variable: &str| {
             config
                 .get(key)
@@ -253,7 +267,9 @@ impl TranscribeSettings {
             return Ok(());
         }
         // A whisper server on your own machine has nothing to sign in to.
-        if matches!(self.provider.as_str(), "whisper" | "openai") && self.base_url != whisper::OPENAI_BASE_URL {
+        if matches!(self.provider.as_str(), "whisper" | "openai")
+            && self.base_url != whisper::OPENAI_BASE_URL
+        {
             return Ok(());
         }
         let Some(variable) = key_variable(&self.provider) else { return Ok(()) };
@@ -281,7 +297,12 @@ fn default_base_url(provider: &str) -> &'static str {
 
 /// `ai.transcribe`: provider, model, audio size, audio length, time taken.
 /// Never the words.
-fn record_transcription(provider: &str, transcript: &Transcript, audio_bytes: usize, elapsed: Duration) {
+fn record_transcription(
+    provider: &str,
+    transcript: &Transcript,
+    audio_bytes: usize,
+    elapsed: Duration,
+) {
     if !rustlavel_core::events::has_subscribers() {
         return;
     }

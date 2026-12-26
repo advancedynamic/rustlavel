@@ -166,12 +166,7 @@ impl BulkOperation {
     /// Fails that item with a version conflict rather than overwriting, which
     /// makes a bulk load safe to repeat after a partial failure.
     pub fn create(id: impl Into<String>, document: Json) -> BulkOperation {
-        BulkOperation {
-            action: Action::Create,
-            index: None,
-            id: Some(id.into()),
-            document,
-        }
+        BulkOperation { action: Action::Create, index: None, id: Some(id.into()), document }
     }
 
     /// Merge these fields into the document, leaving the rest alone.
@@ -217,10 +212,7 @@ impl BulkOperation {
             header.push(("_id".to_string(), Json::String(id.clone())));
         }
 
-        let header = Json::object([(
-            self.action.as_str().to_string(),
-            Json::object(header),
-        )]);
+        let header = Json::object([(self.action.as_str().to_string(), Json::object(header))]);
 
         // Compact, because a newline anywhere inside one of these lines ends
         // the document early and the cluster reports a parse failure that
@@ -308,12 +300,11 @@ pub struct BulkReport {
 
 impl BulkReport {
     fn parse(body: &Json) -> Result<BulkReport> {
-        let items = body.get("items").and_then(Json::as_array).ok_or_else(|| {
-            SearchError::Malformed {
+        let items =
+            body.get("items").and_then(Json::as_array).ok_or_else(|| SearchError::Malformed {
                 context: "_bulk".to_string(),
                 message: "the reply has no `items`".to_string(),
-            }
-        })?;
+            })?;
 
         Ok(BulkReport {
             took: int_at(body, "took").max(0) as u64,
@@ -425,11 +416,7 @@ impl SearchClient {
     /// write skips the check for an existing version. Right for append-only
     /// data, wrong for anything that has to be updated later by a key you
     /// already know.
-    pub async fn index_new_document(
-        &self,
-        index: &str,
-        document: Json,
-    ) -> Result<IndexedDocument> {
+    pub async fn index_new_document(&self, index: &str, document: Json) -> Result<IndexedDocument> {
         let path = format!("{}/_doc", encode(index));
         let body = self.json(Method::Post, &path, index, Some(document)).await?;
         Ok(IndexedDocument::parse(&body))
@@ -524,12 +511,7 @@ impl SearchClient {
     ) -> Result<IndexedDocument> {
         let path = format!("{}/_update/{}", encode(index), encode(id));
         let body = self
-            .json(
-                Method::Post,
-                &path,
-                &context(index, id),
-                Some(Json::object([("doc", fields)])),
-            )
+            .json(Method::Post, &path, &context(index, id), Some(Json::object([("doc", fields)])))
             .await?;
         Ok(IndexedDocument::parse(&body))
     }
@@ -628,10 +610,8 @@ mod tests {
             201,
         );
 
-        let written = client
-            .index_document("posts", "1", json(r#"{"title":"Rust"}"#))
-            .await
-            .unwrap();
+        let written =
+            client.index_document("posts", "1", json(r#"{"title":"Rust"}"#)).await.unwrap();
 
         assert_eq!(written.result, WriteResult::Created);
         assert_eq!(written.id, "1");
@@ -694,8 +674,7 @@ mod tests {
     async fn a_missing_document_is_none_and_a_missing_index_is_still_an_error() {
         // Both are 404 and only the body tells them apart. Reporting them the
         // same way is how a typo in an index name reaches production.
-        let missing_document =
-            client(r#"{"_index":"posts","_id":"nope","found":false}"#, 404);
+        let missing_document = client(r#"{"_index":"posts","_id":"nope","found":false}"#, 404);
         assert_eq!(missing_document.get_document("posts", "nope").await.unwrap(), None);
 
         let missing_index = client(
@@ -731,7 +710,8 @@ mod tests {
             200,
         );
 
-        let updated = client.update_document("posts", "1", json(r#"{"title":"Rust"}"#)).await.unwrap();
+        let updated =
+            client.update_document("posts", "1", json(r#"{"title":"Rust"}"#)).await.unwrap();
 
         assert_eq!(updated.result, WriteResult::NoOp);
         let sent = &client.fake().unwrap().recorded()[0];
@@ -896,7 +876,8 @@ mod tests {
         let body = r#"{"took":8,"errors":false,"items":[{"index":{"_index":"posts","_id":"1","_version":1,"result":"created","_shards":{"total":2,"successful":1,"failed":0},"_seq_no":0,"_primary_term":1,"status":201}}]}"#;
         let client = client(body, 200);
 
-        let report = client.bulk("posts", &[BulkOperation::index(Json::Null).id("1")]).await.unwrap();
+        let report =
+            client.bulk("posts", &[BulkOperation::index(Json::Null).id("1")]).await.unwrap();
 
         assert!(report.all_succeeded());
         assert!(report.ok_or_error().is_ok());

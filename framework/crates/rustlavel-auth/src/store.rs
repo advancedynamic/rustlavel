@@ -263,8 +263,8 @@ mod tests {
     /// A directory of this test's own. Tests run concurrently, so sharing one
     /// fixture directory would make them delete each other's session files.
     fn scratch(label: &str) -> PathBuf {
-        let directory = std::env::temp_dir()
-            .join(format!("rustlavel-auth-{label}-{}", crate::random::hex(8)));
+        let directory =
+            std::env::temp_dir().join(format!("rustlavel-auth-{label}-{}", crate::random::hex(8)));
         std::fs::create_dir_all(&directory).expect("could not create the scratch directory");
         directory
     }
@@ -309,7 +309,10 @@ mod tests {
         let session = saved_session();
         store.write(&session).await.unwrap();
 
-        assert!(store.read(session.id()).await.unwrap().is_none(), "a zero lifetime expires at once");
+        assert!(
+            store.read(session.id()).await.unwrap().is_none(),
+            "a zero lifetime expires at once"
+        );
         assert_eq!(store.len(), 1, "reading does not remove it from memory");
         assert_eq!(store.gc().await.unwrap(), 1);
         assert!(store.is_empty());

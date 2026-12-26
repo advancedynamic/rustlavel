@@ -35,8 +35,8 @@ type Limbs = Vec<u32>;
 /// Fixed bytes rather than a DER encoder: there is exactly one correct value
 /// here, and a generated one is a way to get it subtly wrong.
 const SHA256_DIGEST_INFO: [u8; 19] = [
-    0x30, 0x31, 0x30, 0x0d, 0x06, 0x09, 0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x02, 0x01,
-    0x05, 0x00, 0x04, 0x20,
+    0x30, 0x31, 0x30, 0x0d, 0x06, 0x09, 0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x02, 0x01, 0x05,
+    0x00, 0x04, 0x20,
 ];
 
 /// The largest modulus this will look at, in bytes.
@@ -289,7 +289,8 @@ fn mod_pow(base: &Limbs, exponent: &Limbs, modulus: &Limbs) -> Limbs {
                 result = rem(&mul(&result, &result), modulus);
             }
             if (limb >> bit) & 1 == 1 {
-                result = if started { rem(&mul(&result, base), modulus) } else { rem(base, modulus) };
+                result =
+                    if started { rem(&mul(&result, base), modulus) } else { rem(base, modulus) };
                 started = true;
             }
         }
@@ -311,7 +312,7 @@ pub(crate) mod tests {
     /// build a real COSE_Key out of.
     pub(crate) fn openssl_modulus() -> Vec<u8> {
         big(concat!(
-"bf6a84cda51ec4dbc0595805673e0b1561ecd2e499241eecfde6ac5d190316e8",
+            "bf6a84cda51ec4dbc0595805673e0b1561ecd2e499241eecfde6ac5d190316e8",
             "f2aa5154a2ef79e79b6a351b5244de8b6735931319eb774d63639f7e57c4155d",
             "a2e5eca90f2c306861f551ab2c0d2760ab59a0f01663f3c4d79dfbd56a926591",
             "0abc40114a67867efd6b1ccedc487b58a52b582e2ee4504d4a13c0fbf789125c",
@@ -325,7 +326,7 @@ pub(crate) mod tests {
     /// Its signature over `b"rustlavel webauthn rs256 test vector"`.
     pub(crate) fn openssl_signature() -> Vec<u8> {
         big(concat!(
-"8b76e5275436aa22d274bc0a8c080305814b197c6e433f3aac32959c77e332d5",
+            "8b76e5275436aa22d274bc0a8c080305814b197c6e433f3aac32959c77e332d5",
             "a01d0a2c5b5a2934ecf5abf92f7a1233b204d2801a56a33a77334c9ef9bc957e",
             "89607f74efecc963df93fc30731eefabfe87723f4652579b5369b3178f39d9b0",
             "159b9f5d35c06b1e41d169c5f253fe5291255ae255c6dcd3af835f8a7a107357",
@@ -344,7 +345,11 @@ pub(crate) mod tests {
 
         // 2^64 mod (2^32 - 1) = 1, which crosses a limb boundary in both
         // directions and is where an off-by-one in the shifting shows up.
-        let result = mod_pow(&from_be(&[2]), &from_be(&[0, 0, 0, 0, 64]), &from_be(&[0xff, 0xff, 0xff, 0xff]));
+        let result = mod_pow(
+            &from_be(&[2]),
+            &from_be(&[0, 0, 0, 0, 64]),
+            &from_be(&[0xff, 0xff, 0xff, 0xff]),
+        );
         assert_eq!(to_be(&result, 4), vec![0, 0, 0, 1]);
     }
 
@@ -383,7 +388,6 @@ pub(crate) mod tests {
         assert!(!verify_pkcs1_sha256(&n, &[0x01, 0x00, 0x01], b"hello", &[0x42; 128]));
     }
 
-
     /// A 2048-bit signature made by OpenSSL, with the key thrown away.
     ///
     /// The negative tests above are satisfied by a verifier that always says
@@ -398,7 +402,10 @@ pub(crate) mod tests {
         let message = b"rustlavel webauthn rs256 test vector";
         let e = [0x01, 0x00, 0x01];
 
-        assert!(verify_pkcs1_sha256(&n, &e, message, &signature), "a genuine signature was refused");
+        assert!(
+            verify_pkcs1_sha256(&n, &e, message, &signature),
+            "a genuine signature was refused"
+        );
 
         // One bit anywhere, and it must stop verifying: in the signature, in
         // the message, and in the modulus.
@@ -431,6 +438,11 @@ pub(crate) mod tests {
     #[test]
     fn a_modulus_that_is_too_small_or_too_large_is_refused() {
         assert!(!verify_pkcs1_sha256(&[0xff; 32], &[0x01, 0x00, 0x01], b"hi", &[0x01; 32]));
-        assert!(!verify_pkcs1_sha256(&vec![0xff; 2048], &[0x01, 0x00, 0x01], b"hi", &vec![0x01; 2048]));
+        assert!(!verify_pkcs1_sha256(
+            &vec![0xff; 2048],
+            &[0x01, 0x00, 0x01],
+            b"hi",
+            &vec![0x01; 2048]
+        ));
     }
 }

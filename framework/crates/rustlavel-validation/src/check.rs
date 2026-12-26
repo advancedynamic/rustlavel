@@ -31,9 +31,7 @@ fn is_email_local(local: &str) -> bool {
     if local.starts_with('.') || local.ends_with('.') || local.contains("..") {
         return false;
     }
-    local
-        .chars()
-        .all(|c| c.is_ascii_alphanumeric() || "!#$%&'*+-/=?^_`{|}~.".contains(c))
+    local.chars().all(|c| c.is_ascii_alphanumeric() || "!#$%&'*+-/=?^_`{|}~.".contains(c))
 }
 
 /// A dotted host with at least two labels and an alphabetic TLD.
@@ -80,7 +78,9 @@ pub fn is_url(value: &str) -> bool {
     let host = authority.rsplit_once('@').map_or(authority, |(_, host)| host);
     let host = strip_port(host);
     !host.is_empty()
-        && host.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '.' | '_' | ':' | '[' | ']'))
+        && host
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '.' | '_' | ':' | '[' | ']'))
 }
 
 /// Drop a `:8080` suffix, leaving a bracketed IPv6 literal intact.
@@ -216,7 +216,9 @@ mod tests {
 
     #[test]
     fn rejects_urls_without_a_scheme_or_host() {
-        for url in ["example.com", "https://", "://example.com", "1http://x.com", "http://ex ample.com"] {
+        for url in
+            ["example.com", "https://", "://example.com", "1http://x.com", "http://ex ample.com"]
+        {
             assert!(!is_url(url), "{url} should not be a valid url");
         }
     }
@@ -227,7 +229,10 @@ mod tests {
         assert!(is_date("1999-12-31"));
 
         assert!(!is_date("2023-02-29"), "2023 is not a leap year");
-        assert!(!is_date("1900-02-29"), "a century that is not divisible by 400 is not a leap year");
+        assert!(
+            !is_date("1900-02-29"),
+            "a century that is not divisible by 400 is not a leap year"
+        );
         assert!(!is_date("2024-13-01"));
         assert!(!is_date("2024-04-31"));
         assert!(!is_date("2024-1-1"), "the format is zero padded");

@@ -27,7 +27,10 @@ impl Audio {
     pub async fn from_path(path: impl AsRef<Path>) -> Result<Audio> {
         let path = path.as_ref();
         let bytes = tokio::fs::read(path).await.map_err(Error::Io)?;
-        let file_name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "audio".into());
+        let file_name = path
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_else(|| "audio".into());
         Ok(Audio::new(bytes, file_name))
     }
 
@@ -48,7 +51,8 @@ impl Audio {
 /// The media type from the extension; `application/octet-stream` when it is
 /// not one this crate knows, which every provider accepts and sniffs.
 pub fn mime_for(file_name: &str) -> &'static str {
-    let extension = file_name.rsplit_once('.').map(|(_, ext)| ext.to_ascii_lowercase()).unwrap_or_default();
+    let extension =
+        file_name.rsplit_once('.').map(|(_, ext)| ext.to_ascii_lowercase()).unwrap_or_default();
     match extension.as_str() {
         "mp3" => "audio/mpeg",
         "mp4" | "m4a" => "audio/mp4",

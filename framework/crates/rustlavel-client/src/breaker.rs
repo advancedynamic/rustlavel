@@ -153,7 +153,10 @@ impl CircuitBreaker {
     /// The default is `status.code() >= 500`. Adding 429 is defensible when a
     /// shared rate limit means the whole host is unusable, and a mistake when
     /// one busy endpoint would take the rest of the host down with it.
-    pub fn count_failure_when(mut self, rule: impl Fn(Status) -> bool + Send + Sync + 'static) -> Self {
+    pub fn count_failure_when(
+        mut self,
+        rule: impl Fn(Status) -> bool + Send + Sync + 'static,
+    ) -> Self {
         self.settings.is_failure = Arc::new(rule);
         self
     }
@@ -180,10 +183,9 @@ impl CircuitBreaker {
         match circuit.state(&self.settings, now) {
             State::Closed => Ok(Permit::new(self.clone(), host.to_string(), false)),
             State::Open => {
-                let for_another = self
-                    .settings
-                    .reset_after
-                    .saturating_sub(now.saturating_duration_since(circuit.opened_at.unwrap_or(now)));
+                let for_another = self.settings.reset_after.saturating_sub(
+                    now.saturating_duration_since(circuit.opened_at.unwrap_or(now)),
+                );
                 Err(Error::Unavailable(format!(
                     "{host} is not being called: too many of the last requests to it failed, \
                      so the circuit is open for another {} second(s). Nothing was sent.",
@@ -312,11 +314,7 @@ impl Permit {
 
     /// Report by status, using the breaker's own rule.
     pub fn record_status(self, status: Status) {
-        if self.breaker.counts_as_failure(status) {
-            self.failure()
-        } else {
-            self.success()
-        }
+        if self.breaker.counts_as_failure(status) { self.failure() } else { self.success() }
     }
 }
 
@@ -510,7 +508,11 @@ mod tests {
         fail(&breaker, "payments.example", 4);
 
         assert_eq!(breaker.state("payments.example"), State::Open);
-        assert_eq!(breaker.state("search.example"), State::Closed, "an unrelated host is unaffected");
+        assert_eq!(
+            breaker.state("search.example"),
+            State::Closed,
+            "an unrelated host is unaffected"
+        );
         breaker.acquire("search.example").expect("still closed").success();
     }
 
@@ -631,7 +633,10 @@ mod tests {
         assert!(!breaker.counts_as_failure(Status::INTERNAL_ERROR));
 
         for _ in 0..4 {
-            breaker.acquire("api.example").expect("closed").record_status(Status::TOO_MANY_REQUESTS);
+            breaker
+                .acquire("api.example")
+                .expect("closed")
+                .record_status(Status::TOO_MANY_REQUESTS);
         }
         assert_eq!(breaker.state("api.example"), State::Open);
     }

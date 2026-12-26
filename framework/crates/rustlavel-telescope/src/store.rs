@@ -173,7 +173,9 @@ impl Store {
         let kinds: Vec<Json> = self
             .kinds()
             .into_iter()
-            .map(|(kind, count)| Json::object([("kind", Json::from(kind)), ("count", Json::from(count))]))
+            .map(|(kind, count)| {
+                Json::object([("kind", Json::from(kind)), ("count", Json::from(count))])
+            })
             .collect();
 
         Json::object([
@@ -336,7 +338,8 @@ mod tests {
         // The request event reports last, covering a window that includes both.
         let request = store.record(&event("http.request").took(Duration::from_secs(5)));
 
-        let related: Vec<String> = store.related(request.id).iter().map(|e| e.kind.clone()).collect();
+        let related: Vec<String> =
+            store.related(request.id).iter().map(|e| e.kind.clone()).collect();
         assert_eq!(related, vec!["db.query".to_string(), "log".to_string()]);
         assert_eq!(store.get(1).unwrap().group, Some(request.id));
     }
@@ -360,8 +363,8 @@ mod tests {
         let store = Store::new();
         store.record(&event("db.query").with("request_id", "a"));
         store.record(&event("db.query").with("request_id", "b"));
-        let request =
-            store.record(&event("http.request").with("request_id", "a").took(Duration::from_secs(5)));
+        let request = store
+            .record(&event("http.request").with("request_id", "a").took(Duration::from_secs(5)));
 
         let related = store.related(request.id);
         assert_eq!(related.len(), 1);

@@ -26,7 +26,10 @@ pub const FILES: &[(&str, &str)] = &[
     // comments in a .env nobody opens first.
     ("README.md", include_str!("../templates/microservices-kit/README.md")),
     ("Cargo.toml", include_str!("../templates/microservices-kit/Cargo.toml.template")),
-    ("shared/Cargo.toml", include_str!("../templates/microservices-kit/shared/Cargo.toml.template")),
+    (
+        "shared/Cargo.toml",
+        include_str!("../templates/microservices-kit/shared/Cargo.toml.template"),
+    ),
     ("shared/src/lib.rs", include_str!("../templates/microservices-kit/shared/src/lib.rs")),
     (
         "services/gateway/Cargo.toml",
@@ -62,7 +65,9 @@ pub const FILES: &[(&str, &str)] = &[
     ),
     (
         "services/auth/database/migrations/2026_09_06_000100_create_oauth_tables.rs",
-        include_str!("../templates/microservices-kit/services/auth/database/migrations/2026_09_06_000100_create_oauth_tables.rs"),
+        include_str!(
+            "../templates/microservices-kit/services/auth/database/migrations/2026_09_06_000100_create_oauth_tables.rs"
+        ),
     ),
     (
         "services/auth/database/seeders/mod.rs",
@@ -78,7 +83,9 @@ pub const FILES: &[(&str, &str)] = &[
     ),
     (
         "services/api/database/migrations/2026_09_16_000100_create_orders_table.rs",
-        include_str!("../templates/microservices-kit/services/api/database/migrations/2026_09_16_000100_create_orders_table.rs"),
+        include_str!(
+            "../templates/microservices-kit/services/api/database/migrations/2026_09_16_000100_create_orders_table.rs"
+        ),
     ),
     (
         "services/registry/Cargo.toml",
@@ -90,7 +97,9 @@ pub const FILES: &[(&str, &str)] = &[
     ),
     (
         "services/auth/database/seeders/first_client_seeder.rs",
-        include_str!("../templates/microservices-kit/services/auth/database/seeders/first_client_seeder.rs"),
+        include_str!(
+            "../templates/microservices-kit/services/auth/database/seeders/first_client_seeder.rs"
+        ),
     ),
 ];
 

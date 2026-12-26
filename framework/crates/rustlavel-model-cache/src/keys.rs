@@ -83,10 +83,7 @@ mod tests {
     fn a_number_and_its_text_are_different_bindings() {
         let sql = "select * from users where id = ?";
 
-        assert_ne!(
-            fingerprint(sql, &[Value::from(7i64)]),
-            fingerprint(sql, &[Value::from("7")]),
-        );
+        assert_ne!(fingerprint(sql, &[Value::from(7i64)]), fingerprint(sql, &[Value::from("7")]),);
     }
 
     #[test]

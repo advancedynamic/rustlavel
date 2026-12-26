@@ -563,9 +563,7 @@ impl LdapConnection {
         // would make two operations share an id, which is the one thing the id
         // exists to prevent.
         if self.next_id > i64::from(i32::MAX) {
-            return Err(Error::msg(
-                "this connection has used every message id; open a new one",
-            ));
+            return Err(Error::msg("this connection has used every message id; open a new one"));
         }
         let id = self.next_id;
         self.next_id += 1;
@@ -633,18 +631,15 @@ impl LdapConnection {
         // An IP address is a valid server name for rustls, and one that no
         // public certificate carries — which is why connecting to 127.0.0.1
         // with verification on fails, correctly, and the error says so.
-        let name = rustls::pki_types::ServerName::try_from(self.config.host.clone())
-            .map_err(|_| {
+        let name =
+            rustls::pki_types::ServerName::try_from(self.config.host.clone()).map_err(|_| {
                 Error::msg(format!("`{}` is not a valid TLS server name", self.config.host))
             })?;
 
         let tls = tokio::time::timeout(self.config.connect_timeout, connector.connect(name, plain))
             .await
             .map_err(|_| {
-                Error::msg(format!(
-                    "the TLS handshake with {} timed out",
-                    self.config.address()
-                ))
+                Error::msg(format!("the TLS handshake with {} timed out", self.config.address()))
             })?
             .map_err(|error| {
                 Error::msg(format!(
@@ -840,10 +835,8 @@ mod tests {
         // refused even where plaintext has been explicitly allowed, because it
         // is not a transport problem — a directory answers it with `success`
         // over TLS just as happily.
-        let config = LdapConfig::parse("ldap://127.0.0.1:1")
-            .unwrap()
-            .plaintext()
-            .allow_plaintext_password();
+        let config =
+            LdapConfig::parse("ldap://127.0.0.1:1").unwrap().plaintext().allow_plaintext_password();
         let mut connection = LdapConnection {
             stream: LdapStream::Upgrading,
             config,

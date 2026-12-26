@@ -110,11 +110,7 @@ impl Request {
 
     /// The last thing the user said, for logs and fakes that match on it.
     pub fn last_user_text(&self) -> Option<String> {
-        self.messages
-            .iter()
-            .rev()
-            .find(|message| message.role == Role::User)
-            .map(Message::text)
+        self.messages.iter().rev().find(|message| message.role == Role::User).map(Message::text)
     }
 }
 

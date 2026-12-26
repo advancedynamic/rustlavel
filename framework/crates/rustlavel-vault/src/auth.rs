@@ -13,9 +13,9 @@
 
 use crate::client::VaultClient;
 use crate::error::VaultError;
-use rustlavel_core::Result;
 use crate::lease::Lease;
 use rustlavel_core::Json;
+use rustlavel_core::Result;
 use std::time::Duration;
 
 /// The path a service account's token is mounted at inside a Kubernetes pod.
@@ -54,12 +54,15 @@ impl VaultClient {
         match method.request()? {
             LoginRequest::Endpoint { path, body } => {
                 let response = self.post(&path, body).await?;
-                let token = response.auth.get("client_token").and_then(Json::as_str).map(str::to_string).ok_or_else(|| {
-                    VaultError::Malformed {
+                let token = response
+                    .auth
+                    .get("client_token")
+                    .and_then(Json::as_str)
+                    .map(str::to_string)
+                    .ok_or_else(|| VaultError::Malformed {
                         path: path.clone(),
                         message: "the login succeeded but carried no auth.client_token".into(),
-                    }
-                })?;
+                    })?;
                 self.set_token(token);
                 Ok(response.lease)
             }
@@ -200,15 +203,14 @@ impl Kubernetes {
 
 impl Login for Kubernetes {
     fn request(&self) -> Result<LoginRequest> {
-        let jwt = std::fs::read_to_string(&self.token_path).map_err(|error| {
-            VaultError::Malformed {
+        let jwt =
+            std::fs::read_to_string(&self.token_path).map_err(|error| VaultError::Malformed {
                 path: self.token_path.clone(),
                 message: format!(
                     "cannot read the service-account token: {error}. \
                      Outside a pod, point `token_path` at a JWT."
                 ),
-            }
-        })?;
+            })?;
 
         Ok(LoginRequest::Endpoint {
             path: format!("{}/login", self.mount),
@@ -361,14 +363,13 @@ mod tests {
 
     #[tokio::test]
     async fn a_kubernetes_login_sends_the_service_account_jwt() {
-        let path = std::env::temp_dir().join(format!("rustlavel-vault-k8s-jwt-sends-{}", std::process::id()));
+        let path = std::env::temp_dir()
+            .join(format!("rustlavel-vault-k8s-jwt-sends-{}", std::process::id()));
         std::fs::write(&path, "eyJhbGciOi.pod.jwt\n").unwrap();
 
         let client = vault(Fake::new().fallback(login_response()));
         client
-            .login(
-                &Kubernetes::new("myapp").token_path(path.to_string_lossy().into_owned()),
-            )
+            .login(&Kubernetes::new("myapp").token_path(path.to_string_lossy().into_owned()))
             .await
             .unwrap();
 
@@ -445,8 +446,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_rejected_login_keeps_vaults_own_explanation() {
-        let refused =
-            FakeResponse::text(r#"{"errors":["invalid role or secret ID"]}"#).status(400);
+        let refused = FakeResponse::text(r#"{"errors":["invalid role or secret ID"]}"#).status(400);
         let client = vault(Fake::new().fallback(refused));
 
         let error = client.login(&AppRole::new("r", "wrong")).await.unwrap_err();
@@ -458,9 +458,8 @@ mod tests {
 
     #[tokio::test]
     async fn a_login_that_returns_no_token_is_a_failure_not_a_silent_success() {
-        let client = vault(Fake::new().fallback(FakeResponse::json(Json::object([
-            ("auth", Json::Null),
-        ]))));
+        let client =
+            vault(Fake::new().fallback(FakeResponse::json(Json::object([("auth", Json::Null)]))));
 
         let error = client.login(&AppRole::new("r", "s")).await.unwrap_err().to_string();
 

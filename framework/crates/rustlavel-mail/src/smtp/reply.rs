@@ -102,7 +102,8 @@ pub fn complete_reply_end(buffer: &[u8]) -> Option<usize> {
     while let Some(offset) = buffer[start..].iter().position(|byte| *byte == b'\n') {
         let end = start + offset + 1;
         let line = &buffer[start..end];
-        let trimmed: &[u8] = line.strip_suffix(b"\r\n").or_else(|| line.strip_suffix(b"\n")).unwrap_or(line);
+        let trimmed: &[u8] =
+            line.strip_suffix(b"\r\n").or_else(|| line.strip_suffix(b"\n")).unwrap_or(line);
 
         // A short or malformed line is left for the parser to complain about,
         // rather than being read as "keep waiting" and hanging the connection.

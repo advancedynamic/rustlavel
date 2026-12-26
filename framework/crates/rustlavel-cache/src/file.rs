@@ -110,7 +110,13 @@ impl FileStore {
         document.get("value").cloned()
     }
 
-    async fn write(&self, key: &str, full: &str, value: Json, expires_at: Option<f64>) -> Result<()> {
+    async fn write(
+        &self,
+        key: &str,
+        full: &str,
+        value: Json,
+        expires_at: Option<f64>,
+    ) -> Result<()> {
         let document = Json::object([
             ("key", Json::from(full)),
             ("expires_at", expires_at.map_or(Json::Null, Json::from)),
@@ -339,7 +345,10 @@ mod tests {
                 "`{hostile}` escaped to {}",
                 path.display()
             );
-            assert!(cache.get(hostile).await.unwrap().is_some(), "`{hostile}` must still round-trip");
+            assert!(
+                cache.get(hostile).await.unwrap().is_some(),
+                "`{hostile}` must still round-trip"
+            );
         }
 
         // And nothing at all was created outside the directory.
@@ -381,11 +390,7 @@ mod tests {
     #[tokio::test]
     async fn a_value_survives_a_new_store_over_the_same_directory() {
         let dir = scratch("persist");
-        FileStore::new(&dir)
-            .unwrap()
-            .forever("kept", Json::from("across restarts"))
-            .await
-            .unwrap();
+        FileStore::new(&dir).unwrap().forever("kept", Json::from("across restarts")).await.unwrap();
 
         let reopened = FileStore::new(&dir).unwrap();
         assert_eq!(reopened.get("kept").await.unwrap(), Some(Json::from("across restarts")));

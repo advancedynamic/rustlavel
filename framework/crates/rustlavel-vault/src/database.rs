@@ -13,9 +13,9 @@
 
 use crate::client::VaultClient;
 use crate::error::VaultError;
-use rustlavel_core::Result;
 use crate::lease::Lease;
 use rustlavel_core::Json;
+use rustlavel_core::Result;
 
 /// The database secrets engine at one mount.
 pub struct DatabaseSecrets<'a> {
@@ -66,7 +66,10 @@ impl<'a> DatabaseSecrets<'a> {
     /// is no call that reads the new password back — so an operator who needs
     /// superuser access again has to reset it out of band.
     pub async fn rotate_root(&self, name: &str) -> Result<()> {
-        self.client.post(&format!("{}/rotate-root/{name}", self.mount), Json::Null).await.map(|_| ())
+        self.client
+            .post(&format!("{}/rotate-root/{name}", self.mount), Json::Null)
+            .await
+            .map(|_| ())
     }
 
     /// The credentials for a *static* role: an account that already exists and
@@ -169,10 +172,7 @@ mod tests {
         assert!(creds.lease().renewable());
         // The lease id is what revokes the account, so losing it would leave a
         // credential alive until its TTL with no way to shorten it.
-        assert_eq!(
-            creds.lease().id(),
-            "database/creds/app-readwrite/PTf7VNozTwLK2l8KYsstMdX6"
-        );
+        assert_eq!(creds.lease().id(), "database/creds/app-readwrite/PTf7VNozTwLK2l8KYsstMdX6");
     }
 
     #[tokio::test]

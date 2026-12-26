@@ -103,11 +103,8 @@ pub fn regenerate_registry(
     // Names start with a timestamp, so sorting them is sorting by time.
     modules.sort();
 
-    let declarations = modules
-        .iter()
-        .map(|module| format!("pub mod {module};"))
-        .collect::<Vec<_>>()
-        .join("\n");
+    let declarations =
+        modules.iter().map(|module| format!("pub mod {module};")).collect::<Vec<_>>().join("\n");
 
     let entries = modules
         .iter()
@@ -135,12 +132,12 @@ fn type_name_for(module: &str, file_prefix: &str) -> String {
 
     // Drop a leading `YYYY_MM_DD_HHMMSS_` timestamp if there is one.
     let parts: Vec<&str> = stripped.split('_').collect();
-    let descriptive = if parts.len() > 4 && parts[0].len() == 4 && parts[0].chars().all(|c| c.is_ascii_digit())
-    {
-        parts[4..].join("_")
-    } else {
-        stripped.to_string()
-    };
+    let descriptive =
+        if parts.len() > 4 && parts[0].len() == 4 && parts[0].chars().all(|c| c.is_ascii_digit()) {
+            parts[4..].join("_")
+        } else {
+            stripped.to_string()
+        };
 
     naming::pascal(&descriptive)
 }
@@ -263,10 +260,7 @@ mod tests {
 
     #[test]
     fn derives_the_type_name_from_a_migration_file() {
-        assert_eq!(
-            type_name_for("m2026_08_29_143000_create_users_table", "m"),
-            "CreateUsersTable"
-        );
+        assert_eq!(type_name_for("m2026_08_29_143000_create_users_table", "m"), "CreateUsersTable");
         assert_eq!(type_name_for("user_seeder", ""), "UserSeeder");
     }
 

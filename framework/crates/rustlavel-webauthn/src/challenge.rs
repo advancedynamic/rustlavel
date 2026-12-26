@@ -330,8 +330,7 @@ mod tests {
     fn a_challenge_from_the_other_ceremony_is_refused() {
         let challenge = Challenge::issue(Ceremony::Registration);
 
-        let error =
-            challenge.accept(Ceremony::Authentication, unix_now()).unwrap_err().to_string();
+        let error = challenge.accept(Ceremony::Authentication, unix_now()).unwrap_err().to_string();
         assert!(error.contains("issued for registration"), "got {error}");
     }
 

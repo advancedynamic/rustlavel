@@ -137,11 +137,7 @@ fn check_env_file(root: &Path) -> Check {
         return Check::pass("Environment", ".env found");
     }
     if root.join(".env.example").exists() {
-        return Check::warn(
-            "Environment",
-            ".env is missing",
-            "Copy it: `cp .env.example .env`",
-        );
+        return Check::warn("Environment", ".env is missing", "Copy it: `cp .env.example .env`");
     }
     Check::warn("Environment", "no .env file", "Create one, or rely on real environment variables.")
 }
@@ -203,7 +199,10 @@ fn check_database_encryption(env: &std::collections::BTreeMap<String, String>) -
 
     let scheme = url.split("://").next().unwrap_or("").to_ascii_lowercase();
     if matches!(scheme.as_str(), "sqlserver" | "mssql") {
-        return Check::pass("Database encryption", "SQL Server always encrypts (TDS negotiates it)");
+        return Check::pass(
+            "Database encryption",
+            "SQL Server always encrypts (TDS negotiates it)",
+        );
     }
 
     let mode = url
@@ -216,10 +215,8 @@ fn check_database_encryption(env: &std::collections::BTreeMap<String, String>) -
         .map(|(_, value)| value.to_ascii_lowercase().replace('_', "-"))
         .unwrap_or_else(|| "prefer".to_string());
 
-    let production = env
-        .get("APP_ENV")
-        .map(|value| value.eq_ignore_ascii_case("production"))
-        .unwrap_or(false);
+    let production =
+        env.get("APP_ENV").map(|value| value.eq_ignore_ascii_case("production")).unwrap_or(false);
 
     match mode.as_str() {
         "verify-full" | "verify-identity" => {
@@ -367,7 +364,11 @@ fn check_build(root: &Path) -> Check {
                 .to_string();
             Check::fail("Build", first, "Run `cargo check` for the full output.")
         }
-        Err(e) => Check::fail("Build", format!("cannot run cargo ({e})"), "Install Rust from https://rustup.rs."),
+        Err(e) => Check::fail(
+            "Build",
+            format!("cannot run cargo ({e})"),
+            "Install Rust from https://rustup.rs.",
+        ),
     }
 }
 
@@ -416,7 +417,8 @@ mod tests {
 
     #[test]
     fn a_missing_env_file_is_a_warning_not_a_failure() {
-        let dir = std::env::temp_dir().join(format!("rustlavel-doctor-missing-{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("rustlavel-doctor-missing-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let _ = std::fs::remove_file(dir.join(".env"));
 

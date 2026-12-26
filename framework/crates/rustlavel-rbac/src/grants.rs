@@ -113,11 +113,7 @@ impl Grants {
     /// with a super role, that set is not enumerable at all — it is the set of
     /// rules that apply to them, which is what an admin screen should show.
     pub fn effective(&self) -> Vec<String> {
-        self.granted
-            .iter()
-            .filter(|stored| !self.denies(stored))
-            .cloned()
-            .collect()
+        self.granted.iter().filter(|stored| !self.denies(stored)).cloned().collect()
     }
 }
 

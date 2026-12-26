@@ -16,7 +16,9 @@
 use crate::error::{OAuthError, OAuthErrorCode};
 use crate::pkce::Pkce;
 use crate::url;
-use rustlavel_auth::{AppKey, Encrypter, SessionHandle, base64, constant_time_eq, random, unix_now};
+use rustlavel_auth::{
+    AppKey, Encrypter, SessionHandle, base64, constant_time_eq, random, unix_now,
+};
 use rustlavel_core::Json;
 use std::time::Duration;
 
@@ -56,7 +58,9 @@ impl StateError {
             StateError::Invalid => {
                 "this sign-in did not start here. Start again from the sign-in button."
             }
-            StateError::Expired => "this sign-in took too long. Start again from the sign-in button.",
+            StateError::Expired => {
+                "this sign-in took too long. Start again from the sign-in button."
+            }
         }
     }
 }
@@ -150,11 +154,7 @@ pub struct SessionState {
 
 impl SessionState {
     pub fn new(session: SessionHandle) -> SessionState {
-        SessionState {
-            session,
-            key: DEFAULT_SESSION_KEY.to_string(),
-            lifetime: DEFAULT_LIFETIME,
-        }
+        SessionState { session, key: DEFAULT_SESSION_KEY.to_string(), lifetime: DEFAULT_LIFETIME }
     }
 
     /// Store the pending flow somewhere other than `_oauth_state`.
@@ -255,11 +255,7 @@ impl SealedState {
         // The nonce makes two states issued in the same second differ, so a
         // state is not a stable identifier for the flow it belongs to.
         let nonce = base64::encode_url(&random::bytes(8));
-        let payload = url::form_encode(&[
-            ("v", pkce.verifier()),
-            ("t", &issued_at),
-            ("n", &nonce),
-        ]);
+        let payload = url::form_encode(&[("v", pkce.verifier()), ("t", &issued_at), ("n", &nonce)]);
 
         self.encrypter.encrypt(&payload).map_err(|error| {
             OAuthError::server_error(format!("could not seal the OAuth state: {error}"))
@@ -281,8 +277,7 @@ impl SealedState {
             return Err(StateError::Expired);
         }
 
-        Pkce::from_verifier(field("v").ok_or(StateError::Invalid)?)
-            .map_err(|_| StateError::Invalid)
+        Pkce::from_verifier(field("v").ok_or(StateError::Invalid)?).map_err(|_| StateError::Invalid)
     }
 }
 
@@ -435,11 +430,9 @@ mod tests {
         let cookies = Encrypter::new(key.clone());
         let guard = StateGuard::sealed(&key);
 
-        let forged = cookies.encrypt(&url::form_encode(&[
-            ("v", &"a".repeat(43)),
-            ("t", &unix_now().to_string()),
-        ]))
-        .unwrap();
+        let forged = cookies
+            .encrypt(&url::form_encode(&[("v", &"a".repeat(43)), ("t", &unix_now().to_string())]))
+            .unwrap();
 
         assert_eq!(guard.verify(Some(&forged)).err(), Some(StateError::Invalid));
     }

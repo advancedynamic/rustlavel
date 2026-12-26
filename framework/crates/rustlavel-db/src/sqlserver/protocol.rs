@@ -411,10 +411,8 @@ pub fn execute_sql(sql: &str, params: &[Value], transaction: u64) -> Vec<u8> {
         bytes: types::encode(&Value::Text(declaration)),
     });
     for (index, value) in params.iter().enumerate() {
-        parameters.push(RpcParameter {
-            name: format!("@P{}", index + 1),
-            bytes: types::encode(value),
-        });
+        parameters
+            .push(RpcParameter { name: format!("@P{}", index + 1), bytes: types::encode(value) });
     }
 
     rpc(SP_EXECUTESQL, &parameters, transaction)
@@ -626,12 +624,7 @@ impl<'a> TokenStream<'a> {
 }
 
 fn parse_done(kind: DoneKind, reader: &mut Reader<'_>) -> Result<Done> {
-    Ok(Done {
-        kind,
-        status: reader.u16()?,
-        current_command: reader.u16()?,
-        rows: reader.u64()?,
-    })
+    Ok(Done { kind, status: reader.u16()?, current_command: reader.u16()?, rows: reader.u64()? })
 }
 
 fn parse_server_error(reader: &mut Reader<'_>) -> Result<ServerError> {
@@ -675,9 +668,7 @@ fn parse_env_change(reader: &mut Reader<'_>) -> Result<EnvChange> {
     Ok(match inner.u8()? {
         1 => EnvChange::Database(inner.b_varchar()?),
         // The negotiated packet size arrives as a decimal string, not a number.
-        4 => EnvChange::PacketSize(
-            inner.b_varchar()?.parse().unwrap_or(DEFAULT_PACKET_SIZE),
-        ),
+        4 => EnvChange::PacketSize(inner.b_varchar()?.parse().unwrap_or(DEFAULT_PACKET_SIZE)),
         8 => {
             let descriptor = inner.b_varbyte()?;
             let mut bytes = [0u8; 8];
@@ -909,10 +900,7 @@ mod tests {
         // A response with no ENCRYPTION option at all means no encryption.
         answer.truncate(1);
         answer[0] = prelogin_option::TERMINATOR;
-        assert_eq!(
-            parse_prelogin(&answer).unwrap().encryption,
-            encryption::NOT_SUPPORTED
-        );
+        assert_eq!(parse_prelogin(&answer).unwrap().encryption, encryption::NOT_SUPPORTED);
     }
 
     #[test]
@@ -935,10 +923,7 @@ mod tests {
             packet_size: DEFAULT_PACKET_SIZE,
         });
 
-        assert_eq!(
-            u32::from_le_bytes(payload[..4].try_into().unwrap()) as usize,
-            payload.len()
-        );
+        assert_eq!(u32::from_le_bytes(payload[..4].try_into().unwrap()) as usize, payload.len());
         assert_eq!(u32::from_le_bytes(payload[4..8].try_into().unwrap()), TDS_VERSION_7_4);
 
         // The username entry: offset then a count of characters, not bytes.

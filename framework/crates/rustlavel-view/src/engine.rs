@@ -237,8 +237,8 @@ mod tests {
     /// a bug in the cache rather than a bug in the fixture, which is what makes
     /// it worth spending a few characters to prevent.
     fn fixture(test: &str, views: &[(&str, &str)]) -> PathBuf {
-        let root = std::env::temp_dir()
-            .join(format!("rustlavel-view-{}-{test}", std::process::id()));
+        let root =
+            std::env::temp_dir().join(format!("rustlavel-view-{}-{test}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         for (name, source) in views {
             let path = root.join(format!("{}.{EXTENSION}", name.replace('.', "/")));
@@ -253,15 +253,9 @@ mod tests {
         let engine = Engine::new(fixture("disk", &[("pages.home", "<h1>{{ title }}</h1>")]));
         let context = Context::new().with("title", "Home & away");
 
-        assert_eq!(
-            engine.render("pages.home", &context).unwrap(),
-            "<h1>Home &amp; away</h1>"
-        );
+        assert_eq!(engine.render("pages.home", &context).unwrap(), "<h1>Home &amp; away</h1>");
         // Slashes and dots name the same file.
-        assert_eq!(
-            engine.render("pages/home", &context).unwrap(),
-            "<h1>Home &amp; away</h1>"
-        );
+        assert_eq!(engine.render("pages/home", &context).unwrap(), "<h1>Home &amp; away</h1>");
     }
 
     #[test]
@@ -423,13 +417,7 @@ mod tests {
 
     #[test]
     fn a_layout_loop_is_caught_instead_of_hanging() {
-        let root = fixture(
-            "loop",
-            &[
-                ("a", "@extends(\"b\")"),
-                ("b", "@extends(\"a\")"),
-            ],
-        );
+        let root = fixture("loop", &[("a", "@extends(\"b\")"), ("b", "@extends(\"a\")")]);
 
         let message = Engine::new(root).render("a", &Context::new()).unwrap_err().to_string();
         assert!(message.contains("cannot loop"), "{message}");

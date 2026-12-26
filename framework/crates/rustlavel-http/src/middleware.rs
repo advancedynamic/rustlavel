@@ -84,12 +84,11 @@ mod tests {
             Response::new(Status::UNAUTHORIZED).with_text("denied")
         });
 
-        let endpoint: Arc<dyn Handler> =
-            Arc::new(|_req: Request| async {
-                panic!("the handler must not run");
-                #[allow(unreachable_code)]
-                Response::ok()
-            });
+        let endpoint: Arc<dyn Handler> = Arc::new(|_req: Request| async {
+            panic!("the handler must not run");
+            #[allow(unreachable_code)]
+            Response::ok()
+        });
 
         let response = pipeline(vec![guard], endpoint).run(Request::new(Method::Get, "/")).await;
 

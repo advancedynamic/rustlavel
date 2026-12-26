@@ -138,9 +138,9 @@ impl AnyStorage {
                 Ok(AnyStorage::Local(LocalStorage::new(root.join(path))))
             }
             "s3" => Ok(AnyStorage::S3(Box::new(S3Storage::new(S3Config::from_config(config)?)))),
-            other => Err(Error::msg(format!(
-                "`{other}` is not a storage driver. Use `local` or `s3`."
-            ))),
+            other => {
+                Err(Error::msg(format!("`{other}` is not a storage driver. Use `local` or `s3`.")))
+            }
         }
     }
 }

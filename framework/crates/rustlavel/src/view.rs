@@ -100,11 +100,7 @@ mod tests {
             .join(format!("rustlavel-view-wiring-{name}-{}", std::process::id()));
         let views = root.join("resources/views");
         std::fs::create_dir_all(&views).unwrap();
-        std::fs::write(
-            views.join("greeting.rl.html"),
-            "<h1>Hello, {{ name }}</h1>",
-        )
-        .unwrap();
+        std::fs::write(views.join("greeting.rl.html"), "<h1>Hello, {{ name }}</h1>").unwrap();
         root
     }
 
@@ -135,21 +131,14 @@ mod tests {
             })
             .test_client();
 
-        client
-            .get("/")
-            .await
-            .assert_ok()
-            .assert_dont_see("<script>")
-            .assert_see("&lt;script&gt;");
+        client.get("/").await.assert_ok().assert_dont_see("<script>").assert_see("&lt;script&gt;");
     }
 
     #[tokio::test]
     async fn a_missing_engine_explains_itself() {
         let client = App::bare()
             .routes(|r| {
-                r.get("/", |req: Request| async move {
-                    req.view("anything", &Context::new())
-                });
+                r.get("/", |req: Request| async move { req.view("anything", &Context::new()) });
             })
             .test_client();
 

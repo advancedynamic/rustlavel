@@ -389,7 +389,8 @@ impl IntoRules for Rule {
 /// would see. Use [`Rules::parse`] directly when the spec comes from data.
 impl IntoRules for &str {
     fn into_rules(self) -> Rules {
-        Rules::parse(self).unwrap_or_else(|error| panic!("invalid validation rules `{self}`: {error}"))
+        Rules::parse(self)
+            .unwrap_or_else(|error| panic!("invalid validation rules `{self}`: {error}"))
     }
 }
 
@@ -468,9 +469,9 @@ fn number(name: &str, parameters: Option<&str>, example: &str) -> Result<f64> {
 }
 
 fn parse_number(name: &str, value: &str) -> Result<f64> {
-    value
-        .parse::<f64>()
-        .map_err(|_| Error::msg(format!("validation rule `{name}` expects a number, got `{value}`")))
+    value.parse::<f64>().map_err(|_| {
+        Error::msg(format!("validation rule `{name}` expects a number, got `{value}`"))
+    })
 }
 
 fn missing(name: &str, example: &str) -> Error {
@@ -483,9 +484,31 @@ fn missing(name: &str, example: &str) -> Error {
 /// worse than saying nothing.
 fn suggest(unknown: &str) -> Option<&'static str> {
     const NAMES: [&str; 25] = [
-        "required", "nullable", "string", "integer", "numeric", "boolean", "email", "url", "min",
-        "max", "between", "size", "in", "not_in", "confirmed", "same", "different", "alpha",
-        "alpha_num", "alpha_dash", "starts_with", "ends_with", "date", "uuid", "array",
+        "required",
+        "nullable",
+        "string",
+        "integer",
+        "numeric",
+        "boolean",
+        "email",
+        "url",
+        "min",
+        "max",
+        "between",
+        "size",
+        "in",
+        "not_in",
+        "confirmed",
+        "same",
+        "different",
+        "alpha",
+        "alpha_num",
+        "alpha_dash",
+        "starts_with",
+        "ends_with",
+        "date",
+        "uuid",
+        "array",
     ];
     let limit = if unknown.len() <= 4 { 1 } else { 2 };
     NAMES
@@ -560,10 +583,7 @@ mod tests {
             Rules::parse("required|email|max:255").unwrap(),
             Rule::required().email().max(255)
         );
-        assert_eq!(
-            Rules::parse("nullable|in:a,b").unwrap(),
-            Rule::nullable().one_of(["a", "b"])
-        );
+        assert_eq!(Rules::parse("nullable|in:a,b").unwrap(), Rule::nullable().one_of(["a", "b"]));
         assert_eq!(
             Rules::parse("starts_with:https|ends_with:.com,.dev").unwrap(),
             Rule::starts_with(["https"]).ends_with([".com", ".dev"])

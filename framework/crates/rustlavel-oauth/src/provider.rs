@@ -323,7 +323,8 @@ mod tests {
 
     #[test]
     fn a_custom_provider_defaults_to_the_openid_connect_field_names() {
-        let provider = Provider::custom("keycloak", "https://id.test/auth", "https://id.test/token");
+        let provider =
+            Provider::custom("keycloak", "https://id.test/auth", "https://id.test/token");
 
         assert_eq!(provider.map.id, vec!["sub".to_string()]);
         assert_eq!(provider.userinfo_url, None);

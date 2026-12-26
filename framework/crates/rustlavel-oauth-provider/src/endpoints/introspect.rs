@@ -122,7 +122,10 @@ mod tests {
             .expect("issued")
     }
 
-    async fn post(server: &AuthorizationServer, fields: &[(&str, &str)]) -> Result<Json, OAuthError> {
+    async fn post(
+        server: &AuthorizationServer,
+        fields: &[(&str, &str)],
+    ) -> Result<Json, OAuthError> {
         let mut request = Request::new(Method::Post, "/oauth/introspect").with_form(fields);
         let params = Params::from_body(&mut request);
         run(server, &request, &params).await

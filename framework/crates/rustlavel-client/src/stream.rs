@@ -307,7 +307,8 @@ mod tests {
 
     #[tokio::test]
     async fn joins_multi_line_data_and_skips_comments() {
-        let events = body(": keep-alive\n\ndata: first\ndata: second\n\n").events().collect().await.unwrap();
+        let events =
+            body(": keep-alive\n\ndata: first\ndata: second\n\n").events().collect().await.unwrap();
 
         assert_eq!(events.len(), 1);
         assert_eq!(events[0].data, "first\nsecond");

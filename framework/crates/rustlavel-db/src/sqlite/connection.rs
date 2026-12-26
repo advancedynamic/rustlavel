@@ -5,8 +5,8 @@ use crate::dialect::{Dialect, Sqlite};
 use crate::driver::{BoxFuture, Driver, DriverConnection, QueryResult};
 use crate::row::{Columns, Row};
 use crate::value::Value;
-use rustlavel_core::{Error, Result};
 use rusqlite::types::{ToSqlOutput, ValueRef};
+use rustlavel_core::{Error, Result};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -63,11 +63,9 @@ impl Driver for SqliteDriver {
         Box::pin(async move {
             let connection = {
                 let target = target.clone();
-                tokio::task::spawn_blocking(move || open(&target, in_memory, busy))
-                    .await
-                    .map_err(|error| {
-                        Error::msg(format!("opening a SQLite database panicked: {error}"))
-                    })??
+                tokio::task::spawn_blocking(move || open(&target, in_memory, busy)).await.map_err(
+                    |error| Error::msg(format!("opening a SQLite database panicked: {error}")),
+                )??
             };
 
             // The first connection to an in-memory database leaves a twin
@@ -236,7 +234,11 @@ impl SqliteConnection {
 }
 
 impl DriverConnection for SqliteConnection {
-    fn query<'a>(&'a mut self, sql: &'a str, params: &'a [Value]) -> BoxFuture<'a, Result<QueryResult>> {
+    fn query<'a>(
+        &'a mut self,
+        sql: &'a str,
+        params: &'a [Value],
+    ) -> BoxFuture<'a, Result<QueryResult>> {
         let sql = sql.to_string();
         let params = params.to_vec();
         Box::pin(async move {
@@ -288,12 +290,12 @@ fn connection_in_transaction(connection: &SqliteConnection) -> bool {
 }
 
 fn run(connection: &rusqlite::Connection, sql: &str, params: &[Value]) -> Result<QueryResult> {
-    let mut statement = connection
-        .prepare(sql)
-        .map_err(|error| Error::msg(format!("{error}\n  in: {sql}")))?;
+    let mut statement =
+        connection.prepare(sql).map_err(|error| Error::msg(format!("{error}\n  in: {sql}")))?;
 
     let bound: Vec<Bound> = params.iter().map(Bound::from_value).collect();
-    let as_sql: Vec<&dyn rusqlite::ToSql> = bound.iter().map(|b| b as &dyn rusqlite::ToSql).collect();
+    let as_sql: Vec<&dyn rusqlite::ToSql> =
+        bound.iter().map(|b| b as &dyn rusqlite::ToSql).collect();
 
     // A statement that returns no columns is a write, and `query` on one
     // yields an empty set rather than the row count — so the two are told
@@ -309,7 +311,8 @@ fn run(connection: &rusqlite::Connection, sql: &str, params: &[Value]) -> Result
         });
     }
 
-    let columns: Columns = Arc::new(statement.column_names().into_iter().map(str::to_string).collect());
+    let columns: Columns =
+        Arc::new(statement.column_names().into_iter().map(str::to_string).collect());
     let mut rows = Vec::new();
     let mut cursor = statement
         .query(as_sql.as_slice())

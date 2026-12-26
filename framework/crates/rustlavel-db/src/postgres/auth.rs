@@ -225,8 +225,7 @@ mod tests {
         let mut scram = Scram::with_username("pencil", "user", "rOprNGfwEbeRWgbNEkqO".to_string());
         assert_eq!(scram.client_first(), "n,,n=user,r=rOprNGfwEbeRWgbNEkqO");
 
-        let server_first =
-            "r=rOprNGfwEbeRWgbNEkqO%hvYDpWUa2RaTCAfuxFIlj)hNlF$k0,s=W22ZaJ0SNY7soEsUEjb6gQ==,i=4096";
+        let server_first = "r=rOprNGfwEbeRWgbNEkqO%hvYDpWUa2RaTCAfuxFIlj)hNlF$k0,s=W22ZaJ0SNY7soEsUEjb6gQ==,i=4096";
         let client_final = scram.client_final(server_first).unwrap();
 
         assert_eq!(
@@ -247,7 +246,8 @@ mod tests {
     #[test]
     fn rejects_a_server_that_does_not_echo_the_nonce() {
         let mut scram = Scram::new("pencil", "mynonce".to_string());
-        let error = scram.client_final("r=someoneelse,s=W22ZaJ0SNY7soEsUEjb6gQ==,i=4096").unwrap_err();
+        let error =
+            scram.client_final("r=someoneelse,s=W22ZaJ0SNY7soEsUEjb6gQ==,i=4096").unwrap_err();
 
         assert!(error.to_string().contains("echo the client nonce"));
     }

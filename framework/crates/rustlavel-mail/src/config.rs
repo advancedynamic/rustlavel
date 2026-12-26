@@ -179,9 +179,8 @@ impl fmt::Debug for MailConfig {
 /// `mail.port` may arrive as a number or as a string out of `.env`.
 fn port_of(config: &Config) -> Result<u16> {
     let port = config.int("mail.port", 587);
-    u16::try_from(port).map_err(|_| {
-        Error::msg(format!("mail.port is {port}, which is not a TCP port number"))
-    })
+    u16::try_from(port)
+        .map_err(|_| Error::msg(format!("mail.port is {port}, which is not a TCP port number")))
 }
 
 #[cfg(test)]
@@ -243,7 +242,9 @@ mod tests {
 
         let settings = MailConfig::from_app_config(&config).unwrap();
 
-        for rendered in [format!("{settings:?}"), settings.describe(), format!("{:?}", settings.smtp())] {
+        for rendered in
+            [format!("{settings:?}"), settings.describe(), format!("{:?}", settings.smtp())]
+        {
             assert!(!rendered.contains("hunter2"), "a password leaked: {rendered}");
         }
         assert!(format!("{settings:?}").contains("<redacted>"));

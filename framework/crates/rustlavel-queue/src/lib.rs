@@ -61,18 +61,18 @@
 //! `queue.pushed`, `queue.processed` and `queue.failed`, so Telescope shows
 //! jobs without this crate knowing Telescope exists.
 
+pub mod chain;
 pub mod cron;
 pub mod database;
 pub mod fake;
 pub mod job;
 pub mod memory;
 pub mod plugin;
+pub mod progress;
 pub mod queue;
 pub mod schedule;
 pub mod time;
 pub mod worker;
-pub mod chain;
-pub mod progress;
 
 #[cfg(test)]
 mod tests_support;
@@ -86,8 +86,8 @@ pub use job::{
     QueuedJob, ReservedJob,
 };
 pub use memory::MemoryQueue;
-pub use progress::{JobContext, MemoryProgress, Progress, ProgressStore};
 pub use plugin::QueueDashboard;
+pub use progress::{JobContext, MemoryProgress, Progress, ProgressStore};
 pub use queue::{Queue, QueueExt};
 pub use schedule::{ScheduledEvent, Scheduler, TickReport, schedule};
 pub use worker::{Outcome, Shutdown, Worker, WorkerOptions, WorkerStats, run_pool};

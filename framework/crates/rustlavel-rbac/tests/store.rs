@@ -78,8 +78,7 @@ async fn fresh(url: &str, suffix: &str) -> Permissions {
 /// what a second process does, and the only way to see whether the cache is
 /// really a cache.
 fn other_handle(store: &Permissions) -> Permissions {
-    Permissions::with_tables(store.database().clone(), store.tables().clone())
-        .expect("valid names")
+    Permissions::with_tables(store.database().clone(), store.tables().clone()).expect("valid names")
 }
 
 #[tokio::test]

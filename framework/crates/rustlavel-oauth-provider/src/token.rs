@@ -299,12 +299,22 @@ impl MemoryTokenStore {
 
     /// How many access tokens are usable right now. For tests.
     pub fn live_access(&self, now: u64) -> usize {
-        self.access.lock().expect("token store lock poisoned").values().filter(|t| t.is_live(now)).count()
+        self.access
+            .lock()
+            .expect("token store lock poisoned")
+            .values()
+            .filter(|t| t.is_live(now))
+            .count()
     }
 
     /// How many refresh tokens are usable right now. For tests.
     pub fn live_refresh(&self, now: u64) -> usize {
-        self.refresh.lock().expect("token store lock poisoned").values().filter(|t| t.is_live(now)).count()
+        self.refresh
+            .lock()
+            .expect("token store lock poisoned")
+            .values()
+            .filter(|t| t.is_live(now))
+            .count()
     }
 }
 

@@ -83,7 +83,8 @@ pub fn document(router: &Router, info: &Info) -> Json {
             continue;
         }
 
-        let entry = paths.entry(route.pattern.clone()).or_insert_with(|| Json::Object(Default::default()));
+        let entry =
+            paths.entry(route.pattern.clone()).or_insert_with(|| Json::Object(Default::default()));
         if let Json::Object(operations) = entry {
             operations.insert(route.method.as_str().to_lowercase(), operation(route));
         }
@@ -108,17 +109,17 @@ pub fn document(router: &Router, info: &Info) -> Json {
     ];
 
     if let Some(server) = &info.server {
-        root.push(("servers", Json::Array(vec![Json::object([("url", Json::from(server.as_str()))])])));
+        root.push((
+            "servers",
+            Json::Array(vec![Json::object([("url", Json::from(server.as_str()))])]),
+        ));
     }
 
     Json::object(root)
 }
 
 fn operation(route: &Route) -> Json {
-    let mut fields = vec![(
-        "responses",
-        responses(route),
-    )];
+    let mut fields = vec![("responses", responses(route))];
 
     if let Some(summary) = &route.summary {
         fields.push(("summary", Json::from(summary.as_str())));
@@ -159,12 +160,8 @@ fn parameters(route: &Route) -> Vec<Json> {
     };
 
     let path_names = route.parameter_names();
-    let mut out: Vec<Json> = path_names
-        .iter()
-        .map(|name| {
-            parameter(name, "path", true, described(name))
-        })
-        .collect();
+    let mut out: Vec<Json> =
+        path_names.iter().map(|name| parameter(name, "path", true, described(name))).collect();
 
     // Anything documented that is not in the path is a query parameter.
     for (name, description) in &route.parameters {
@@ -323,7 +320,8 @@ mod tests {
     fn path_parameters_are_required_and_query_parameters_are_not() {
         let document = document(&router(), &info());
 
-        let show = document.get("paths./api/users/{id}.get.parameters").unwrap().as_array().unwrap();
+        let show =
+            document.get("paths./api/users/{id}.get.parameters").unwrap().as_array().unwrap();
         assert_eq!(show[0].get("name").unwrap().as_str(), Some("id"));
         assert_eq!(show[0].get("in").unwrap().as_str(), Some("path"));
         assert_eq!(show[0].get("required").unwrap().as_bool(), Some(true));

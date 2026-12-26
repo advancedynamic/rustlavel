@@ -8,7 +8,9 @@
 use crate::completion::{Completion, StopReason, ToolCall, Usage};
 use crate::config::{ApiKey, OPENAI_BASE_URL, OPENAI_DEFAULT_MODEL};
 use crate::message::{Content, Role};
-use crate::provider::{BoxFuture, Decoder, Provider, StreamDelta, TextStream, record_call, token_count};
+use crate::provider::{
+    BoxFuture, Decoder, Provider, StreamDelta, TextStream, record_call, token_count,
+};
 use crate::request::Request;
 use rustlavel_client::Client;
 use rustlavel_core::{Error, Json, Result};
@@ -89,17 +91,13 @@ pub fn body(request: &Request, stream: bool) -> Json {
     let mut messages: Vec<Json> = Vec::new();
     if let Some(system) = request.effective_system() {
         // Not a field here: the instructions are the first message.
-        messages.push(Json::object([
-            ("role", Json::from("system")),
-            ("content", Json::from(system)),
-        ]));
+        messages
+            .push(Json::object([("role", Json::from("system")), ("content", Json::from(system))]));
     }
     messages.extend(request.dialogue().map(message));
 
-    let mut object = vec![
-        ("model", Json::from(request.model.as_str())),
-        ("messages", Json::Array(messages)),
-    ];
+    let mut object =
+        vec![("model", Json::from(request.model.as_str())), ("messages", Json::Array(messages))];
 
     if let Some(temperature) = request.temperature {
         object.push(("temperature", Json::from(temperature)));
@@ -141,10 +139,7 @@ pub fn body(request: &Request, stream: bool) -> Json {
         object.push(("stream", Json::Bool(true)));
         // Without this the stream reports no tokens at all, and an AI call
         // nobody can cost is an AI call nobody can budget for.
-        object.push((
-            "stream_options",
-            Json::object([("include_usage", Json::Bool(true))]),
-        ));
+        object.push(("stream_options", Json::object([("include_usage", Json::Bool(true))])));
     }
 
     Json::object(object)
@@ -168,10 +163,7 @@ fn message(message: &crate::message::Message) -> Json {
         _ => "user",
     };
 
-    let mut object = vec![
-        ("role", Json::from(role)),
-        ("content", Json::from(message.text())),
-    ];
+    let mut object = vec![("role", Json::from(role)), ("content", Json::from(message.text()))];
 
     let tool_calls: Vec<Json> = message
         .tool_uses()
@@ -211,9 +203,8 @@ pub fn parse(body: &Json) -> Result<Completion> {
         return Err(Error::msg(format!("openai: {message}")));
     }
 
-    let choice = body
-        .get("choices.0")
-        .ok_or_else(|| Error::msg("openai: the response has no choices"))?;
+    let choice =
+        body.get("choices.0").ok_or_else(|| Error::msg("openai: the response has no choices"))?;
 
     let text = choice.get("message.content").and_then(Json::as_str).unwrap_or("").to_string();
 
@@ -433,7 +424,10 @@ mod tests {
         assert!(error.to_string().contains("get_weather"), "{error}");
 
         // Empty and absent arguments are an empty object, not a failure.
-        assert_eq!(parse_arguments(Some(&Json::from("")), "t").unwrap(), Json::object::<&str, _>([]));
+        assert_eq!(
+            parse_arguments(Some(&Json::from("")), "t").unwrap(),
+            Json::object::<&str, _>([])
+        );
         assert_eq!(parse_arguments(None, "t").unwrap(), Json::object::<&str, _>([]));
     }
 
@@ -450,7 +444,13 @@ mod tests {
             decode(None, r#"{"choices":[{"delta":{"content":"Hi"}}]}"#).unwrap().text.as_deref(),
             Some("Hi")
         );
-        assert!(decode(None, r#"{"choices":[{"delta":{"role":"assistant"}}]}"#).unwrap().text.as_deref() == Some(""));
+        assert!(
+            decode(None, r#"{"choices":[{"delta":{"role":"assistant"}}]}"#)
+                .unwrap()
+                .text
+                .as_deref()
+                == Some("")
+        );
     }
 
     #[tokio::test]

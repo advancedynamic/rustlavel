@@ -334,7 +334,8 @@ impl<'a> Parser<'a> {
         // Recomputing line/column on the error path keeps the hot path free of bookkeeping.
         let consumed = &self.bytes[..self.pos.min(self.bytes.len())];
         let line = consumed.iter().filter(|b| **b == b'\n').count() + 1;
-        let column = consumed.iter().rposition(|b| *b == b'\n').map_or(self.pos, |i| self.pos - i - 1) + 1;
+        let column =
+            consumed.iter().rposition(|b| *b == b'\n').map_or(self.pos, |i| self.pos - i - 1) + 1;
         Error::Json { line, column, message: message.to_string() }
     }
 
@@ -499,7 +500,8 @@ impl<'a> Parser<'a> {
                 let low = self.hex4()?;
                 if (0xDC00..0xE000).contains(&low) {
                     let combined = 0x10000 + ((high - 0xD800) << 10) + (low - 0xDC00);
-                    return char::from_u32(combined).ok_or_else(|| self.error("invalid code point"));
+                    return char::from_u32(combined)
+                        .ok_or_else(|| self.error("invalid code point"));
                 }
             }
             return Err(self.error("unpaired surrogate"));

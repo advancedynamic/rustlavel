@@ -1,9 +1,9 @@
 //! The `make:*` generators.
 
+use crate::console;
 use crate::naming;
 use crate::project::{self, Project};
 use crate::stubs::{self, render};
-use crate::console;
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -21,9 +21,7 @@ pub fn run(command: &str, args: &[String]) -> Result<(), String> {
         return Ok(());
     }
 
-    let name = args
-        .first()
-        .ok_or_else(|| format!("usage: rustlavel {command} <name>"))?;
+    let name = args.first().ok_or_else(|| format!("usage: rustlavel {command} <name>"))?;
     let project = Project::discover()?;
 
     match command {
@@ -149,10 +147,12 @@ fn middleware(project: &Project, name: &str) -> Result<(), String> {
     // The module tree only exists once something declares it.
     let lib = project.root.join("src/lib.rs");
     if let Ok(contents) = std::fs::read_to_string(&lib)
-        && !contents.contains("pub mod middleware;") {
-            std::fs::write(&lib, format!("{contents}pub mod middleware;\n")).map_err(|e| e.to_string())?;
-            console::updated(&relative(project, &lib));
-        }
+        && !contents.contains("pub mod middleware;")
+    {
+        std::fs::write(&lib, format!("{contents}pub mod middleware;\n"))
+            .map_err(|e| e.to_string())?;
+        console::updated(&relative(project, &lib));
+    }
 
     console::success(&format!(
         "{function} created. Apply it:\n\n  r.middleware(middleware::{function}::{function});"

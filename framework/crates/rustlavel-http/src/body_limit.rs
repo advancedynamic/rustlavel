@@ -59,7 +59,8 @@ impl Middleware for BodyLimit {
         let max = self.max;
         let wants_json = request.wants_json();
         Box::pin(async move {
-            let message = format!("The request body is {size} bytes; this endpoint accepts at most {max}.");
+            let message =
+                format!("The request body is {size} bytes; this endpoint accepts at most {max}.");
             let response = Response::new(Status::PAYLOAD_TOO_LARGE);
             if wants_json {
                 response.with_json(Json::object([("message", Json::from(message))]))

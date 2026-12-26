@@ -193,8 +193,7 @@ async fn a_userpass_login_puts_the_username_in_the_path() {
     assert!(person.has_token());
     assert!(lease.renewable());
 
-    let refused =
-        anonymous(&operator).login(&UserPass::new(user, "wrong")).await.unwrap_err();
+    let refused = anonymous(&operator).login(&UserPass::new(user, "wrong")).await.unwrap_err();
     assert!(refused.to_string().contains("invalid username or password"), "{refused}");
 
     operator.delete(&format!("auth/userpass/users/{user}")).await.unwrap();

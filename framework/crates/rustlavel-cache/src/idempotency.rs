@@ -36,7 +36,7 @@
 use crate::store::Cache;
 use rustlavel_core::Json;
 use rustlavel_http::handler::BoxFuture;
-use rustlavel_http::{Middleware, Method, Next, Request, Response, Status};
+use rustlavel_http::{Method, Middleware, Next, Request, Response, Status};
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 use std::time::Duration;
@@ -220,7 +220,8 @@ impl Middleware for Idempotency {
             if claim > 1 {
                 return match store.get(&response_key).await {
                     Ok(Some(frozen)) => {
-                        if frozen.get("fingerprint").and_then(Json::as_str) != Some(print.as_str()) {
+                        if frozen.get("fingerprint").and_then(Json::as_str) != Some(print.as_str())
+                        {
                             return problem(
                                 Status::UNPROCESSABLE,
                                 "This idempotency key was already used for a different request.",
@@ -228,7 +229,10 @@ impl Middleware for Idempotency {
                         }
                         match thaw(&frozen) {
                             Some(response) => response.with_header("idempotent-replayed", "true"),
-                            None => problem(Status::INTERNAL_ERROR, "The remembered response could not be read."),
+                            None => problem(
+                                Status::INTERNAL_ERROR,
+                                "The remembered response could not be read.",
+                            ),
                         }
                     }
                     Ok(None) => problem(
@@ -274,13 +278,20 @@ mod tests {
             async move {
                 let n = counter.fetch_add(1, Ordering::SeqCst) + 1;
                 Response::new(Status::CREATED)
-                    .with_json(Json::object([("execution", Json::from(n as i64)), ("body", Json::from(req.body_string()))]))
+                    .with_json(Json::object([
+                        ("execution", Json::from(n as i64)),
+                        ("body", Json::from(req.body_string())),
+                    ]))
                     .with_header("location", format!("/payments/{n}"))
             }
         });
-        router.post("/failing", |_req: Request| async { Response::new(Status::INTERNAL_ERROR).with_text("boom") });
+        router.post("/failing", |_req: Request| async {
+            Response::new(Status::INTERNAL_ERROR).with_text("boom")
+        });
         router.post("/binary", |_req: Request| async {
-            Response::ok().with_header("content-type", "application/octet-stream").with_body(vec![0u8, 255, 1, 254])
+            Response::ok()
+                .with_header("content-type", "application/octet-stream")
+                .with_body(vec![0u8, 255, 1, 254])
         });
         router.get("/payments", |_req: Request| async { Response::text("list") });
         (TestClient::new(router), executions)
@@ -333,14 +344,16 @@ mod tests {
         let (client, executions) = client(Idempotency::with_driver(store()));
         client.send(post("/payments", "order-1", "amount=10")).await;
 
-        let other_tenant = post("/payments", "order-1", "amount=10").with_header("authorization", "Bearer other");
+        let other_tenant =
+            post("/payments", "order-1", "amount=10").with_header("authorization", "Bearer other");
         client.send(other_tenant).await.assert_status(201);
         assert_eq!(executions.load(Ordering::SeqCst), 2, "same key, different caller, runs again");
     }
 
     #[tokio::test]
     async fn a_custom_scope_is_honoured() {
-        let idempotency = Idempotency::with_driver(store()).scope_by(|req| req.header("x-tenant").unwrap_or("none").to_string());
+        let idempotency = Idempotency::with_driver(store())
+            .scope_by(|req| req.header("x-tenant").unwrap_or("none").to_string());
         let (client, executions) = client(idempotency);
 
         client.send(post("/payments", "k", "a").with_header("x-tenant", "acme")).await;
@@ -395,7 +408,10 @@ mod tests {
     async fn a_request_still_in_flight_is_a_409() {
         let store = store();
         // Take the lock the way a first request would, but never store an answer.
-        store.increment_within("idempotency:ip:10.0.0.1:k:lock", 1, Duration::from_secs(60)).await.unwrap();
+        store
+            .increment_within("idempotency:ip:10.0.0.1:k:lock", 1, Duration::from_secs(60))
+            .await
+            .unwrap();
         let (client, executions) = client(Idempotency::with_driver(store));
 
         let response = client.send(post("/payments", "k", "x")).await;

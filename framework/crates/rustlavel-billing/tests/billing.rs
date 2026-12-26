@@ -4,13 +4,13 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use rustlavel_billing::{
+    Billing, Cycle, InvoiceStatus, Paid, Plan, ReminderKind, Subscriber, SubscriptionStatus,
+    create_tables, drop_tables,
+};
 use rustlavel_db::{Database, Schema};
 use rustlavel_ledger::Ledger;
 use rustlavel_payment::{Bank, Channel, FakeGateway, Gateway, Money};
-use rustlavel_billing::{
-    Billing, Cycle, InvoiceStatus, Paid, Plan, ReminderKind, Subscriber, SubscriptionStatus, create_tables,
-    drop_tables,
-};
 
 const DAY: u64 = 86_400;
 
@@ -39,7 +39,9 @@ async fn fixture() -> Option<Fixture> {
     let plans = vec![
         Plan::new("starter", "Starter", Money::idr(49_000), 100),
         Plan::new("pro", "Pro", Money::idr(149_000), 500).grace(Duration::from_secs(3 * DAY)),
-        Plan::new("weekly", "Weekly", Money::idr(15_000), 20).cycle(Cycle::Days(7)).grace(Duration::from_secs(DAY)),
+        Plan::new("weekly", "Weekly", Money::idr(15_000), 20)
+            .cycle(Cycle::Days(7))
+            .grace(Duration::from_secs(DAY)),
     ];
     let billing = Billing::new(db, ledger.clone(), gateway.clone(), plans);
     Some(Fixture { billing, gateway, ledger, _guard: guard })
@@ -69,7 +71,8 @@ fn now() -> u64 {
 async fn subscribing_raises_an_invoice_with_a_way_to_pay_and_grants_nothing_yet() {
     let f = fixture_or_skip!();
 
-    let invoice = f.billing.subscribe(ada(), "pro", Channel::VirtualAccount(Bank::Bca)).await.unwrap();
+    let invoice =
+        f.billing.subscribe(ada(), "pro", Channel::VirtualAccount(Bank::Bca)).await.unwrap();
     assert_eq!(invoice.number, 1);
     assert_eq!(invoice.amount, Money::idr(149_000));
     assert!(invoice.is_payable(), "no charge was created: {invoice:?}");
@@ -112,7 +115,11 @@ async fn paying_extends_access_by_one_cycle_and_credits_the_plan_once() {
 
     // The webhook is retried. Same invoice: nothing moves.
     assert_eq!(f.billing.on_paid(&invoice.id).await.unwrap(), Paid::Already);
-    assert_eq!(f.ledger.balance("user:ada").await.unwrap().available, 500, "a retried payment credited twice");
+    assert_eq!(
+        f.ledger.balance("user:ada").await.unwrap().available,
+        500,
+        "a retried payment credited twice"
+    );
     let refreshed = f.billing.subscription(&subscription.id).await.unwrap().unwrap();
     assert_eq!(refreshed.period_end, subscription.period_end, "a retried payment extended twice");
 }
@@ -177,7 +184,10 @@ async fn the_renewal_is_raised_ahead_reminded_then_grace_then_suspended() {
     assert_eq!(tick.reminders[0].kind, ReminderKind::Due { days_left: 3 });
     assert_eq!(tick.reminders[0].subscriber.email.as_deref(), Some("ada@example.test"));
     assert_eq!(tick.reminders[0].plan.id, "pro");
-    assert!(f.billing.tick_at(end - 2 * DAY).await.unwrap().reminders.is_empty(), "the same reminder twice");
+    assert!(
+        f.billing.tick_at(end - 2 * DAY).await.unwrap().reminders.is_empty(),
+        "the same reminder twice"
+    );
 
     // One day out: the second.
     let tick = f.billing.tick_at(end - DAY + 60).await.unwrap();
@@ -252,7 +262,8 @@ async fn a_suspended_subscription_is_renewed_on_demand_and_starts_now() {
     assert!(!f.billing.is_served("user:ada").await.unwrap());
 
     // `renew` on an active one is refused with directions.
-    let renewal = f.billing.renew(&subscription.id, Channel::VirtualAccount(Bank::Mandiri)).await.unwrap();
+    let renewal =
+        f.billing.renew(&subscription.id, Channel::VirtualAccount(Bank::Mandiri)).await.unwrap();
     assert!(renewal.is_payable());
     assert_eq!(renewal.channel, Channel::VirtualAccount(Bank::Mandiri));
     // Asked twice, the same open invoice comes back.
@@ -262,7 +273,10 @@ async fn a_suspended_subscription_is_renewed_on_demand_and_starts_now() {
     let Paid::Extended { subscription, .. } = f.billing.on_paid(&renewal.id).await.unwrap() else {
         panic!("the renewal did not extend");
     };
-    assert!(subscription.period_start >= before, "a suspended customer was charged for the time they were out");
+    assert!(
+        subscription.period_start >= before,
+        "a suspended customer was charged for the time they were out"
+    );
     assert_eq!(subscription.status, SubscriptionStatus::Active);
     assert!(f.billing.is_served("user:ada").await.unwrap());
 
@@ -282,7 +296,11 @@ async fn cancelling_stops_the_renewal_and_ends_at_the_period_end() {
     let renewal = f.billing.open_invoice(&subscription.id).await.unwrap().unwrap();
 
     let cancelled = f.billing.cancel(&subscription.id).await.unwrap();
-    assert_eq!(cancelled.status, SubscriptionStatus::Active, "cancelling cut access the customer paid for");
+    assert_eq!(
+        cancelled.status,
+        SubscriptionStatus::Active,
+        "cancelling cut access the customer paid for"
+    );
     assert!(cancelled.cancel_at_period_end);
     assert_eq!(f.billing.invoice(&renewal.id).await.unwrap().unwrap().status, InvoiceStatus::Void);
     assert!(f.billing.is_served("user:ada").await.unwrap());
@@ -330,7 +348,11 @@ async fn changing_plan_reissues_the_renewal_and_takes_effect_when_paid() {
     };
     assert_eq!(subscription.plan_id, "pro");
     assert_eq!(subscription.next_plan_id, None);
-    assert_eq!(f.ledger.balance("user:ada").await.unwrap().available, 600, "starter's 100 then pro's 500");
+    assert_eq!(
+        f.ledger.balance("user:ada").await.unwrap().available,
+        600,
+        "starter's 100 then pro's 500"
+    );
 }
 
 #[tokio::test]
@@ -341,7 +363,10 @@ async fn an_unpaid_first_invoice_closes_the_subscription() {
     assert_eq!(f.billing.tick_at(now() + 3600).await.unwrap().cancelled, 0);
     let tick = f.billing.tick_at(now() + 2 * DAY).await.unwrap();
     assert_eq!(tick.cancelled, 1);
-    assert_eq!(f.billing.invoice(&invoice.id).await.unwrap().unwrap().status, InvoiceStatus::Expired);
+    assert_eq!(
+        f.billing.invoice(&invoice.id).await.unwrap().unwrap().status,
+        InvoiceStatus::Expired
+    );
     assert!(f.billing.for_customer("user:ada").await.unwrap().is_none());
 
     // Money arriving for it now is flagged, not applied.
@@ -382,17 +407,27 @@ async fn reissuing_moves_the_invoice_to_another_channel() {
     let invoice = f.billing.subscribe(ada(), "pro", Channel::Qris).await.unwrap();
     assert!(invoice.instructions.qr_string.is_some());
 
-    let reissued = f.billing.reissue(&invoice.id, Channel::VirtualAccount(Bank::Bni)).await.unwrap();
+    let reissued =
+        f.billing.reissue(&invoice.id, Channel::VirtualAccount(Bank::Bni)).await.unwrap();
     assert_eq!(reissued.id, invoice.id);
     assert!(reissued.instructions.account_number.is_some());
     assert_ne!(reissued.charge_id, invoice.charge_id);
 
     let subscription = f.billing.for_customer("user:ada").await.unwrap().unwrap();
-    assert_eq!(subscription.channel, Channel::VirtualAccount(Bank::Bni), "the renewal would use the old channel");
+    assert_eq!(
+        subscription.channel,
+        Channel::VirtualAccount(Bank::Bni),
+        "the renewal would use the old channel"
+    );
 
     // The old charge is cancelled at the gateway; paying the new one pays
     // the invoice.
-    let old = f.gateway.charges().into_iter().find(|c| Some(&c.id) == invoice.charge_id.as_ref()).unwrap();
+    let old = f
+        .gateway
+        .charges()
+        .into_iter()
+        .find(|c| Some(&c.id) == invoice.charge_id.as_ref())
+        .unwrap();
     assert_eq!(old.status, rustlavel_payment::ChargeStatus::Cancelled);
     assert!(matches!(f.billing.on_paid(&invoice.id).await.unwrap(), Paid::Extended { .. }));
 }
@@ -448,7 +483,8 @@ async fn eight_concurrent_ticks_raise_each_renewal_and_each_reminder_once() {
     // both the three-day and the one-day reminder fall due at once — ten in
     // all, each exactly once.
     assert_eq!(reminders.len(), 10, "{} reminders for 5 customers × 2 kinds", reminders.len());
-    let mut keys: Vec<String> = reminders.iter().map(|r| format!("{}:{}", r.invoice.id, r.kind.key())).collect();
+    let mut keys: Vec<String> =
+        reminders.iter().map(|r| format!("{}:{}", r.invoice.id, r.kind.key())).collect();
     keys.sort();
     keys.dedup();
     assert_eq!(keys.len(), 10, "a reminder was emitted twice");
@@ -460,14 +496,21 @@ async fn eight_concurrent_ticks_raise_each_renewal_and_each_reminder_once() {
     let charges = f.gateway.charges();
     let open = charges
         .iter()
-        .filter(|c| c.status == rustlavel_payment::ChargeStatus::Pending && !first_invoices.contains(&c.reference))
+        .filter(|c| {
+            c.status == rustlavel_payment::ChargeStatus::Pending
+                && !first_invoices.contains(&c.reference)
+        })
         .count();
     assert_eq!(open, 5, "{open} charges open at the gateway for 5 renewals");
     for n in 0..5 {
         let subscription = f.billing.for_customer(&format!("user:{n}")).await.unwrap().unwrap();
         let renewal = f.billing.open_invoice(&subscription.id).await.unwrap().unwrap();
         let charge = charges.iter().find(|c| Some(&c.id) == renewal.charge_id.as_ref()).unwrap();
-        assert_eq!(charge.status, rustlavel_payment::ChargeStatus::Pending, "user:{n}'s invoice points at a cancelled charge");
+        assert_eq!(
+            charge.status,
+            rustlavel_payment::ChargeStatus::Pending,
+            "user:{n}'s invoice points at a cancelled charge"
+        );
     }
 }
 
@@ -479,7 +522,11 @@ async fn a_webhook_about_something_else_is_left_alone() {
     // A top-up charge the application made itself, through the same gateway.
     let other = f
         .gateway
-        .create_charge(&rustlavel_payment::ChargeRequest::new("topup_9", Money::idr(10_000), Channel::Qris))
+        .create_charge(&rustlavel_payment::ChargeRequest::new(
+            "topup_9",
+            Money::idr(10_000),
+            Channel::Qris,
+        ))
         .await
         .unwrap();
     f.gateway.mark_paid(&other.id).unwrap();
@@ -489,7 +536,8 @@ async fn a_webhook_about_something_else_is_left_alone() {
 
     // Ours, through the same door.
     f.gateway.mark_paid(invoice.charge_id.as_deref().unwrap()).unwrap();
-    let (headers, body) = f.gateway.webhook_for(invoice.charge_id.as_deref().unwrap(), "evt_2").unwrap();
+    let (headers, body) =
+        f.gateway.webhook_for(invoice.charge_id.as_deref().unwrap(), "evt_2").unwrap();
     let event = f.gateway.verify_webhook(&headers, &body).unwrap();
     assert!(matches!(f.billing.on_event(&event).await.unwrap(), Some(Paid::Extended { .. })));
 }

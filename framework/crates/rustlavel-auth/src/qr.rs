@@ -92,7 +92,8 @@ const MAX_VERSION: u8 = 10;
 
 /// Total codewords, data plus error correction, per version. ISO/IEC 18004
 /// table 1, column "total number of codewords". Indexed by version minus one.
-const TOTAL_CODEWORDS: [u16; MAX_VERSION as usize] = [26, 44, 70, 100, 134, 172, 196, 242, 292, 346];
+const TOTAL_CODEWORDS: [u16; MAX_VERSION as usize] =
+    [26, 44, 70, 100, 134, 172, 196, 242, 292, 346];
 
 /// Error-correction block structure per version and level, from ISO/IEC 18004
 /// tables 13 to 22. Each entry is
@@ -267,19 +268,14 @@ fn remainder(data: &[u8], divisor: &[u8]) -> Vec<u8> {
 /// Data codewords available in a version at a level, summed over its blocks.
 fn data_codewords(version: u8, ecc: Ecc) -> usize {
     let (_, group1, data_per_block, group2) = BLOCKS[version as usize - 1][ecc.index()];
-    group1 as usize * data_per_block as usize
-        + group2 as usize * (data_per_block as usize + 1)
+    group1 as usize * data_per_block as usize + group2 as usize * (data_per_block as usize + 1)
 }
 
 /// Width of the character-count indicator for byte mode, ISO/IEC 18004 table 3.
 /// Eight bits up to version 9, sixteen from version 10 — which is why version
 /// 10 does not simply hold one byte more than version 9 in every case.
 const fn count_bits(version: u8) -> usize {
-    if version <= 9 {
-        8
-    } else {
-        16
-    }
+    if version <= 9 { 8 } else { 16 }
 }
 
 /// The most bytes a version and level can carry in byte mode.
@@ -398,8 +394,8 @@ pub fn encode_with(data: &str, ecc: Ecc) -> Result<QrCode> {
 #[cfg(test)]
 fn encode_forced(data: &str, ecc: Ecc, mask: u8) -> Result<QrCode> {
     let bytes = data.as_bytes();
-    let version = choose_version(bytes.len(), ecc)
-        .ok_or_else(|| Error::msg("QR code data is too long"))?;
+    let version =
+        choose_version(bytes.len(), ecc).ok_or_else(|| Error::msg("QR code data is too long"))?;
     let codewords = encode_codewords(bytes, version, ecc);
     Ok(build_symbol(version, ecc, &codewords, Some(mask)))
 }
@@ -439,8 +435,7 @@ fn encode_codewords(bytes: &[u8], version: u8, ecc: Ecc) -> Vec<u8> {
 
     // Split into blocks. The short (group 1) blocks come first, and the long
     // ones carry exactly one codeword more.
-    let (ecc_per_block, group1, data_per_block, group2) =
-        BLOCKS[version as usize - 1][ecc.index()];
+    let (ecc_per_block, group1, data_per_block, group2) = BLOCKS[version as usize - 1][ecc.index()];
     let divisor = generator(ecc_per_block as usize);
 
     let mut data_blocks: Vec<&[u8]> = Vec::new();
@@ -715,9 +710,8 @@ fn draw_codewords(canvas: &mut Canvas, codewords: &[u8]) {
                 }
                 // Bits past the end of the codewords are the remainder bits of
                 // §7.7.3, which are simply zero.
-                let dark = codewords
-                    .get(index / 8)
-                    .is_some_and(|byte| (byte >> (7 - index % 8)) & 1 == 1);
+                let dark =
+                    codewords.get(index / 8).is_some_and(|byte| (byte >> (7 - index % 8)) & 1 == 1);
                 canvas.set(x, y, dark);
                 index += 1;
             }
@@ -958,11 +952,7 @@ mod tests {
     /// the form the reference matrices below are written in.
     fn rows(code: &QrCode) -> Vec<String> {
         (0..code.size())
-            .map(|y| {
-                (0..code.size())
-                    .map(|x| if code.module(x, y) { '#' } else { '.' })
-                    .collect()
-            })
+            .map(|y| (0..code.size()).map(|x| if code.module(x, y) { '#' } else { '.' }).collect())
             .collect()
     }
 
@@ -982,8 +972,7 @@ mod tests {
     fn tables_are_self_consistent() {
         for version in 1..=MAX_VERSION {
             for ecc in [Ecc::Low, Ecc::Medium, Ecc::Quartile, Ecc::High] {
-                let (ecc_per_block, group1, _, group2) =
-                    BLOCKS[version as usize - 1][ecc.index()];
+                let (ecc_per_block, group1, _, group2) = BLOCKS[version as usize - 1][ecc.index()];
                 let blocks = group1 as usize + group2 as usize;
                 let total = data_codewords(version, ecc) + blocks * ecc_per_block as usize;
                 assert_eq!(
@@ -1347,10 +1336,10 @@ mod tests {
             .chunks(8)
             .filter(|chunk| chunk.len() == 8)
             .map(|chunk| {
-                chunk.iter().enumerate().fold(
-                    0u8,
-                    |byte, (i, &bit)| if bit { byte | 1 << (7 - i) } else { byte },
-                )
+                chunk
+                    .iter()
+                    .enumerate()
+                    .fold(0u8, |byte, (i, &bit)| if bit { byte | 1 << (7 - i) } else { byte })
             })
             .collect();
 
@@ -1609,8 +1598,8 @@ mod tests {
 
     #[test]
     fn svg_carries_nothing_the_policy_would_block() {
-        let code = encode("otpauth://totp/Rustlavel:alice@example.com?secret=JBSWY3DPEHPK3PXP")
-            .unwrap();
+        let code =
+            encode("otpauth://totp/Rustlavel:alice@example.com?secret=JBSWY3DPEHPK3PXP").unwrap();
         for svg in [code.to_svg_default(), code.to_svg(8, 4), code.to_svg_titled(4, 0, "Scan me")] {
             assert!(!svg.contains("style"), "inline style would be dropped by the policy");
             assert!(!svg.contains("script"), "a script would be dropped by the policy");

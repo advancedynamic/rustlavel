@@ -37,9 +37,8 @@ impl Attachment {
     /// Read a file from disk, keeping its name.
     pub fn from_path(path: impl AsRef<Path>) -> Result<Attachment> {
         let path = path.as_ref();
-        let bytes = std::fs::read(path).map_err(|error| {
-            Error::msg(format!("cannot attach `{}`: {error}", path.display()))
-        })?;
+        let bytes = std::fs::read(path)
+            .map_err(|error| Error::msg(format!("cannot attach `{}`: {error}", path.display())))?;
         let filename =
             path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
         Ok(Attachment::new(filename, bytes))
@@ -248,7 +247,9 @@ impl Message {
         let from = self.from.as_ref().expect("validated above");
         let boundary = self.boundary.clone().unwrap_or_else(unique_token);
 
-        let mut out = String::with_capacity(1024 + self.attachments.iter().map(|a| a.bytes.len() * 4 / 3).sum::<usize>());
+        let mut out = String::with_capacity(
+            1024 + self.attachments.iter().map(|a| a.bytes.len() * 4 / 3).sum::<usize>(),
+        );
 
         out.push_str(&header_line(
             "Date",
@@ -298,7 +299,10 @@ impl Message {
         // the files, so a client shows the message and offers the attachments.
         let mixed = format!("{boundary}_mixed");
         let mut out = String::new();
-        out.push_str(&header_line("Content-Type", &format!("multipart/mixed; boundary=\"{mixed}\"")));
+        out.push_str(&header_line(
+            "Content-Type",
+            &format!("multipart/mixed; boundary=\"{mixed}\""),
+        ));
         out.push_str("\r\n");
         out.push_str("This is a message in MIME format.\r\n");
 
@@ -496,7 +500,10 @@ mod tests {
         .to_mime()
         .unwrap();
 
-        assert!(mime.contains("Content-Type: multipart/mixed; boundary=\"RL_mixed\"\r\n"), "{mime}");
+        assert!(
+            mime.contains("Content-Type: multipart/mixed; boundary=\"RL_mixed\"\r\n"),
+            "{mime}"
+        );
         assert!(mime.contains("\r\n--RL_mixed\r\nContent-Type: text/plain; charset=\"utf-8\""));
         assert!(mime.contains("Content-Type: application/pdf; name=\"invoice.pdf\"\r\n"), "{mime}");
         assert!(mime.contains("Content-Transfer-Encoding: base64\r\n"));
@@ -521,11 +528,11 @@ mod tests {
         .to_mime()
         .unwrap();
 
-        assert!(mime.contains("From: =?UTF-8?B?QmrDtnJuIFN0csO2bQ==?= <bjorn@example.com>\r\n"), "{mime}");
         assert!(
-            mime.contains("Subject: =?UTF-8?B?R3LDvMOfZSBhdXMgTcO8bmNoZW4=?=\r\n"),
+            mime.contains("From: =?UTF-8?B?QmrDtnJuIFN0csO2bQ==?= <bjorn@example.com>\r\n"),
             "{mime}"
         );
+        assert!(mime.contains("Subject: =?UTF-8?B?R3LDvMOfZSBhdXMgTcO8bmNoZW4=?=\r\n"), "{mime}");
         // Nothing outside ASCII may reach a header.
         for line in mime.split("\r\n").take_while(|line| !line.is_empty()) {
             assert!(line.is_ascii(), "non-ASCII in a header: {line}");

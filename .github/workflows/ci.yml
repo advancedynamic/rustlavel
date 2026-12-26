@@ -61,11 +61,17 @@ jobs:
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: 1.98.0
-          components: clippy
+          components: clippy, rustfmt
 
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: framework
+
+      # First, because it is the cheapest to fail and the only failure that is
+      # never about the code. `framework/rustfmt.toml` holds the one setting.
+      - name: Formatting
+        working-directory: framework
+        run: cargo fmt --all -- --check
 
       - name: Tests
         working-directory: framework
@@ -231,3 +237,21 @@ jobs:
           workspaces: framework
       - working-directory: framework
         run: cargo package --workspace --allow-dirty --no-verify
+
+  features:
+    name: Every package builds on its own
+    runs-on: ubuntu-latest
+    # Every other job builds with `--all-features`, the one configuration in
+    # which a package that relies on another being enabled cannot fail. This
+    # one checks the meta-crate with each feature alone and each crate by
+    # itself, which is what an application's `Cargo.toml` asks for.
+    # `check-features.sh` reads the feature list from the manifest.
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.98.0
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: framework
+      - run: ./check-features.sh

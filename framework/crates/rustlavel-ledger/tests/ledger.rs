@@ -6,8 +6,8 @@ use std::time::Duration;
 
 use rustlavel_db::{Database, Schema};
 use rustlavel_ledger::{
-    HoldStatus, Ledger, SYSTEM_CONSUMPTION, SYSTEM_EXPIRY, SYSTEM_TOPUP, TransferKind, create_tables,
-    drop_tables,
+    HoldStatus, Ledger, SYSTEM_CONSUMPTION, SYSTEM_EXPIRY, SYSTEM_TOPUP, TransferKind,
+    create_tables, drop_tables,
 };
 
 /// Every test drops and recreates the same five tables, so they take turns:
@@ -68,7 +68,11 @@ async fn a_top_up_is_double_entry_and_idempotent() {
     // The webhook is retried. Same reference, same transfer, nothing moves.
     let again = ledger.top_up("user:1", 500, "pay_1", None).await.unwrap();
     assert_eq!(again.id, first.id);
-    assert_eq!(ledger.balance("user:1").await.unwrap().available, 500, "a retried top-up credited twice");
+    assert_eq!(
+        ledger.balance("user:1").await.unwrap().available,
+        500,
+        "a retried top-up credited twice"
+    );
 
     assert!(ledger.audit().await.unwrap().is_empty());
 }
@@ -82,7 +86,11 @@ async fn consuming_more_than_available_moves_nothing() {
     assert!(error.contains("100 available"), "{error}");
     assert!(error.contains("150"), "{error}");
 
-    assert_eq!(ledger.balance("user:2").await.unwrap().available, 100, "a refused consume changed the balance");
+    assert_eq!(
+        ledger.balance("user:2").await.unwrap().available,
+        100,
+        "a refused consume changed the balance"
+    );
     assert!(ledger.transfer("job_2").await.unwrap().is_none(), "a refused consume was recorded");
     assert!(ledger.history("user:2", 10).await.unwrap().len() == 1);
 }
@@ -99,7 +107,9 @@ async fn concurrent_consumers_cannot_overdraw() {
     let mut racing = Vec::new();
     for n in 0..20 {
         let ledger = Arc::clone(&ledger);
-        racing.push(tokio::spawn(async move { ledger.consume("user:3", 10, &format!("job_3_{n}")).await }));
+        racing.push(tokio::spawn(async move {
+            ledger.consume("user:3", 10, &format!("job_3_{n}")).await
+        }));
     }
 
     let mut succeeded = 0;
@@ -161,7 +171,11 @@ async fn a_released_hold_gives_the_credits_back_and_writes_nothing() {
 
     ledger.release(&hold.id).await.unwrap();
     assert_eq!(ledger.balance("user:5").await.unwrap().available, 100);
-    assert_eq!(ledger.history("user:5", 10).await.unwrap().len(), 1, "a release wrote to the history");
+    assert_eq!(
+        ledger.history("user:5", 10).await.unwrap().len(),
+        1,
+        "a release wrote to the history"
+    );
 
     assert!(ledger.release(&hold.id).await.is_err(), "a hold was released twice");
     assert!(ledger.capture(&hold.id).await.is_err(), "a released hold was captured");
@@ -204,7 +218,11 @@ async fn credits_expire_by_batch_and_the_oldest_are_spent_first() {
     assert_eq!(sweep.lots_expired, 1);
     assert_eq!(sweep.amount_expired, 50);
 
-    assert_eq!(ledger.balance("user:7").await.unwrap().available, 100, "the live batch was touched");
+    assert_eq!(
+        ledger.balance("user:7").await.unwrap().available,
+        100,
+        "the live batch was touched"
+    );
     assert_eq!(ledger.balance(SYSTEM_EXPIRY).await.unwrap().total, 50);
     let history = ledger.history("user:7", 10).await.unwrap();
     assert_eq!(history[0].kind, TransferKind::Expire, "expiry did not show in the history");
@@ -237,7 +255,8 @@ async fn the_history_reads_like_a_statement() {
     ledger.top_up("user:9", 50, "p2", None).await.unwrap();
 
     let history = ledger.history("user:9", 10).await.unwrap();
-    let lines: Vec<(i64, i64)> = history.iter().rev().map(|e| (e.amount, e.balance_after)).collect();
+    let lines: Vec<(i64, i64)> =
+        history.iter().rev().map(|e| (e.amount, e.balance_after)).collect();
     assert_eq!(lines, [(100, 100), (-30, 70), (50, 120)]);
 }
 
@@ -249,7 +268,9 @@ async fn concurrent_first_use_creates_one_account() {
     let mut racing = Vec::new();
     for n in 0..8 {
         let ledger = Arc::clone(&ledger);
-        racing.push(tokio::spawn(async move { ledger.top_up("user:10", 10, &format!("p_{n}"), None).await }));
+        racing.push(tokio::spawn(async move {
+            ledger.top_up("user:10", 10, &format!("p_{n}"), None).await
+        }));
     }
     for task in racing {
         task.await.expect("finished").expect("each top-up succeeded");

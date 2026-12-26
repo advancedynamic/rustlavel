@@ -174,7 +174,8 @@ mod tests {
     fn adler32_incremental_matches_one_shot_across_chunk_boundary() {
         // Long enough that the deferred modulo has to be taken several times,
         // and split at odd sizes so chunk boundaries do not line up with it.
-        let data: Vec<u8> = (0..30_000u32).map(|i| (i.wrapping_mul(2654435761) >> 24) as u8).collect();
+        let data: Vec<u8> =
+            (0..30_000u32).map(|i| (i.wrapping_mul(2654435761) >> 24) as u8).collect();
         let mut adler = Adler32::new();
         for piece in data.chunks(1234) {
             adler.update(piece);

@@ -13,9 +13,9 @@ pub struct Url {
 
 impl Url {
     pub fn parse(input: &str) -> Result<Url> {
-        let (scheme, rest) = input
-            .split_once("://")
-            .ok_or_else(|| Error::msg(format!("`{input}` has no scheme; expected http:// or https://")))?;
+        let (scheme, rest) = input.split_once("://").ok_or_else(|| {
+            Error::msg(format!("`{input}` has no scheme; expected http:// or https://"))
+        })?;
 
         let secure = match scheme.to_ascii_lowercase().as_str() {
             "https" => true,

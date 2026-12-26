@@ -99,10 +99,10 @@ impl Middleware for WhenActive {
                 // which is the leak this middleware otherwise exists to close;
                 // we take that trade, because the alternative is an outage
                 // nobody can see.
-                Err(error) => Error::msg(format!(
-                    "checking the `{flag}` feature flag failed: {error}"
-                ))
-                .into_response(),
+                Err(error) => {
+                    Error::msg(format!("checking the `{flag}` feature flag failed: {error}"))
+                        .into_response()
+                }
             }
         })
     }
@@ -184,9 +184,9 @@ impl FlagsExt for Request {
 mod tests {
     use super::*;
     use crate::store::MemoryStore;
+    use rustlavel_auth::SessionManager;
     use rustlavel_auth::key::AppKey;
     use rustlavel_auth::store::MemoryStore as SessionStore;
-    use rustlavel_auth::SessionManager;
     use rustlavel_core::Context;
     use rustlavel_http::{Method, Router, TestClient, TestResponse};
     use std::sync::Arc;
@@ -362,8 +362,7 @@ mod tests {
             });
         });
 
-        let client =
-            TestClient::new(router).with_context(Context::builder().state(flags).build());
+        let client = TestClient::new(router).with_context(Context::builder().state(flags).build());
 
         client.get("/page").await.assert_ok().assert_see("drawn");
         assert_eq!(calls.load(Ordering::SeqCst), 1);
@@ -389,8 +388,7 @@ mod tests {
             Ok::<_, Error>(format!("{}", values["counted"]))
         });
 
-        let client =
-            TestClient::new(router).with_context(Context::builder().state(flags).build());
+        let client = TestClient::new(router).with_context(Context::builder().state(flags).build());
 
         client.get("/page").await.assert_ok().assert_see("true");
         assert_eq!(calls.load(Ordering::SeqCst), 1);
@@ -407,8 +405,7 @@ mod tests {
             r.get("", |_request: Request| async { "drawn" });
         });
 
-        let client =
-            TestClient::new(router).with_context(Context::builder().state(flags).build());
+        let client = TestClient::new(router).with_context(Context::builder().state(flags).build());
 
         client.get("/page").await.assert_status(500);
     }

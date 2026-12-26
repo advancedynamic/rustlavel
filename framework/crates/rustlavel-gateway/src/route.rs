@@ -194,11 +194,9 @@ impl Routes {
 
     /// The upstream for a path, or nothing.
     pub fn find(&self, path: &str) -> Option<&Upstream> {
-        self.entries.iter().find_map(|(pattern, upstream)| {
-            match pattern.strip_suffix('*') {
-                Some(prefix) => path.starts_with(prefix).then_some(upstream),
-                None => (path == pattern).then_some(upstream),
-            }
+        self.entries.iter().find_map(|(pattern, upstream)| match pattern.strip_suffix('*') {
+            Some(prefix) => path.starts_with(prefix).then_some(upstream),
+            None => (path == pattern).then_some(upstream),
         })
     }
 
@@ -329,7 +327,10 @@ mod tests {
         reversed.add("/api/*", Upstream::at("http://general"));
 
         for routes in [general, reversed] {
-            assert_eq!(routes.find("/api/billing/invoices").map(Upstream::base), Some("http://billing"));
+            assert_eq!(
+                routes.find("/api/billing/invoices").map(Upstream::base),
+                Some("http://billing")
+            );
             assert_eq!(routes.find("/api/orders").map(Upstream::base), Some("http://general"));
         }
     }

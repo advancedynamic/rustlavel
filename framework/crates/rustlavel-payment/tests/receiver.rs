@@ -57,7 +57,10 @@ async fn a_retried_delivery_is_acknowledged_and_not_handled_again() {
     let gateway = Arc::new(FakeGateway::new("whsec_test"));
     let (receiver, handled) = receiver(Arc::clone(&gateway), Arc::new(AtomicUsize::new(0)));
 
-    let charge = gateway.create_charge(&ChargeRequest::new("o", Money::idr(1000), Channel::Qris)).await.unwrap();
+    let charge = gateway
+        .create_charge(&ChargeRequest::new("o", Money::idr(1000), Channel::Qris))
+        .await
+        .unwrap();
     gateway.mark_paid(&charge.id);
     let (headers, body) = gateway.webhook_for(&charge.id, "evt_1").unwrap();
 
@@ -74,7 +77,10 @@ async fn a_tampered_or_unsigned_body_is_refused_and_never_handled() {
     let gateway = Arc::new(FakeGateway::new("whsec_test"));
     let (receiver, handled) = receiver(Arc::clone(&gateway), Arc::new(AtomicUsize::new(0)));
 
-    let charge = gateway.create_charge(&ChargeRequest::new("o", Money::idr(1000), Channel::Qris)).await.unwrap();
+    let charge = gateway
+        .create_charge(&ChargeRequest::new("o", Money::idr(1000), Channel::Qris))
+        .await
+        .unwrap();
     gateway.mark_paid(&charge.id);
     let (headers, body) = gateway.webhook_for(&charge.id, "evt_1").unwrap();
 
@@ -101,7 +107,10 @@ async fn a_failed_handler_is_retried_and_then_succeeds_exactly_once() {
     let fail_next = Arc::new(AtomicUsize::new(1));
     let (receiver, handled) = receiver(Arc::clone(&gateway), fail_next);
 
-    let charge = gateway.create_charge(&ChargeRequest::new("o", Money::idr(1000), Channel::Qris)).await.unwrap();
+    let charge = gateway
+        .create_charge(&ChargeRequest::new("o", Money::idr(1000), Channel::Qris))
+        .await
+        .unwrap();
     gateway.mark_paid(&charge.id);
     let (headers, body) = gateway.webhook_for(&charge.id, "evt_1").unwrap();
 
@@ -109,7 +118,11 @@ async fn a_failed_handler_is_retried_and_then_succeeds_exactly_once() {
     assert_eq!(handled.load(Ordering::SeqCst), 0);
 
     // The gateway retries. This time the ledger is up.
-    assert_eq!(receiver.deliver(&headers, &body).await, Handled::Processed, "the retry was dropped as a duplicate");
+    assert_eq!(
+        receiver.deliver(&headers, &body).await,
+        Handled::Processed,
+        "the retry was dropped as a duplicate"
+    );
     assert_eq!(handled.load(Ordering::SeqCst), 1);
 
     // And a third delivery is now the real duplicate.
@@ -123,10 +136,18 @@ async fn a_failed_handler_is_retried_and_then_succeeds_exactly_once() {
 async fn two_kinds_of_event_for_one_charge_are_both_delivered() {
     let gateway = Arc::new(FakeGateway::new("whsec_test"));
     let log = Arc::new(MemoryWebhookLog::new());
-    let receiver = Receiver::new(Arc::clone(&gateway) as Arc<dyn Gateway>, log, |_| Box::pin(async { Ok(()) }));
+    let receiver = Receiver::new(Arc::clone(&gateway) as Arc<dyn Gateway>, log, |_| {
+        Box::pin(async { Ok(()) })
+    });
 
-    let a = gateway.create_charge(&ChargeRequest::new("a", Money::idr(1000), Channel::Qris)).await.unwrap();
-    let b = gateway.create_charge(&ChargeRequest::new("b", Money::idr(1000), Channel::EWallet(Wallet::Dana))).await.unwrap();
+    let a = gateway
+        .create_charge(&ChargeRequest::new("a", Money::idr(1000), Channel::Qris))
+        .await
+        .unwrap();
+    let b = gateway
+        .create_charge(&ChargeRequest::new("b", Money::idr(1000), Channel::EWallet(Wallet::Dana)))
+        .await
+        .unwrap();
     gateway.mark_paid(&a.id);
     gateway.mark_expired(&b.id);
 
@@ -139,12 +160,18 @@ async fn two_kinds_of_event_for_one_charge_are_both_delivered() {
 #[tokio::test]
 async fn a_paid_charge_cannot_be_cancelled_and_a_pending_one_can() {
     let gateway = FakeGateway::new("s");
-    let paid = gateway.create_charge(&ChargeRequest::new("p", Money::idr(1000), Channel::Qris)).await.unwrap();
+    let paid = gateway
+        .create_charge(&ChargeRequest::new("p", Money::idr(1000), Channel::Qris))
+        .await
+        .unwrap();
     gateway.mark_paid(&paid.id);
     let error = gateway.cancel_charge(&paid.id).await.unwrap_err().to_string();
     assert!(error.contains("refunded"), "{error}");
 
-    let pending = gateway.create_charge(&ChargeRequest::new("q", Money::idr(1000), Channel::Qris)).await.unwrap();
+    let pending = gateway
+        .create_charge(&ChargeRequest::new("q", Money::idr(1000), Channel::Qris))
+        .await
+        .unwrap();
     assert_eq!(gateway.cancel_charge(&pending.id).await.unwrap().status, ChargeStatus::Cancelled);
     assert!(gateway.mark_paid(&pending.id).is_none(), "a cancelled charge was paid");
 }
@@ -161,5 +188,8 @@ async fn a_transfer_reference_is_used_once() {
 
     assert!(gateway.transfer(&request).await.is_ok());
     let error = gateway.transfer(&request).await.unwrap_err().to_string();
-    assert!(error.contains("already exists"), "a second transfer under one reference went through: {error}");
+    assert!(
+        error.contains("already exists"),
+        "a second transfer under one reference went through: {error}"
+    );
 }

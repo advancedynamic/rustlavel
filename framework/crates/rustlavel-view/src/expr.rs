@@ -21,7 +21,11 @@ pub enum Expr {
     Bool(bool),
     Null,
     Not(Box<Expr>),
-    Binary { op: BinaryOp, left: Box<Expr>, right: Box<Expr> },
+    Binary {
+        op: BinaryOp,
+        left: Box<Expr>,
+        right: Box<Expr>,
+    },
 }
 
 /// The operators, loosest binding first: `||`, `&&`, equality, comparison.
@@ -57,9 +61,7 @@ impl Expr {
                 BinaryOp::And => {
                     Json::Bool(truthy(&left.eval(scope)) && truthy(&right.eval(scope)))
                 }
-                BinaryOp::Or => {
-                    Json::Bool(truthy(&left.eval(scope)) || truthy(&right.eval(scope)))
-                }
+                BinaryOp::Or => Json::Bool(truthy(&left.eval(scope)) || truthy(&right.eval(scope))),
                 _ => {
                     let (left, right) = (left.eval(scope), right.eval(scope));
                     Json::Bool(match op {
@@ -119,8 +121,7 @@ pub fn parse_foreach(span: Span<'_>) -> Result<(Expr, String)> {
     match cursor.peek() {
         Some(Token::Path(word)) if word == "as" => cursor.pos += 1,
         _ => {
-            return Err(cursor
-                .error_here("expected `as`, like `@foreach(users as user)`"));
+            return Err(cursor.error_here("expected `as`, like `@foreach(users as user)`"));
         }
     }
 
@@ -382,7 +383,10 @@ fn tokenize(span: Span<'_>) -> Result<Vec<(Token, usize)>> {
                 match (bytes[start], two) {
                     (b'=', true) => Token::Eq,
                     (b'=', false) => {
-                        return Err(span.error(start, "use `==` to compare; there is no assignment in a template"));
+                        return Err(span.error(
+                            start,
+                            "use `==` to compare; there is no assignment in a template",
+                        ));
                     }
                     (b'!', true) => Token::Ne,
                     (b'!', false) => Token::Not,
@@ -412,9 +416,8 @@ fn string_literal(span: Span<'_>, start: usize) -> Result<(String, usize)> {
     while i < bytes.len() {
         match bytes[i] {
             b'\\' => {
-                let escape = *bytes
-                    .get(i + 1)
-                    .ok_or_else(|| span.error(start, "unterminated string"))?;
+                let escape =
+                    *bytes.get(i + 1).ok_or_else(|| span.error(start, "unterminated string"))?;
                 value.push(match escape {
                     b'n' => '\n',
                     b't' => '\t',

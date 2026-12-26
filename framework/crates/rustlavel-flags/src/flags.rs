@@ -157,8 +157,7 @@ impl Flags {
                 .collect()
         };
 
-        self.force_on(listed("flags.on", "FLAGS_ON"))
-            .force_off(listed("flags.off", "FLAGS_OFF"))
+        self.force_on(listed("flags.on", "FLAGS_ON")).force_off(listed("flags.off", "FLAGS_OFF"))
     }
 
     /// Put a store behind the flags: a database table, Redis, anything that
@@ -294,11 +293,7 @@ impl Flags {
     /// [`ScopedFlags`] run each resolver at most once; ten checks against
     /// [`Flags::active`] run each of them ten times.
     pub fn for_scope(&self, scope: Scope) -> ScopedFlags {
-        ScopedFlags {
-            flags: self.clone(),
-            scope,
-            resolved: Arc::new(Mutex::new(HashMap::new())),
-        }
+        ScopedFlags { flags: self.clone(), scope, resolved: Arc::new(Mutex::new(HashMap::new())) }
     }
 
     /// Turn a flag on for one scope, overriding whatever the resolver says.
@@ -348,11 +343,8 @@ impl Flags {
         let scoped = self.store.get(flag, scope).await?;
         // A global scope is its own global override; asking twice would be the
         // same lookup and, on a store that charges for one, the same round trip.
-        let global = if scope.is_none() {
-            scoped
-        } else {
-            self.store.get(flag, &Scope::none()).await?
-        };
+        let global =
+            if scope.is_none() { scoped } else { self.store.get(flag, &Scope::none()).await? };
 
         // 2 and 3. An override decides it, and among overrides, off wins.
         if scoped == Some(false) || global == Some(false) {

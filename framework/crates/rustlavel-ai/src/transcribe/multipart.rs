@@ -26,15 +26,25 @@ impl Multipart {
 
     pub(crate) fn text(mut self, name: &str, value: &str) -> Multipart {
         self.body.extend_from_slice(
-            format!("--{}\r\nContent-Disposition: form-data; name=\"{name}\"\r\n\r\n{value}\r\n", self.boundary)
-                .as_bytes(),
+            format!(
+                "--{}\r\nContent-Disposition: form-data; name=\"{name}\"\r\n\r\n{value}\r\n",
+                self.boundary
+            )
+            .as_bytes(),
         );
         self
     }
 
-    pub(crate) fn file(mut self, name: &str, file_name: &str, mime: &str, bytes: &[u8]) -> Multipart {
+    pub(crate) fn file(
+        mut self,
+        name: &str,
+        file_name: &str,
+        mime: &str,
+        bytes: &[u8],
+    ) -> Multipart {
         // A quote or a newline in a file name would end the header early.
-        let file_name: String = file_name.chars().filter(|c| !matches!(c, '"' | '\r' | '\n' | '\\')).collect();
+        let file_name: String =
+            file_name.chars().filter(|c| !matches!(c, '"' | '\r' | '\n' | '\\')).collect();
         self.body.extend_from_slice(
             format!(
                 "--{}\r\nContent-Disposition: form-data; name=\"{name}\"; filename=\"{file_name}\"\r\n\
@@ -75,7 +85,10 @@ mod tests {
 
         let text = String::from_utf8_lossy(&body);
         assert!(text.contains(&format!("--{boundary}\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\nwhisper-1\r\n")), "{text}");
-        assert!(text.contains("filename=\"take 1.mp3\"\r\nContent-Type: audio/mpeg\r\n\r\n"), "{text}");
+        assert!(
+            text.contains("filename=\"take 1.mp3\"\r\nContent-Type: audio/mpeg\r\n\r\n"),
+            "{text}"
+        );
         assert!(text.ends_with(&format!("--{boundary}--\r\n")));
         assert!(body.windows(audio.len()).any(|w| w == audio), "the file bytes were altered");
     }

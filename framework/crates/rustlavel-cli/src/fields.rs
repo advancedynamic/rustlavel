@@ -197,7 +197,8 @@ impl Field {
     pub fn rule(&self) -> String {
         // A checkbox that is not ticked is not sent at all, so `required` on a
         // boolean would make "no" impossible to express.
-        let leading = if self.nullable || self.kind == Kind::Bool { "nullable" } else { "required" };
+        let leading =
+            if self.nullable || self.kind == Kind::Bool { "nullable" } else { "required" };
         format!("{leading}|{}", self.kind.rules())
     }
 
@@ -206,7 +207,9 @@ impl Field {
         let name = &self.name;
         match (self.kind, self.nullable) {
             (Kind::Bool, _) => format!("valid.boolean(\"{name}\").unwrap_or(false)"),
-            (Kind::Integer, false) => format!("valid.integer(\"{name}\").unwrap_or_default() as i32"),
+            (Kind::Integer, false) => {
+                format!("valid.integer(\"{name}\").unwrap_or_default() as i32")
+            }
             (Kind::Integer, true) => format!("valid.integer(\"{name}\").map(|value| value as i32)"),
             (Kind::BigInteger, false) => format!("valid.integer(\"{name}\").unwrap_or_default()"),
             (Kind::BigInteger, true) => format!("valid.integer(\"{name}\")"),

@@ -517,15 +517,52 @@ mod tests {
     fn integers_use_the_shortest_two_s_complement_form() {
         // The boundaries are the whole story: 127 fits in one octet, 128 needs
         // a zero in front of it so it does not read as -128.
-        assert_eq!(encoded(|e| { e.integer(0); }), vec![0x02, 0x01, 0x00]);
-        assert_eq!(encoded(|e| { e.integer(127); }), vec![0x02, 0x01, 0x7f]);
-        assert_eq!(encoded(|e| { e.integer(128); }), vec![0x02, 0x02, 0x00, 0x80]);
-        assert_eq!(encoded(|e| { e.integer(256); }), vec![0x02, 0x02, 0x01, 0x00]);
-        assert_eq!(encoded(|e| { e.integer(-1); }), vec![0x02, 0x01, 0xff]);
-        assert_eq!(encoded(|e| { e.integer(-128); }), vec![0x02, 0x01, 0x80]);
-        assert_eq!(encoded(|e| { e.integer(-129); }), vec![0x02, 0x02, 0xff, 0x7f]);
         assert_eq!(
-            encoded(|e| { e.integer(i64::MAX); }),
+            encoded(|e| {
+                e.integer(0);
+            }),
+            vec![0x02, 0x01, 0x00]
+        );
+        assert_eq!(
+            encoded(|e| {
+                e.integer(127);
+            }),
+            vec![0x02, 0x01, 0x7f]
+        );
+        assert_eq!(
+            encoded(|e| {
+                e.integer(128);
+            }),
+            vec![0x02, 0x02, 0x00, 0x80]
+        );
+        assert_eq!(
+            encoded(|e| {
+                e.integer(256);
+            }),
+            vec![0x02, 0x02, 0x01, 0x00]
+        );
+        assert_eq!(
+            encoded(|e| {
+                e.integer(-1);
+            }),
+            vec![0x02, 0x01, 0xff]
+        );
+        assert_eq!(
+            encoded(|e| {
+                e.integer(-128);
+            }),
+            vec![0x02, 0x01, 0x80]
+        );
+        assert_eq!(
+            encoded(|e| {
+                e.integer(-129);
+            }),
+            vec![0x02, 0x02, 0xff, 0x7f]
+        );
+        assert_eq!(
+            encoded(|e| {
+                e.integer(i64::MAX);
+            }),
             vec![0x02, 0x08, 0x7f, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff]
         );
     }
@@ -564,12 +601,42 @@ mod tests {
 
     #[test]
     fn booleans_strings_and_sequences_encode_the_way_x690_says() {
-        assert_eq!(encoded(|e| { e.boolean(true); }), vec![0x01, 0x01, 0xff]);
-        assert_eq!(encoded(|e| { e.boolean(false); }), vec![0x01, 0x01, 0x00]);
-        assert_eq!(encoded(|e| { e.string("abc"); }), vec![0x04, 0x03, b'a', b'b', b'c']);
-        assert_eq!(encoded(|e| { e.string(""); }), vec![0x04, 0x00]);
-        assert_eq!(encoded(|e| { e.sequence(|_| {}); }), vec![0x30, 0x00]);
-        assert_eq!(encoded(|e| { e.enumerated(49); }), vec![0x0a, 0x01, 0x31]);
+        assert_eq!(
+            encoded(|e| {
+                e.boolean(true);
+            }),
+            vec![0x01, 0x01, 0xff]
+        );
+        assert_eq!(
+            encoded(|e| {
+                e.boolean(false);
+            }),
+            vec![0x01, 0x01, 0x00]
+        );
+        assert_eq!(
+            encoded(|e| {
+                e.string("abc");
+            }),
+            vec![0x04, 0x03, b'a', b'b', b'c']
+        );
+        assert_eq!(
+            encoded(|e| {
+                e.string("");
+            }),
+            vec![0x04, 0x00]
+        );
+        assert_eq!(
+            encoded(|e| {
+                e.sequence(|_| {});
+            }),
+            vec![0x30, 0x00]
+        );
+        assert_eq!(
+            encoded(|e| {
+                e.enumerated(49);
+            }),
+            vec![0x0a, 0x01, 0x31]
+        );
 
         let nested = encoded(|e| {
             e.sequence(|body| {
@@ -605,8 +672,10 @@ mod tests {
     #[test]
     fn a_padded_length_is_refused() {
         // 0x04 0x82 0x00 0x03 is "three" written in two octets.
-        let error =
-            Decoder::new(&[0x04, 0x82, 0x00, 0x03, 1, 2, 3]).octet_string().unwrap_err().to_string();
+        let error = Decoder::new(&[0x04, 0x82, 0x00, 0x03, 1, 2, 3])
+            .octet_string()
+            .unwrap_err()
+            .to_string();
         assert!(error.contains("shortest form"), "got {error}");
 
         // And so is the long form used for a number the short form could hold.

@@ -12,8 +12,8 @@
 //! Every identifier is validated, so a migration cannot smuggle statements in
 //! through a column name.
 
-use crate::dialect::{ColumnType, Dialect, quote_qualified, validate_identifier};
 use crate::Database;
+use crate::dialect::{ColumnType, Dialect, quote_qualified, validate_identifier};
 use rustlavel_core::Result;
 
 /// A column's default value.
@@ -96,7 +96,8 @@ impl Column {
     /// MySQL and SQL Server store a boolean as a number, so `true` is written
     /// as `1` where `true` would not parse.
     pub fn default_bool(&mut self, value: bool) -> &mut Self {
-        self.default = Some(Default::Literal(if value { "TRUE_LITERAL" } else { "FALSE_LITERAL" }.into()));
+        self.default =
+            Some(Default::Literal(if value { "TRUE_LITERAL" } else { "FALSE_LITERAL" }.into()));
         self
     }
 
@@ -151,12 +152,14 @@ impl Column {
                     Some(expression) => expression.to_string(),
                     // MySQL has no portable one, so the application supplies
                     // the value rather than the schema pretending otherwise.
-                    None => return Err(rustlavel_core::Error::msg(format!(
-                        "`{}` cannot default a uuid column: {} has no expression for it. \
+                    None => {
+                        return Err(rustlavel_core::Error::msg(format!(
+                            "`{}` cannot default a uuid column: {} has no expression for it. \
                          Generate the id in the application instead.",
-                        self.name,
-                        dialect.name()
-                    ))),
+                            self.name,
+                            dialect.name()
+                        )));
+                    }
                 },
                 Default::Literal(literal) if literal == "TRUE_LITERAL" => {
                     if dialect.booleans_are_integers() { "1".into() } else { "true".into() }
@@ -356,7 +359,11 @@ impl<'a> Schema<'a> {
     /// documented PostgreSQL behaviour, and it was measured here: ten of eleven
     /// tests failed the first time a suite booted against an empty database.
     /// Indexes that already exist are accepted the same way.
-    pub async fn create_if_missing(&self, table: &str, define: impl FnOnce(&mut Table)) -> Result<()> {
+    pub async fn create_if_missing(
+        &self,
+        table: &str,
+        define: impl FnOnce(&mut Table),
+    ) -> Result<()> {
         let dialect = self.db.dialect();
         let mut statements = create_statements(dialect, table, define)?;
         let create = statements.remove(0);
@@ -461,11 +468,8 @@ pub fn create_statements(
     define(&mut definition);
 
     let quoted = quote_qualified(dialect, table)?;
-    let mut lines: Vec<String> = definition
-        .columns
-        .iter()
-        .map(|column| column.to_sql(dialect))
-        .collect::<Result<_>>()?;
+    let mut lines: Vec<String> =
+        definition.columns.iter().map(|column| column.to_sql(dialect)).collect::<Result<_>>()?;
 
     for column in &definition.columns {
         if let Some(constraint) = column.foreign_key_sql(dialect, table)? {
@@ -523,11 +527,7 @@ pub fn alter_statements(
     Ok(statements)
 }
 
-fn index_statements(
-    dialect: &dyn Dialect,
-    table: &str,
-    definition: &Table,
-) -> Result<Vec<String>> {
+fn index_statements(dialect: &dyn Dialect, table: &str, definition: &Table) -> Result<Vec<String>> {
     let quoted = quote_qualified(dialect, table)?;
     // Only PostgreSQL understands `if not exists` on an index. Everywhere else
     // a repeated create is an error — which is correct, since a migration runs
@@ -729,7 +729,9 @@ mod tests {
             t.uuid_id();
         };
 
-        assert!(create_statements(&Postgres, "t", define).unwrap()[0].contains("gen_random_uuid()"));
+        assert!(
+            create_statements(&Postgres, "t", define).unwrap()[0].contains("gen_random_uuid()")
+        );
         assert!(create_statements(&SqlServer, "t", define).unwrap()[0].contains("newid()"));
 
         let error = create_statements(&MySql, "t", define).unwrap_err().to_string();

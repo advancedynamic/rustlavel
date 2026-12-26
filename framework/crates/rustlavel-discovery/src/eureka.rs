@@ -257,7 +257,9 @@ mod tests {
     /// out.
     #[test]
     fn a_registration_with_no_status_is_starting_rather_than_up() {
-        let body = Json::parse(r#"{"app":"orders","hostName":"h","port":{"$":80,"@enabled":"true"}}"#).unwrap();
+        let body =
+            Json::parse(r#"{"app":"orders","hostName":"h","port":{"$":80,"@enabled":"true"}}"#)
+                .unwrap();
         assert_eq!(read_instance(&body).unwrap().status, Status::Starting);
     }
 

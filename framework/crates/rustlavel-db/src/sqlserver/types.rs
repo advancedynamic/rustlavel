@@ -305,11 +305,7 @@ pub fn read_nbc_row(reader: &mut Reader<'_>, columns: &[Column]) -> Result<Vec<V
     for (index, column) in columns.iter().enumerate() {
         // Bits run least-significant-first within each byte.
         let is_null = bitmap[index / 8] & (1 << (index % 8)) != 0;
-        values.push(if is_null {
-            Value::Null
-        } else {
-            read_value(reader, &column.type_info)?
-        });
+        values.push(if is_null { Value::Null } else { read_value(reader, &column.type_info)? });
     }
 
     Ok(values)
@@ -372,11 +368,8 @@ fn read_chunked(reader: &mut Reader<'_>) -> Result<Option<Vec<u8>>> {
         return Ok(None);
     }
 
-    let mut out = if total == UNKNOWN {
-        Vec::new()
-    } else {
-        Vec::with_capacity(total.min(1 << 20) as usize)
-    };
+    let mut out =
+        if total == UNKNOWN { Vec::new() } else { Vec::with_capacity(total.min(1 << 20) as usize) };
 
     loop {
         // A live SQL Server does send the terminator even for a zero-length
@@ -451,9 +444,7 @@ fn decode(type_info: &TypeInfo, bytes: &[u8]) -> Result<Value> {
         NULLTYPE => Value::Null,
 
         other => {
-            return Err(Error::Protocol(format!(
-                "TDS type 0x{other:02X} arrived with no decoder"
-            )));
+            return Err(Error::Protocol(format!("TDS type 0x{other:02X} arrived with no decoder")));
         }
     })
 }
@@ -464,11 +455,7 @@ fn decode(type_info: &TypeInfo, bytes: &[u8]) -> Result<Value> {
 /// `Value::Bool` the rest of the framework expects, so a model field declared
 /// `bool` reads identically on PostgreSQL and on SQL Server.
 fn boolean(byte: u8) -> Value {
-    if SqlServer.booleans_are_integers() {
-        Value::Bool(byte != 0)
-    } else {
-        Value::Int(byte as i64)
-    }
+    if SqlServer.booleans_are_integers() { Value::Bool(byte != 0) } else { Value::Int(byte as i64) }
 }
 
 fn fixed<const N: usize>(bytes: &[u8]) -> Result<[u8; N]> {
@@ -644,18 +631,9 @@ fn time_text(units: u64, scale: u8) -> String {
     let seconds = units / per_second;
     let fraction = units % per_second;
 
-    let base = format!(
-        "{:02}:{:02}:{:02}",
-        seconds / 3600,
-        (seconds / 60) % 60,
-        seconds % 60
-    );
+    let base = format!("{:02}:{:02}:{:02}", seconds / 3600, (seconds / 60) % 60, seconds % 60);
 
-    if scale == 0 {
-        base
-    } else {
-        format!("{base}.{fraction:0width$}", width = scale as usize)
-    }
+    if scale == 0 { base } else { format!("{base}.{fraction:0width$}", width = scale as usize) }
 }
 
 /// The number of bytes a `time` of a given scale occupies.
@@ -759,9 +737,7 @@ fn variant(bytes: &[u8]) -> Result<Value> {
 
     let type_info = match kind {
         BITTYPE | INT1TYPE | INT2TYPE | INT4TYPE | INT8TYPE | FLT4TYPE | FLT8TYPE | MONEYTYPE
-        | MONEY4TYPE | GUIDTYPE | DATETIMETYPE | DATETIM4TYPE => {
-            TypeInfo::fixed(kind, data.len())
-        }
+        | MONEY4TYPE | GUIDTYPE | DATETIMETYPE | DATETIM4TYPE => TypeInfo::fixed(kind, data.len()),
         DECIMALNTYPE | NUMERICNTYPE if properties.len() >= 2 => TypeInfo {
             kind,
             size: data.len(),
@@ -1026,20 +1002,14 @@ mod tests {
             0x56, 0x78,
         ]);
 
-        assert_eq!(
-            read(&bytes),
-            Value::Text("12345678-1234-5678-9ABC-DEF012345678".into())
-        );
+        assert_eq!(read(&bytes), Value::Text("12345678-1234-5678-9ABC-DEF012345678".into()));
     }
 
     #[test]
     fn dates_and_times_come_back_as_iso_text() {
         // 2026-08-29 is 739_856 days after 0001-01-01.
         let day = 739_856u32.to_le_bytes();
-        assert_eq!(
-            read(&[DATENTYPE, 3, day[0], day[1], day[2]]),
-            Value::Text("2026-08-29".into())
-        );
+        assert_eq!(read(&[DATENTYPE, 3, day[0], day[1], day[2]]), Value::Text("2026-08-29".into()));
 
         // 10:30:00 at scale 7 is 10 * 3600 + 30 * 60 seconds of ten-millionths.
         let units = (37_800u64 * 10_000_000).to_le_bytes();
@@ -1100,7 +1070,10 @@ mod tests {
     #[test]
     fn a_row_decodes_every_column_in_order() {
         let columns = vec![
-            Column { name: "id".into(), type_info: TypeInfo::with_style(INTNTYPE, 8, LengthStyle::Byte) },
+            Column {
+                name: "id".into(),
+                type_info: TypeInfo::with_style(INTNTYPE, 8, LengthStyle::Byte),
+            },
             Column {
                 name: "flag".into(),
                 type_info: TypeInfo::with_style(BITNTYPE, 1, LengthStyle::Byte),

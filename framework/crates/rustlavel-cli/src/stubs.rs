@@ -649,10 +649,14 @@ impl {{controller}} {
     pub async fn store(mut req: Request) -> Result<Response> {
         let db = Self::db(&req)?;
 
-        // `validate` hands back the checked subset, or the messages. This form
-        // is posted by a browser, so a failure gets the page again with what
-        // was typed still in it; a bare 422 would be a blank screen.
-        match validate(&mut req, RULES).await {
+        // `validate_authorized` hands back the checked subset, or the messages.
+        // This form is posted by a browser, so a failure gets the page again
+        // with what was typed still in it; a bare 422 would be a blank screen.
+        //
+        // Who may post it is stated, not assumed. `anyone()` is only right while
+        // the routes are open: put the resource behind a guard, or replace this
+        // with `Authorization::check(|req| ...)`, before it holds real data.
+        match validate_authorized(&mut req, Authorization::anyone(), RULES).await {
             Ok(valid) => {
                 let mut record = Self::filled({{class}}::default(), &valid);
                 record.insert(&db).await?;
@@ -685,7 +689,7 @@ impl {{controller}} {
             return Ok(Response::not_found());
         };
 
-        match validate(&mut req, RULES).await {
+        match validate_authorized(&mut req, Authorization::anyone(), RULES).await {
             Ok(valid) => {
                 Self::filled(record, &valid).update(&db).await?;
                 Ok(Response::see_other("{{base}}"))

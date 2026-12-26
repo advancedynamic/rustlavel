@@ -17,10 +17,11 @@ async fn an_ordinary_log_call_reaches_the_cluster_and_a_dead_cluster_does_not_fe
         return;
     };
     let client = SearchClient::new(url);
-    let client = match (std::env::var("ELASTICSEARCH_USER"), std::env::var("ELASTICSEARCH_PASSWORD")) {
-        (Ok(user), Ok(password)) if !user.is_empty() => client.basic_auth(&user, &password),
-        _ => client,
-    };
+    let client =
+        match (std::env::var("ELASTICSEARCH_USER"), std::env::var("ELASTICSEARCH_PASSWORD")) {
+            (Ok(user), Ok(password)) if !user.is_empty() => client.basic_auth(&user, &password),
+            _ => client,
+        };
     let nanos = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
     let prefix = format!("rustlavel-logs-bus-{nanos}");
 
@@ -42,8 +43,11 @@ async fn an_ordinary_log_call_reaches_the_cluster_and_a_dead_cluster_does_not_fe
         .search(&index, &Search::new().query(Query::match_all()).track_total_hits(true))
         .await
         .unwrap();
-    let messages: Vec<&str> =
-        found.hits.iter().filter_map(|hit| hit.source.get("message").and_then(Json::as_str)).collect();
+    let messages: Vec<&str> = found
+        .hits
+        .iter()
+        .filter_map(|hit| hit.source.get("message").and_then(Json::as_str))
+        .collect();
     assert_eq!(found.total.value, 2, "{messages:?}");
     assert!(messages.contains(&"hello from an ordinary log call"));
     assert!(messages.contains(&"and a warning with formatting in it"));

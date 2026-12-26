@@ -53,8 +53,7 @@ pub fn link(project: &Project, args: &[String]) -> Result<(), String> {
             ));
         }
         Existing::LinkTo(_) => {
-            std::fs::remove_file(&link)
-                .map_err(|e| format!("cannot replace {LINK}: {e}"))?;
+            std::fs::remove_file(&link).map_err(|e| format!("cannot replace {LINK}: {e}"))?;
         }
         // A real directory is somebody's files. Removing it because a flag was
         // passed is not a risk this command gets to take on their behalf.
@@ -151,8 +150,7 @@ mod tests {
         let guard = tempdir::create(name);
         std::fs::create_dir_all(guard.path().join("public")).unwrap();
         std::fs::write(guard.path().join("Cargo.toml"), "[package]\nname = \"x\"\n").unwrap();
-        let project =
-            Project { root: guard.path().to_path_buf(), crate_name: "x".to_string() };
+        let project = Project { root: guard.path().to_path_buf(), crate_name: "x".to_string() };
         (guard, project)
     }
 

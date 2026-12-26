@@ -81,7 +81,11 @@ impl Health {
         self
     }
 
-    async fn readiness(checks: Vec<(String, CheckFn)>, timeout: Duration, request: Request) -> Response {
+    async fn readiness(
+        checks: Vec<(String, CheckFn)>,
+        timeout: Duration,
+        request: Request,
+    ) -> Response {
         // All checks run at once: a probe that waits for the database and
         // *then* for the cache takes the sum of their latencies for no reason.
         let futures: Vec<_> = checks
@@ -222,24 +226,29 @@ mod tests {
         assert_eq!(body.get("status").and_then(Json::as_str), Some("failed"));
         assert_eq!(body.get("checks.database.status").and_then(Json::as_str), Some("ok"));
         assert_eq!(body.get("checks.cache.status").and_then(Json::as_str), Some("failed"));
-        assert_eq!(body.get("checks.cache.error").and_then(Json::as_str), Some("connection refused"));
+        assert_eq!(
+            body.get("checks.cache.error").and_then(Json::as_str),
+            Some("connection refused")
+        );
         assert!(body.get("checks.database.duration_ms").is_some());
     }
 
     #[tokio::test]
     async fn a_hanging_check_is_reported_as_failed_not_waited_for() {
-        let health = Health::new()
-            .timeout(Duration::from_millis(50))
-            .check("slow", |_req| async {
-                tokio::time::sleep(Duration::from_secs(30)).await;
-                Ok(())
-            });
+        let health = Health::new().timeout(Duration::from_millis(50)).check("slow", |_req| async {
+            tokio::time::sleep(Duration::from_secs(30)).await;
+            Ok(())
+        });
 
         let started = Instant::now();
         let response = client(health).get("/up/ready").await;
-        assert!(started.elapsed() < Duration::from_secs(5), "the probe must not hang with the check");
+        assert!(
+            started.elapsed() < Duration::from_secs(5),
+            "the probe must not hang with the check"
+        );
         let response = response.assert_status(503);
-        let error = response.json().get("checks.slow.error").and_then(Json::as_str).unwrap().to_string();
+        let error =
+            response.json().get("checks.slow.error").and_then(Json::as_str).unwrap().to_string();
         assert!(error.contains("no answer within 50 ms"), "{error}");
     }
 

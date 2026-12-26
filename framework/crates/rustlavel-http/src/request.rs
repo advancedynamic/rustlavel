@@ -156,6 +156,21 @@ impl Request {
         self.peer.map(|addr| addr.ip().to_string())
     }
 
+    /// The client's network, for anything that counts or limits by client.
+    ///
+    /// An IPv4 address is its own network. An IPv6 client is not one address:
+    /// an ISP hands a household a whole `/64` — 2^64 addresses — and a client
+    /// that varies the low half with every request gets a fresh bucket each
+    /// time if the limiter is keyed on [`ip`](Request::ip). This returns the
+    /// `/64` instead, written `2001:db8:1:2::/64`.
+    ///
+    /// An address that does not parse is returned as it came, never replaced
+    /// with a placeholder: a shared "unknown" bucket would let one odd client
+    /// lock out every other one.
+    pub fn ip_network(&self) -> Option<String> {
+        self.ip().map(|address| network_of(&address))
+    }
+
     /// `https` when a trusted proxy said the client used TLS, or the
     /// connection itself did; `http` otherwise.
     ///
@@ -163,7 +178,9 @@ impl Request {
     /// an application behind one would build `http://` links for a site that
     /// is entirely `https://`.
     pub fn scheme(&self) -> &str {
-        match self.extension::<crate::trusted_proxies::Forwarded>().and_then(|f| f.scheme.as_deref())
+        match self
+            .extension::<crate::trusted_proxies::Forwarded>()
+            .and_then(|f| f.scheme.as_deref())
         {
             Some(scheme) => scheme,
             None => "http",
@@ -206,11 +223,7 @@ impl Request {
 
     /// Every value for a repeated query key: `?tag=a&tag=b`.
     pub fn query_all(&self, name: &str) -> Vec<&str> {
-        self.query
-            .iter()
-            .filter(|(key, _)| key == name)
-            .map(|(_, value)| value.as_str())
-            .collect()
+        self.query.iter().filter(|(key, _)| key == name).map(|(_, value)| value.as_str()).collect()
     }
 
     pub fn query_pairs(&self) -> &[(String, String)] {
@@ -408,13 +421,32 @@ impl std::fmt::Debug for Request {
     }
 }
 
+/// The network an address belongs to: itself for IPv4, its `/64` for IPv6.
+///
+/// An IPv4-mapped IPv6 address (`::ffff:203.0.113.9`) is what a dual-stack
+/// listener reports for an IPv4 client. It is turned back into the IPv4 address
+/// *before* masking: masked to `/64` it would become `::` and every IPv4 client
+/// of the server would share one network.
+pub fn network_of(address: &str) -> String {
+    use std::net::IpAddr;
+
+    match address.parse::<IpAddr>().map(|ip| ip.to_canonical()) {
+        Ok(IpAddr::V4(v4)) => v4.to_string(),
+        Ok(IpAddr::V6(v6)) => {
+            let s = v6.segments();
+            format!("{:x}:{:x}:{:x}:{:x}::/64", s[0], s[1], s[2], s[3])
+        }
+        Err(_) => address.to_string(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    use crate::BoxFuture;
     use crate::middleware::Next;
     use crate::response::Response;
     use crate::router::Router;
     use crate::testing::TestClient;
-    use crate::BoxFuture;
     use rustlavel_core::Context;
 
     /// The whole of database-per-tenant multi-tenancy, from a controller's
@@ -523,8 +555,8 @@ mod tests {
 
     #[test]
     fn reads_urlencoded_form_bodies() {
-        let mut request =
-            Request::new(Method::Post, "/login").with_form(&[("email", "a@b.com"), ("password", "s e c")]);
+        let mut request = Request::new(Method::Post, "/login")
+            .with_form(&[("email", "a@b.com"), ("password", "s e c")]);
 
         assert_eq!(request.input("email").as_deref(), Some("a@b.com"));
         assert_eq!(request.input("password").as_deref(), Some("s e c"));
@@ -533,7 +565,8 @@ mod tests {
 
     #[test]
     fn parses_cookies_from_the_header() {
-        let request = Request::new(Method::Get, "/").with_header("cookie", "session=abc; theme=dark");
+        let request =
+            Request::new(Method::Get, "/").with_header("cookie", "session=abc; theme=dark");
 
         assert_eq!(request.cookie("session").as_deref(), Some("abc"));
         assert_eq!(request.cookies().len(), 2);
@@ -569,5 +602,43 @@ mod tests {
 
         assert!(api.wants_json());
         assert!(!browser.wants_json());
+    }
+
+    #[test]
+    fn an_ipv4_address_is_its_own_network() {
+        assert_eq!(network_of("203.0.113.9"), "203.0.113.9");
+    }
+
+    #[test]
+    fn addresses_in_one_ipv6_slash_64_share_a_network() {
+        let a = network_of("2001:db8:1:2:aaaa:bbbb:cccc:dddd");
+        let b = network_of("2001:db8:1:2:1::1");
+        assert_eq!(a, "2001:db8:1:2::/64");
+        assert_eq!(a, b);
+    }
+
+    #[test]
+    fn different_ipv6_slash_64s_are_different_networks() {
+        assert_ne!(network_of("2001:db8:1:2::1"), network_of("2001:db8:1:3::1"));
+    }
+
+    #[test]
+    fn an_ipv4_client_on_a_dual_stack_listener_keeps_its_own_network() {
+        // Masked as IPv6 this would be `::/64`, shared by every IPv4 client.
+        assert_eq!(network_of("::ffff:203.0.113.9"), "203.0.113.9");
+        assert_ne!(network_of("::ffff:203.0.113.9"), network_of("::ffff:203.0.113.10"));
+    }
+
+    #[test]
+    fn an_address_that_does_not_parse_is_kept_as_it_came() {
+        assert_eq!(network_of("not-an-address"), "not-an-address");
+    }
+
+    #[test]
+    fn a_request_reports_the_network_of_its_peer() {
+        let request = Request::new(Method::Get, "/")
+            .with_peer("[2001:db8:7:8:1:2:3:4]:44321".parse().expect("an address"));
+        assert_eq!(request.ip_network().as_deref(), Some("2001:db8:7:8::/64"));
+        assert_eq!(Request::new(Method::Get, "/").ip_network(), None);
     }
 }

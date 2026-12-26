@@ -86,7 +86,7 @@ pub const ADDRESS_WINDOW: Duration = Duration::from_secs(15 * 60);
 /// Whether this address has been failing too often, whoever it is trying.
 pub async fn address_is_blocked(req: &Request) -> bool {
     let Some(cache) = req.state::<CacheStore>() else { return false };
-    let key = format!("login-failures:{}", req.ip().unwrap_or_else(|| "unknown".into()));
+    let key = format!("login-failures:{}", req.ip_network().unwrap_or_else(|| "unknown".into()));
     // A cache that is down must not lock everybody out, so a failure here
     // fails open — the per-account lock still applies, and it is the one
     // stored durably for exactly this reason.
@@ -99,7 +99,7 @@ pub async fn address_is_blocked(req: &Request) -> bool {
 /// Count one failure against the address.
 pub async fn record_address_failure(req: &Request) {
     let Some(cache) = req.state::<CacheStore>() else { return };
-    let key = format!("login-failures:{}", req.ip().unwrap_or_else(|| "unknown".into()));
+    let key = format!("login-failures:{}", req.ip_network().unwrap_or_else(|| "unknown".into()));
     // `increment_within` gives the key its lifetime only when it creates it, so
     // the twentieth failure does not restart the clock the first one started.
     let _ = cache.driver_handle().increment_within(&key, 1, ADDRESS_WINDOW).await;
@@ -144,7 +144,7 @@ pub async fn record_success(db: &Database, user: &mut User, req: &Request, now: 
     user.update(db).await?;
 
     if let Some(cache) = req.state::<CacheStore>() {
-        let key = format!("login-failures:{}", req.ip().unwrap_or_else(|| "unknown".into()));
+        let key = format!("login-failures:{}", req.ip_network().unwrap_or_else(|| "unknown".into()));
         let _ = cache.driver_handle().forget(&key).await;
     }
     Ok(())

@@ -87,15 +87,27 @@ pub fn decode_binary(column: &Column, reader: &mut Reader<'_>) -> Result<Value> 
             let byte = reader.u8()?;
             // Signedness is a column flag, not a separate type, so the same
             // byte means 255 or -1 depending on how the column was declared.
-            if column.is_unsigned() { Value::Int(byte as i64) } else { Value::Int(byte as i8 as i64) }
+            if column.is_unsigned() {
+                Value::Int(byte as i64)
+            } else {
+                Value::Int(byte as i8 as i64)
+            }
         }
         SHORT | YEAR => {
             let value = reader.u16()?;
-            if column.is_unsigned() { Value::Int(value as i64) } else { Value::Int(value as i16 as i64) }
+            if column.is_unsigned() {
+                Value::Int(value as i64)
+            } else {
+                Value::Int(value as i16 as i64)
+            }
         }
         LONG | INT24 => {
             let value = reader.u32()?;
-            if column.is_unsigned() { Value::Int(value as i64) } else { Value::Int(value as i32 as i64) }
+            if column.is_unsigned() {
+                Value::Int(value as i64)
+            } else {
+                Value::Int(value as i32 as i64)
+            }
         }
         LONGLONG => {
             let value = reader.u64()?;
@@ -107,9 +119,13 @@ pub fn decode_binary(column: &Column, reader: &mut Reader<'_>) -> Result<Value> 
                 Value::Int(value as i64)
             }
         }
-        FLOAT => Value::Float(f32::from_le_bytes(reader.take(4)?.try_into().expect("4 bytes")) as f64),
+        FLOAT => {
+            Value::Float(f32::from_le_bytes(reader.take(4)?.try_into().expect("4 bytes")) as f64)
+        }
         DOUBLE => Value::Float(f64::from_le_bytes(reader.take(8)?.try_into().expect("8 bytes"))),
-        DATE | DATETIME | TIMESTAMP => Value::Text(decode_binary_datetime(reader, column.column_type)?),
+        DATE | DATETIME | TIMESTAMP => {
+            Value::Text(decode_binary_datetime(reader, column.column_type)?)
+        }
         TIME => Value::Text(decode_binary_time(reader)?),
         // A decimal arrives as digits, and the server tags it with the binary
         // collation — which would make it a blob if it fell through below.
@@ -327,10 +343,7 @@ mod tests {
         assert_eq!(decode_text(&column(LONG), Some(b"42")), Value::Int(42));
         assert_eq!(decode_text(&column(LONGLONG), Some(b"-7")), Value::Int(-7));
         assert_eq!(decode_text(&column(DOUBLE), Some(b"1.5")), Value::Float(1.5));
-        assert_eq!(
-            decode_text(&column(VAR_STRING), Some(b"hello")),
-            Value::Text("hello".into())
-        );
+        assert_eq!(decode_text(&column(VAR_STRING), Some(b"hello")), Value::Text("hello".into()));
     }
 
     #[test]
@@ -379,10 +392,7 @@ mod tests {
         assert_eq!(decode_text(&money, Some(b"12345.6789")), Value::Text("12345.6789".into()));
 
         let mut reader = Reader::new(b"\x0a12345.6789");
-        assert_eq!(
-            decode_binary(&money, &mut reader).unwrap(),
-            Value::Text("12345.6789".into())
-        );
+        assert_eq!(decode_binary(&money, &mut reader).unwrap(), Value::Text("12345.6789".into()));
     }
 
     #[test]
@@ -395,10 +405,7 @@ mod tests {
 
     #[test]
     fn a_binary_collation_makes_a_string_column_bytes() {
-        assert_eq!(
-            decode_text(&binary(BLOB), Some(&[0xDE, 0xAD])),
-            Value::Bytes(vec![0xDE, 0xAD])
-        );
+        assert_eq!(decode_text(&binary(BLOB), Some(&[0xDE, 0xAD])), Value::Bytes(vec![0xDE, 0xAD]));
         // The same type byte with a text collation is text.
         assert_eq!(decode_text(&column(BLOB), Some(b"note")), Value::Text("note".into()));
     }

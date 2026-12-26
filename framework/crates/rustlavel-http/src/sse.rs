@@ -190,14 +190,16 @@ mod tests {
     /// mean it to, and everything after it would be read as the next event.
     #[test]
     fn multi_line_data_is_split_across_data_lines() {
-        let text = String::from_utf8(Event::data("line one\nline two\r\nline three").to_bytes()).unwrap();
+        let text =
+            String::from_utf8(Event::data("line one\nline two\r\nline three").to_bytes()).unwrap();
         assert_eq!(text, "data: line one\ndata: line two\ndata: line three\n\n");
     }
 
     /// A newline in an id or a name would start a new field.
     #[test]
     fn a_line_break_cannot_be_smuggled_into_a_field() {
-        let text = String::from_utf8(Event::named("a\nevent: b", "x").id("1\n2").to_bytes()).unwrap();
+        let text =
+            String::from_utf8(Event::named("a\nevent: b", "x").id("1\n2").to_bytes()).unwrap();
         // One `event:` line and one `id:` line, whatever the values held.
         assert_eq!(text.lines().filter(|l| l.starts_with("event:")).count(), 1, "{text}");
         assert_eq!(text.lines().filter(|l| l.starts_with("id:")).count(), 1, "{text}");
@@ -261,7 +263,9 @@ mod tests {
 
         // Each event is readable on its own, before the next is sent.
         for step in [10, 50, 100] {
-            tx.send(Event::json("progress", Json::object([("percent", Json::from(step))]))).await.unwrap();
+            tx.send(Event::json("progress", Json::object([("percent", Json::from(step))])))
+                .await
+                .unwrap();
             let mut chunk = vec![0u8; 256];
             let n = tokio::time::timeout(Duration::from_secs(2), client.read(&mut chunk))
                 .await
@@ -291,7 +295,10 @@ mod tests {
         assert!(head.starts_with("HTTP/1.1 200 OK\r\n"), "{head}");
         assert!(head.contains("content-type: text/event-stream\r\n"), "{head}");
         assert!(head.contains("cache-control: no-cache\r\n"), "{head}");
-        assert!(!head.to_ascii_lowercase().contains("content-length"), "a length would end the stream: {head}");
+        assert!(
+            !head.to_ascii_lowercase().contains("content-length"),
+            "a length would end the stream: {head}"
+        );
         assert!(response.upgrades(), "the socket is not handed over");
     }
 }

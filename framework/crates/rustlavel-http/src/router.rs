@@ -233,7 +233,10 @@ impl Router {
     /// is [`crate::versioning::VersionHeader`].
     pub fn version(&mut self, version: &str, define: impl FnOnce(&mut Router)) -> &mut Self {
         let mut child = Router {
-            scope_prefix: join_paths(&self.scope_prefix, &format!("/{}", version.trim_start_matches('/'))),
+            scope_prefix: join_paths(
+                &self.scope_prefix,
+                &format!("/{}", version.trim_start_matches('/')),
+            ),
             scope_middleware: self.scope_middleware.clone(),
             scope_version: Some(version.trim_start_matches('/').to_string()),
             ..Router::default()
@@ -249,7 +252,12 @@ impl Router {
         self
     }
 
-    pub fn route(&mut self, method: Method, pattern: &str, handler: impl Handler) -> RouteHandle<'_> {
+    pub fn route(
+        &mut self,
+        method: Method,
+        pattern: &str,
+        handler: impl Handler,
+    ) -> RouteHandle<'_> {
         let full = join_paths(&self.scope_prefix, pattern);
         self.routes.push(Route {
             method,
@@ -319,9 +327,7 @@ impl Router {
         NamedRoutes(
             self.routes
                 .iter()
-                .filter_map(|route| {
-                    route.name.clone().map(|name| (name, route.segments.clone()))
-                })
+                .filter_map(|route| route.name.clone().map(|name| (name, route.segments.clone())))
                 .collect(),
         )
     }
@@ -363,10 +369,9 @@ impl Router {
             allowed.sort();
             allowed.dedup();
             let allow = allowed.iter().map(|m| m.as_str()).collect::<Vec<_>>().join(", ");
-            Response::new(Status::METHOD_NOT_ALLOWED).with_header("allow", allow).with_text(format!(
-                "{} is not allowed on {path}",
-                request.method()
-            ))
+            Response::new(Status::METHOD_NOT_ALLOWED)
+                .with_header("allow", allow)
+                .with_text(format!("{} is not allowed on {path}", request.method()))
         } else {
             match &self.fallback {
                 Some(handler) => {
@@ -404,11 +409,7 @@ async fn run_guarded(next: Next, request: Request) -> Response {
         Ok(response) => response,
         Err(message) => {
             let location = crate::panic::take_location().map(|l| (l.file, l.line));
-            rustlavel_core::error!(
-                "panic in {} {}: {message}",
-                probe.method(),
-                probe.path()
-            );
+            rustlavel_core::error!("panic in {} {}: {message}", probe.method(), probe.path());
             crate::error_page::render(
                 &crate::error_page::Diagnostic::from_panic(message, location),
                 Some(&probe),
@@ -476,9 +477,7 @@ impl RouteHandle<'_> {
     /// Describe a parameter. Undescribed path parameters are still documented,
     /// just without prose.
     pub fn param(self, name: &str, description: &str) -> Self {
-        self.router.routes[self.index]
-            .parameters
-            .push((name.to_string(), description.to_string()));
+        self.router.routes[self.index].parameters.push((name.to_string(), description.to_string()));
         self
     }
 
@@ -616,7 +615,9 @@ mod tests {
         let mut router = Router::new();
         router.group("/admin", |admin| {
             admin.middleware(tag("group"));
-            admin.get("/users", |_req: Request| async { Response::text("users") }).middleware(tag("view"));
+            admin
+                .get("/users", |_req: Request| async { Response::text("users") })
+                .middleware(tag("view"));
             admin.get("/roles", |_req: Request| async { Response::text("roles") });
         });
         let client = TestClient::new(router);
@@ -630,20 +631,24 @@ mod tests {
         let hits = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
         let counter = hits.clone();
         counted.group("/admin", |admin| {
-            admin
-                .get("/users", |_req: Request| async { Response::text("users") })
-                .middleware(move |request: Request, next: Next| {
+            admin.get("/users", |_req: Request| async { Response::text("users") }).middleware(
+                move |request: Request, next: Next| {
                     let counter = counter.clone();
                     async move {
                         counter.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
                         next.run(request).await
                     }
-                });
+                },
+            );
             admin.get("/roles", |_req: Request| async { Response::text("roles") });
         });
         let client = TestClient::new(counted);
         client.get("/admin/roles").await;
-        assert_eq!(hits.load(std::sync::atomic::Ordering::SeqCst), 0, "the guard belongs to /users only");
+        assert_eq!(
+            hits.load(std::sync::atomic::Ordering::SeqCst),
+            0,
+            "the guard belongs to /users only"
+        );
         client.get("/admin/users").await;
         assert_eq!(hits.load(std::sync::atomic::Ordering::SeqCst), 1);
     }
@@ -713,7 +718,10 @@ mod tests {
     #[tokio::test]
     async fn parameters_are_percent_decoded() {
         let router = router_with(|r| {
-            r.get("/tags/{tag}", |req: Request| async move { req.param("tag").unwrap().to_string() });
+            r.get(
+                "/tags/{tag}",
+                |req: Request| async move { req.param("tag").unwrap().to_string() },
+            );
         });
 
         let response = router.dispatch(Request::new(Method::Get, "/tags/rust%20lang")).await;
@@ -795,7 +803,10 @@ mod tests {
 
         assert_eq!(router.routes().len(), 5);
         assert_eq!(router.url_for("posts.show", &[("id", "3")]).as_deref(), Some("/posts/3"));
-        assert_eq!(router.dispatch(Request::new(Method::Delete, "/posts/3")).await.status, Status::OK);
+        assert_eq!(
+            router.dispatch(Request::new(Method::Delete, "/posts/3")).await.status,
+            Status::OK
+        );
     }
 
     #[tokio::test]
@@ -835,8 +846,7 @@ mod tests {
             r.get("/files/{path:*}", ok);
         });
 
-        let names: Vec<Vec<String>> =
-            router.routes().iter().map(Route::parameter_names).collect();
+        let names: Vec<Vec<String>> = router.routes().iter().map(Route::parameter_names).collect();
         assert!(names.contains(&vec!["team".to_string(), "member".to_string()]));
         assert!(names.contains(&vec!["path".to_string()]));
     }

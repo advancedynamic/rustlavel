@@ -19,17 +19,8 @@ const WITHOUT_ARGUMENTS: [&str; 4] = ["else", "endif", "endforeach", "endsection
 /// When one of these sits alone on a line, the line disappears with it —
 /// otherwise every `@if` would leave a blank line in the response body and the
 /// rendered HTML would be unreadable in a browser's view-source.
-const STRUCTURAL: [&str; 9] = [
-    "if",
-    "elseif",
-    "else",
-    "endif",
-    "foreach",
-    "endforeach",
-    "section",
-    "endsection",
-    "extends",
-];
+const STRUCTURAL: [&str; 9] =
+    ["if", "elseif", "else", "endif", "foreach", "endforeach", "section", "endsection", "extends"];
 
 /// One piece of a template, still unparsed.
 #[derive(Debug, Clone, PartialEq)]
@@ -197,13 +188,7 @@ impl Lexer<'_> {
 
     /// Find `close` at or after `from`, optionally stepping over string
     /// literals so that `{{ "}}" }}` is not cut in half.
-    fn find_close(
-        &self,
-        close: &str,
-        from: usize,
-        quoted: bool,
-        opener: &str,
-    ) -> Result<usize> {
+    fn find_close(&self, close: &str, from: usize, quoted: bool, opener: &str) -> Result<usize> {
         let bytes = self.source.as_bytes();
         let mut i = from;
         while i < bytes.len() {
@@ -357,8 +342,10 @@ mod tests {
 
     #[test]
     fn an_unknown_at_sign_stays_text() {
-        assert_eq!(text_of("@media print { a { color: #000 } } ada@example.com"),
-                   "@media print { a { color: #000 } } ada@example.com");
+        assert_eq!(
+            text_of("@media print { a { color: #000 } } ada@example.com"),
+            "@media print { a { color: #000 } } ada@example.com"
+        );
         assert_eq!(text_of("@@if(x)"), "@if(x)");
         assert_eq!(text_of("@{{ vue }}"), "{{ vue }}");
     }

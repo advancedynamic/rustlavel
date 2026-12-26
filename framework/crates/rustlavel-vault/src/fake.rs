@@ -64,13 +64,7 @@ impl Fake {
     ///
     /// `duration` is what the store says the lease is good for; the renewer
     /// takes it from here.
-    pub fn leased<K, V, I>(
-        self,
-        path: &str,
-        fields: I,
-        lease_id: &str,
-        duration: Duration,
-    ) -> Fake
+    pub fn leased<K, V, I>(self, path: &str, fields: I, lease_id: &str, duration: Duration) -> Fake
     where
         K: Into<String>,
         V: Into<String>,
@@ -203,12 +197,7 @@ impl FakeVault {
 
     #[track_caller]
     pub fn assert_reads(&self, expected: usize) {
-        assert_eq!(
-            self.reads().len(),
-            expected,
-            "unexpected number of reads: {:?}",
-            self.reads()
-        );
+        assert_eq!(self.reads().len(), expected, "unexpected number of reads: {:?}", self.reads());
     }
 }
 
@@ -244,7 +233,8 @@ where
     V: Into<String>,
     I: IntoIterator<Item = (K, V)>,
 {
-    let data = Json::object(fields.into_iter().map(|(name, value)| (name, Json::from(value.into()))));
+    let data =
+        Json::object(fields.into_iter().map(|(name, value)| (name, Json::from(value.into()))));
 
     Json::object([
         ("lease_id", lease_id),
@@ -252,7 +242,10 @@ where
         ("renewable", Json::from(renewable)),
         (
             "data",
-            Json::object([("data", data), ("metadata", Json::object([("version", Json::from(1))]))]),
+            Json::object([
+                ("data", data),
+                ("metadata", Json::object([("version", Json::from(1))])),
+            ]),
         ),
     ])
 }
@@ -275,9 +268,7 @@ mod tests {
 
     #[tokio::test]
     async fn answers_a_read_from_the_script() {
-        let store = Fake::new()
-            .secret("secret/data/myapp", [("password", "s3cr3t")])
-            .store();
+        let store = Fake::new().secret("secret/data/myapp", [("password", "s3cr3t")]).store();
 
         let secret = store.read("secret/data/myapp").await.unwrap();
 

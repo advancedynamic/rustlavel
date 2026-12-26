@@ -303,9 +303,8 @@ mod tests {
 
     #[test]
     fn repeated_cookies_each_get_their_own_header() {
-        let response = Response::ok()
-            .with_cookie(Cookie::new("a", "1"))
-            .with_cookie(Cookie::new("b", "2"));
+        let response =
+            Response::ok().with_cookie(Cookie::new("a", "1")).with_cookie(Cookie::new("b", "2"));
         let wire = String::from_utf8(response.to_bytes(true)).unwrap();
 
         assert_eq!(wire.matches("set-cookie:").count(), 2);

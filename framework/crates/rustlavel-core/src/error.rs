@@ -74,9 +74,9 @@ impl Error {
                 "Look at `{file}` around line {line}. Every `@if`, `@foreach` and `@section` \
                  needs its matching `@end...`."
             )),
-            Error::Io(e) if e.kind() == std::io::ErrorKind::NotFound => {
-                Some("The file does not exist. Did you run `rustlavel new` in this directory?".into())
-            }
+            Error::Io(e) if e.kind() == std::io::ErrorKind::NotFound => Some(
+                "The file does not exist. Did you run `rustlavel new` in this directory?".into(),
+            ),
             Error::Io(e) if e.kind() == std::io::ErrorKind::AddrInUse => {
                 Some("That port is already in use. Try `rustlavel serve --port 8001`.".into())
             }
@@ -162,10 +162,8 @@ mod tests {
     /// that holds the problem instead of the problem.
     #[test]
     fn the_debug_form_is_the_sentence_not_the_struct() {
-        let error = Error::Io(std::io::Error::new(
-            std::io::ErrorKind::AddrInUse,
-            "Address already in use",
-        ));
+        let error =
+            Error::Io(std::io::Error::new(std::io::ErrorKind::AddrInUse, "Address already in use"));
         let shown = format!("{error:?}");
         assert_eq!(shown, format!("{error}"));
         assert!(!shown.contains("Io("), "the variant is leaking: {shown}");
@@ -175,11 +173,8 @@ mod tests {
 
     #[test]
     fn a_config_error_debugs_to_its_file_and_line() {
-        let error = Error::Config {
-            file: ".env".into(),
-            line: 4,
-            message: "expected KEY=value".into(),
-        };
+        let error =
+            Error::Config { file: ".env".into(), line: 4, message: "expected KEY=value".into() };
         assert_eq!(format!("{error:?}"), ".env:4: expected KEY=value");
     }
 }

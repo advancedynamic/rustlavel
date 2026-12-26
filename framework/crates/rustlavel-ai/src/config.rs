@@ -276,10 +276,7 @@ mod tests {
 
         // Even when a third party echoes it back at us.
         let echoed = "invalid key: sk-ant-super-secret (check your dashboard)";
-        assert_eq!(
-            key.scrub(echoed),
-            "invalid key: [redacted] (check your dashboard)"
-        );
+        assert_eq!(key.scrub(echoed), "invalid key: [redacted] (check your dashboard)");
         assert!(!key.scrub_error(Error::msg(echoed)).to_string().contains("super-secret"));
     }
 

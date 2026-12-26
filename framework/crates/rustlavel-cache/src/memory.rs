@@ -310,10 +310,7 @@ mod tests {
     async fn a_sweep_removes_entries_nobody_ever_reads_again() {
         let cache = MemoryStore::new();
         for i in 0..50 {
-            cache
-                .put(&format!("key-{i}"), Json::from(i), Duration::from_millis(20))
-                .await
-                .unwrap();
+            cache.put(&format!("key-{i}"), Json::from(i), Duration::from_millis(20)).await.unwrap();
         }
 
         tokio::time::sleep(Duration::from_millis(50)).await;
@@ -381,7 +378,10 @@ mod tests {
                     let key = format!("k-{}", (task_id * round) % 40);
                     match round % 4 {
                         0 => {
-                            cache.put(&key, Json::from(round), Duration::from_millis(5)).await.unwrap();
+                            cache
+                                .put(&key, Json::from(round), Duration::from_millis(5))
+                                .await
+                                .unwrap();
                         }
                         1 => {
                             let _ = cache.get(&key).await.unwrap();
@@ -420,9 +420,15 @@ mod tests {
     async fn increment_within_starts_the_clock_only_on_the_first_call() {
         let cache = MemoryStore::new();
 
-        assert_eq!(cache.increment_within("window", 1, Duration::from_millis(120)).await.unwrap(), 1);
+        assert_eq!(
+            cache.increment_within("window", 1, Duration::from_millis(120)).await.unwrap(),
+            1
+        );
         tokio::time::sleep(Duration::from_millis(60)).await;
-        assert_eq!(cache.increment_within("window", 1, Duration::from_millis(120)).await.unwrap(), 2);
+        assert_eq!(
+            cache.increment_within("window", 1, Duration::from_millis(120)).await.unwrap(),
+            2
+        );
 
         // If the second call had reset the TTL the counter would still be here.
         tokio::time::sleep(Duration::from_millis(90)).await;

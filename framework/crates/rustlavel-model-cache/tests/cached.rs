@@ -31,12 +31,12 @@
 //! which finished first.
 
 use rustlavel_cache::MemoryStore;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicUsize, Ordering};
 use rustlavel_db::prelude::*;
 use rustlavel_db::schema::Schema;
 use rustlavel_db::{Database, Value};
 use rustlavel_model_cache::{ModelCache, Region};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 macro_rules! database_url {
@@ -235,8 +235,7 @@ struct Widget4 {
 async fn a_result_set_over_the_limit_is_not_stored() {
     let url = database_url!();
     let db = fixture(&url, "mc_widgets5").await;
-    let cache = ModelCache::new(MemoryStore::new())
-        .region::<Widget5>(Region::new().max_rows(1));
+    let cache = ModelCache::new(MemoryStore::new()).region::<Widget5>(Region::new().max_rows(1));
 
     let all = cache.get::<Widget5>(&db, Widget5::query()).await.expect("first");
     assert_eq!(all.len(), 3);
@@ -314,7 +313,6 @@ struct Typed {
     ok: bool,
     missing: Option<String>,
 }
-
 
 /// **A cache miss must cost one query, not two.**
 ///

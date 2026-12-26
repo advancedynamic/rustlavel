@@ -298,10 +298,9 @@ mod tests {
 
     #[test]
     fn parses_a_providers_error_body() {
-        let body = Json::parse(
-            r#"{"error":"invalid_grant","error_description":"code already used"}"#,
-        )
-        .unwrap();
+        let body =
+            Json::parse(r#"{"error":"invalid_grant","error_description":"code already used"}"#)
+                .unwrap();
 
         let error = OAuthError::from_json(&body).unwrap();
         assert_eq!(error.code, OAuthErrorCode::InvalidGrant);

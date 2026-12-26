@@ -275,11 +275,8 @@ impl Broadcaster {
             present
         };
 
-        let announcement = envelope(
-            "presence.joined",
-            channel,
-            Json::object([("member", member.to_json())]),
-        );
+        let announcement =
+            envelope("presence.joined", channel, Json::object([("member", member.to_json())]));
         // Everyone but the joiner, who is getting the full roster instead.
         self.deliver(channel, &Message::json(&announcement), Some(id));
 
@@ -368,9 +365,7 @@ impl Broadcaster {
         self.lock()
             .channels
             .get(channel)
-            .map(|subscriptions| {
-                subscriptions.iter().filter_map(|s| s.member.clone()).collect()
-            })
+            .map(|subscriptions| subscriptions.iter().filter_map(|s| s.member.clone()).collect())
             .unwrap_or_default()
     }
 
@@ -391,9 +386,8 @@ impl Broadcaster {
             Command::Subscribe { channel, member } => {
                 let kind = kind_of(&channel);
                 if kind.is_gated() && !self.is_authorized(request, &channel).await {
-                    let _ = out
-                        .send(refusal(&channel, "not authorised to join this channel"))
-                        .await;
+                    let _ =
+                        out.send(refusal(&channel, "not authorised to join this channel")).await;
                     return;
                 }
 
@@ -409,7 +403,9 @@ impl Broadcaster {
                     };
 
                     let present = self.join(&channel, id, out.clone(), member);
-                    let _ = out.send(Message::json(&envelope("subscribed", &channel, Json::Null))).await;
+                    let _ = out
+                        .send(Message::json(&envelope("subscribed", &channel, Json::Null)))
+                        .await;
 
                     let roster = Json::object([(
                         "members",
@@ -421,7 +417,8 @@ impl Broadcaster {
                 }
 
                 self.subscribe(&channel, id, out.clone());
-                let _ = out.send(Message::json(&envelope("subscribed", &channel, Json::Null))).await;
+                let _ =
+                    out.send(Message::json(&envelope("subscribed", &channel, Json::Null))).await;
             }
             Command::Unsubscribe { channel } => {
                 self.unsubscribe(&channel, id);
@@ -485,19 +482,11 @@ impl Broadcaster {
 
 /// The one envelope shape every server-sent frame uses.
 pub fn envelope(event: &str, channel: &str, data: Json) -> Json {
-    Json::object([
-        ("event", Json::from(event)),
-        ("channel", Json::from(channel)),
-        ("data", data),
-    ])
+    Json::object([("event", Json::from(event)), ("channel", Json::from(channel)), ("data", data)])
 }
 
 fn refusal(channel: &str, reason: &str) -> Message {
-    Message::json(&envelope(
-        "error",
-        channel,
-        Json::object([("message", Json::from(reason))]),
-    ))
+    Message::json(&envelope("error", channel, Json::object([("message", Json::from(reason))])))
 }
 
 /// What a client asked for.
@@ -565,14 +554,12 @@ mod tests {
         broadcaster.subscribe("orders", broadcaster.reserve(), second);
         broadcaster.subscribe("invoices", broadcaster.reserve(), elsewhere);
 
-        let delivered = broadcaster
-            .broadcast("orders", "order.created", Json::object([("id", Json::from(7))]));
+        let delivered =
+            broadcaster.broadcast("orders", "order.created", Json::object([("id", Json::from(7))]));
 
         assert_eq!(delivered, 2);
-        let expected = Json::parse(
-            r#"{"channel":"orders","data":{"id":7},"event":"order.created"}"#,
-        )
-        .unwrap();
+        let expected =
+            Json::parse(r#"{"channel":"orders","data":{"id":7},"event":"order.created"}"#).unwrap();
         assert_eq!(next(&mut first_inbox), expected);
         assert_eq!(next(&mut second_inbox), expected);
         assert!(elsewhere_inbox.try_recv().is_err(), "other channels are untouched");
@@ -801,8 +788,18 @@ mod tests {
         let (leaving, _leaving_inbox) = channel(8);
         let leaving_id = broadcaster.reserve();
 
-        broadcaster.join("presence-chat", broadcaster.reserve(), watcher, Member::new("1", Json::Null));
-        broadcaster.join("presence-chat", leaving_id, leaving.clone(), Member::new("2", Json::Null));
+        broadcaster.join(
+            "presence-chat",
+            broadcaster.reserve(),
+            watcher,
+            Member::new("1", Json::Null),
+        );
+        broadcaster.join(
+            "presence-chat",
+            leaving_id,
+            leaving.clone(),
+            Member::new("2", Json::Null),
+        );
         broadcaster.subscribe("orders", leaving_id, leaving);
         let _ = watcher_inbox.try_recv(); // the join notice
 
@@ -890,9 +887,7 @@ mod tests {
     fn malformed_commands_say_what_was_wrong() {
         assert!(Command::parse("not json").unwrap_err().contains("valid JSON"));
         assert!(Command::parse("{}").unwrap_err().contains("`event`"));
-        assert!(
-            Command::parse(r#"{"event":"subscribe"}"#).unwrap_err().contains("`channel`")
-        );
+        assert!(Command::parse(r#"{"event":"subscribe"}"#).unwrap_err().contains("`channel`"));
         assert!(
             Command::parse(r#"{"event":"dance","channel":"orders"}"#)
                 .unwrap_err()
@@ -1004,10 +999,7 @@ mod tests {
         assert_eq!(broadcaster.subscribers("orders"), 0);
     }
 
-    async fn read_frame(
-        client: &mut tokio::io::DuplexStream,
-        buffer: &mut Vec<u8>,
-    ) -> Frame {
+    async fn read_frame(client: &mut tokio::io::DuplexStream, buffer: &mut Vec<u8>) -> Frame {
         loop {
             if let Some((frame, used)) = Frame::decode(buffer, Role::Client, 1 << 20).unwrap() {
                 buffer.drain(..used);

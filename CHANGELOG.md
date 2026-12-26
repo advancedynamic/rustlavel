@@ -3,6 +3,54 @@
 Notable changes, newest first. Versions follow crates.io; every crate in the
 workspace shares one number.
 
+## Unreleased
+
+### Added
+
+- **`Authorization`, and a validation entry point that requires one.**
+  `validate_authorized(request, authorization, rules)` and
+  `Validator::authorized(request, authorization)` take who may submit the form
+  as an argument, so leaving it out is a compile error. `Authorization::anyone()`
+  marks a form as open, `Authorization::check(|request| ..)` asks the
+  application, and `Authorization::nobody()` refuses everyone. The check runs
+  before the rules: a refused caller gets `403` and no field messages, and a
+  browser is not redirected back to the form. A refusal is `Errors::forbidden()`,
+  so `attempt` and `?` handle it like a validation failure.
+- **`Request::ip_network()`** returns the client's address for IPv4 and its `/64`
+  for IPv6. An IPv4-mapped address is converted back to IPv4 first.
+- **`DriverConnection::ping`** (provided, so existing drivers compile unchanged)
+  and `Pool::set_ping_after`.
+
+### Changed
+
+- **The pool pings a connection that has been idle for more than a second**
+  before handing it out, and replaces it if it does not answer within five
+  seconds. Before this, a connection that died in the pool failed the first
+  query run on it. Connections reused within a second are not pinged.
+- **`Database::begin` retries once on a new connection** if the first statement
+  finds the connection dead. Nothing else is retried: a statement that fails
+  partway may already have been applied, and running it again would apply it
+  twice.
+- **`Throttle` keys on the client's network instead of its address.** An IPv6
+  client that changed the low half of its address used to get a fresh allowance
+  each time. Clients that share a `/64` now share a limit.
+- The auth kit's login-failure counters and the microservices kit's gateway
+  limiter use the same key. Projects pick this up through `rustlavel upgrade`.
+- `make:crud` writes `validate_authorized(.., Authorization::anyone(), ..)` and
+  a comment saying `anyone()` is only right while the routes are open.
+
+### Internal
+
+- `check-features.sh` and a CI job that checks the meta-crate with each feature
+  alone and every crate by itself. CI built only `--all-features` before. All 77
+  configurations compile today.
+
+### Deprecated
+
+- `validate` and `Validator::from_request`. They still work. They take no
+  `Authorization`, so a form validated through them records nobody's decision
+  about who may submit it.
+
 ## 0.9.1 — 2026-11-01
 
 A scaffolding change; no API changes, so `rustlavel = "0.9"` picks it up on its

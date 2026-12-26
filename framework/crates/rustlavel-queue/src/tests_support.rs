@@ -93,10 +93,7 @@ impl Job for CountingJob {
     const NAME: &'static str = "counting";
 
     fn payload(&self) -> Json {
-        Json::object([
-            ("counter", Json::from(self.counter.id())),
-            ("step", Json::from(self.step)),
-        ])
+        Json::object([("counter", Json::from(self.counter.id())), ("step", Json::from(self.step))])
     }
 
     fn from_payload(payload: &Json) -> Result<Self> {

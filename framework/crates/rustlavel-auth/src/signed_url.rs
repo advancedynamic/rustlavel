@@ -255,7 +255,10 @@ mod tests {
         let signed = signer.sign("/downloads/42?user=7", None);
 
         assert_eq!(signer.verify(&signed.replace("/42", "/43")), Err(SignatureError::Invalid));
-        assert_eq!(signer.verify(&signed.replace("user=7", "user=8")), Err(SignatureError::Invalid));
+        assert_eq!(
+            signer.verify(&signed.replace("user=7", "user=8")),
+            Err(SignatureError::Invalid)
+        );
         assert_eq!(
             signer.verify(&format!("{signed}&admin=1")),
             Err(SignatureError::Invalid),
@@ -298,8 +301,8 @@ mod tests {
         let expired_at = unix_now() - 1;
         let stale = signer.sign("/reset/token", Some(expired_at));
 
-        let extended =
-            stale.replace(&format!("expires={expired_at}"), &format!("expires={}", unix_now() + 999));
+        let extended = stale
+            .replace(&format!("expires={expired_at}"), &format!("expires={}", unix_now() + 999));
 
         // Not `Expired` — the signature no longer matches, which is the point.
         assert_eq!(signer.verify(&extended), Err(SignatureError::Invalid));

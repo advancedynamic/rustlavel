@@ -181,7 +181,8 @@ impl DatabaseConfig {
             }
         }
 
-        for (key, value) in query.into_iter().flat_map(|q| q.split('&')).filter_map(|p| p.split_once('='))
+        for (key, value) in
+            query.into_iter().flat_map(|q| q.split('&')).filter_map(|p| p.split_once('='))
         {
             match key {
                 "application_name" => config.application_name = decode(value),
@@ -238,13 +239,15 @@ impl DatabaseConfig {
     /// Read from the application config, falling back to `DATABASE_URL`.
     pub fn from_app_config(config: &Config) -> Result<Self> {
         if let Some(url) = config.get("database.url").and_then(|v| v.as_str().map(str::to_string))
-            && !url.is_empty() {
-                return DatabaseConfig::from_url(&url);
-            }
+            && !url.is_empty()
+        {
+            return DatabaseConfig::from_url(&url);
+        }
         if let Ok(url) = std::env::var("DATABASE_URL")
-            && !url.is_empty() {
-                return DatabaseConfig::from_url(&url);
-            }
+            && !url.is_empty()
+        {
+            return DatabaseConfig::from_url(&url);
+        }
 
         let mut settings = DatabaseConfig {
             driver: config.string("database.driver", "postgres"),
@@ -279,12 +282,14 @@ fn decode(value: &str) -> String {
     let mut out = Vec::with_capacity(bytes.len());
     let mut index = 0;
     while index < bytes.len() {
-        if bytes[index] == b'%' && index + 2 < bytes.len()
-            && let Ok(byte) = u8::from_str_radix(&value[index + 1..index + 3], 16) {
-                out.push(byte);
-                index += 3;
-                continue;
-            }
+        if bytes[index] == b'%'
+            && index + 2 < bytes.len()
+            && let Ok(byte) = u8::from_str_radix(&value[index + 1..index + 3], 16)
+        {
+            out.push(byte);
+            index += 3;
+            continue;
+        }
         out.push(bytes[index]);
         index += 1;
     }
@@ -297,7 +302,8 @@ mod tests {
 
     #[test]
     fn parses_a_full_url() {
-        let config = DatabaseConfig::from_url("postgres://ada:hunter2@db.internal:6543/blog").unwrap();
+        let config =
+            DatabaseConfig::from_url("postgres://ada:hunter2@db.internal:6543/blog").unwrap();
 
         assert_eq!(config.user, "ada");
         assert_eq!(config.password, "hunter2");
@@ -324,9 +330,10 @@ mod tests {
 
     #[test]
     fn reads_query_parameters() {
-        let config =
-            DatabaseConfig::from_url("postgres://host/blog?application_name=worker&max_connections=25")
-                .unwrap();
+        let config = DatabaseConfig::from_url(
+            "postgres://host/blog?application_name=worker&max_connections=25",
+        )
+        .unwrap();
 
         assert_eq!(config.application_name, "worker");
         assert_eq!(config.max_connections, 25);
@@ -360,10 +367,7 @@ mod tests {
             ("mysql://host/b", "mysql"),
             ("sqlserver://host/b", "sqlserver"),
         ] {
-            assert_eq!(
-                DatabaseConfig::from_url(url).unwrap().dialect().unwrap().name(),
-                dialect
-            );
+            assert_eq!(DatabaseConfig::from_url(url).unwrap().dialect().unwrap().name(), dialect);
         }
     }
 

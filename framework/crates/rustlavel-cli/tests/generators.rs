@@ -75,7 +75,8 @@ fn scaffold(name: &str) -> PathBuf {
 #[test]
 fn make_crud_writes_every_file_the_resource_needs() {
     let app = scaffold("crud-files");
-    let output = run_ok(&app, &["make:crud", "Post", "--fields", "title:string,body:text,published:bool"]);
+    let output =
+        run_ok(&app, &["make:crud", "Post", "--fields", "title:string,body:text,published:bool"]);
 
     for path in [
         "src/models/post.rs",
@@ -138,7 +139,10 @@ fn make_crud_keeps_the_model_the_migration_and_the_form_in_step() {
     }
     assert!(controller.contains("(\"title\", \"required|string|max:255\"),"), "{controller}");
     assert!(controller.contains("(\"email\", \"nullable|string|max:255\"),"), "{controller}");
-    assert!(controller.contains("validate(&mut req, RULES).await"), "{controller}");
+    assert!(
+        controller.contains("validate_authorized(&mut req, Authorization::anyone(), RULES).await"),
+        "{controller}"
+    );
 
     let form = read(&app.join("resources/views/posts/form.rl.html"));
     for column in ["title", "body", "published", "views", "email"] {
@@ -170,8 +174,14 @@ fn make_crud_registers_the_migration_declares_the_modules_and_wires_the_routes()
     assert!(read(&app.join("src/controllers/mod.rs")).contains("pub mod post_controller;"));
 
     let routes = read(&app.join("src/routes/web.rs"));
-    assert!(routes.contains("use crate::controllers::post_controller::PostController;"), "{routes}");
-    assert!(routes.contains("r.get(\"/posts\", PostController::index).name(\"posts.index\");"), "{routes}");
+    assert!(
+        routes.contains("use crate::controllers::post_controller::PostController;"),
+        "{routes}"
+    );
+    assert!(
+        routes.contains("r.get(\"/posts\", PostController::index).name(\"posts.index\");"),
+        "{routes}"
+    );
     assert!(routes.contains("r.post(\"/posts/{id}/delete\", PostController::destroy)"), "{routes}");
     // The routes go inside the function, not after it.
     let inserted = routes.find("PostController::index").expect("the route");
@@ -228,7 +238,10 @@ fn make_crud_extends_a_layout_the_project_already_has() {
     run_ok(&app, &["make:crud", "Post", "--fields", "title:string"]);
 
     assert_eq!(read(&layout), "MINE @yield(\"content\")\n", "the layout was overwritten");
-    assert!(read(&app.join("resources/views/posts/index.rl.html")).contains("@extends(\"layouts.app\")"));
+    assert!(
+        read(&app.join("resources/views/posts/index.rl.html"))
+            .contains("@extends(\"layouts.app\")")
+    );
 }
 
 #[test]
@@ -244,7 +257,8 @@ fn make_package_writes_a_publishable_crate() {
     assert!(package.join("README.md").exists());
 
     let manifest = read(&package.join("Cargo.toml"));
-    for required in ["name = \"rustlavel-audit\"", "description = ", "license = ", "repository = "] {
+    for required in ["name = \"rustlavel-audit\"", "description = ", "license = ", "repository = "]
+    {
         assert!(manifest.contains(required), "the manifest is missing {required}:\n{manifest}");
     }
 

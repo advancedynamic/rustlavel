@@ -19,8 +19,8 @@ use crate::recorder::Recorder;
 use crate::routes;
 use crate::store::{DEFAULT_CAPACITY, Store};
 use rustlavel_core::{Config, events};
-use rustlavel_http::plugin::{Plugin, Setup};
 use rustlavel_http::Router;
+use rustlavel_http::plugin::{Plugin, Setup};
 use std::path::PathBuf;
 
 /// Where the dashboard lives when nothing says otherwise.
@@ -127,11 +127,12 @@ impl Telescope {
         let mount = normalise_mount(
             self.mount.clone().unwrap_or_else(|| config.string("telescope.route", DEFAULT_MOUNT)),
         );
-        let capacity = self
-            .capacity
-            .unwrap_or_else(|| config.int("telescope.limit", DEFAULT_CAPACITY as i64).max(1) as usize);
-        let slow_ms =
-            self.slow_ms.unwrap_or_else(|| config.int("telescope.slow_ms", DEFAULT_SLOW_MS as i64) as f64);
+        let capacity = self.capacity.unwrap_or_else(|| {
+            config.int("telescope.limit", DEFAULT_CAPACITY as i64).max(1) as usize
+        });
+        let slow_ms = self
+            .slow_ms
+            .unwrap_or_else(|| config.int("telescope.slow_ms", DEFAULT_SLOW_MS as i64) as f64);
         let file = self.file.clone().or_else(|| {
             let configured = config.string("telescope.path", "");
             (!configured.is_empty()).then(|| PathBuf::from(configured))
@@ -389,8 +390,10 @@ mod tests {
         let _ = std::fs::remove_file(&path);
 
         let mut first = Router::new();
-        let store =
-            Telescope::new().persist_to(&path).install(&mut first, &config_for("local")).expect("mounted");
+        let store = Telescope::new()
+            .persist_to(&path)
+            .install(&mut first, &config_for("local"))
+            .expect("mounted");
         Event::new("log").with("message", "from the previous run").dispatch();
         Event::new("http.request")
             .with("method", "GET")
@@ -410,8 +413,10 @@ mod tests {
         }
 
         let mut second = Router::new();
-        let restored =
-            Telescope::new().persist_to(&path).install(&mut second, &config_for("local")).expect("mounted");
+        let restored = Telescope::new()
+            .persist_to(&path)
+            .install(&mut second, &config_for("local"))
+            .expect("mounted");
 
         assert_eq!(restored.len(), 2);
         let entries = restored.entries(&Default::default());

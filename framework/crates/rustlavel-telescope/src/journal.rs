@@ -64,9 +64,8 @@ impl Journal {
         // A plain thread rather than a tokio task: the plugin registers during
         // boot, which may be outside a runtime, and this work is blocking file
         // I/O that has no business on an async executor anyway.
-        let spawned = std::thread::Builder::new()
-            .name("telescope-journal".to_string())
-            .spawn(move || {
+        let spawned =
+            std::thread::Builder::new().name("telescope-journal".to_string()).spawn(move || {
                 // Blocks on the channel, so an idle application costs nothing.
                 while let Ok(entry) = rx.recv() {
                     let mut batch = vec![entry];
@@ -157,7 +156,8 @@ mod tests {
     use rustlavel_core::Event;
 
     fn temp_path(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("rustlavel-telescope-tests-{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("rustlavel-telescope-tests-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("temp dir");
         let path = dir.join(name);
         let _ = std::fs::remove_file(&path);

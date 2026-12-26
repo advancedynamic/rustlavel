@@ -89,10 +89,7 @@ pub async fn validate(
 
     let client_id = params.required("client_id").map_err(Refusal::Local)?;
     let client = server.client(client_id).await.ok_or_else(|| {
-        Refusal::Local(OAuthError::because(
-            OAuthErrorCode::InvalidClient,
-            "unknown client_id",
-        ))
+        Refusal::Local(OAuthError::because(OAuthErrorCode::InvalidClient, "unknown client_id"))
     })?;
 
     // Required unconditionally, even for a client with a single registered URI
@@ -292,16 +289,12 @@ async fn issue(
     user_id: &str,
 ) -> Response {
     let plaintext = generate_token();
-    let record = AuthorizationCode::issued(
-        &plaintext,
-        server.now(),
-        server.settings().code_ttl,
-    )
-    .for_client(&authorization.client.id)
-    .for_user(user_id)
-    .redirecting_to(&authorization.redirect_uri)
-    .granting(authorization.scopes.clone())
-    .challenged(&authorization.challenge, authorization.challenge_method);
+    let record = AuthorizationCode::issued(&plaintext, server.now(), server.settings().code_ttl)
+        .for_client(&authorization.client.id)
+        .for_user(user_id)
+        .redirecting_to(&authorization.redirect_uri)
+        .granting(authorization.scopes.clone())
+        .challenged(&authorization.challenge, authorization.challenge_method);
 
     if let Err(error) = server.codes().store(record).await {
         rustlavel_core::error!("oauth: could not store the authorization code: {error}");
@@ -395,7 +388,9 @@ mod tests {
     async fn an_unknown_client_is_refused_on_our_own_page() {
         // Nothing is redirected: at this point the redirect URI has not been
         // checked against anything, so it is the attacker's to choose.
-        let error = local(refuse("response_type=code&client_id=ghost&redirect_uri=https://evil.test/cb").await);
+        let error = local(
+            refuse("response_type=code&client_id=ghost&redirect_uri=https://evil.test/cb").await,
+        );
         assert_eq!(error.code, OAuthErrorCode::InvalidClient);
     }
 

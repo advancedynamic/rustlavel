@@ -73,7 +73,8 @@ pub fn presented(request: &Request, params: &Params) -> Result<Credentials, OAut
 /// Decode `Authorization: Basic ...`, per RFC 6749 §2.3.1.
 fn basic_auth(request: &Request) -> Result<Option<Credentials>, OAuthError> {
     let Some(header) = request.header("authorization") else { return Ok(None) };
-    let Some(encoded) = header.strip_prefix("Basic ").or_else(|| header.strip_prefix("basic ")) else {
+    let Some(encoded) = header.strip_prefix("Basic ").or_else(|| header.strip_prefix("basic "))
+    else {
         return Ok(None);
     };
 
@@ -301,12 +302,14 @@ mod tests {
         // anyone who asks.
         let server = server();
 
-        let unknown = authenticate(&server, &Credentials { id: "ghost".into(), secret: Some("x".into()) })
-            .await
-            .unwrap_err();
-        let wrong = authenticate(&server, &Credentials { id: "web".into(), secret: Some("x".into()) })
-            .await
-            .unwrap_err();
+        let unknown =
+            authenticate(&server, &Credentials { id: "ghost".into(), secret: Some("x".into()) })
+                .await
+                .unwrap_err();
+        let wrong =
+            authenticate(&server, &Credentials { id: "web".into(), secret: Some("x".into()) })
+                .await
+                .unwrap_err();
 
         assert_eq!(unknown.code, wrong.code);
         assert_eq!(unknown.description, wrong.description);
@@ -316,7 +319,9 @@ mod tests {
     async fn a_public_client_authenticates_by_id_alone_but_may_not_send_a_secret() {
         let server = server();
 
-        assert!(authenticate(&server, &Credentials { id: "spa".into(), secret: None }).await.is_ok());
+        assert!(
+            authenticate(&server, &Credentials { id: "spa".into(), secret: None }).await.is_ok()
+        );
 
         let error =
             authenticate(&server, &Credentials { id: "spa".into(), secret: Some("x".into()) })

@@ -1,8 +1,8 @@
 //! Choosing a locale per request.
 
 use crate::Translator;
-use rustlavel_http::{Middleware, Next, Request, Response};
 use rustlavel_http::handler::BoxFuture;
+use rustlavel_http::{Middleware, Next, Request, Response};
 
 /// The locale chosen for this request, attached for handlers and views to read.
 #[derive(Debug, Clone)]
@@ -21,11 +21,7 @@ pub struct DetectLocale {
 
 impl DetectLocale {
     pub fn new(translator: Translator) -> Self {
-        DetectLocale {
-            translator,
-            parameter: "lang".to_string(),
-            cookie: "locale".to_string(),
-        }
+        DetectLocale { translator, parameter: "lang".to_string(), cookie: "locale".to_string() }
     }
 
     pub fn parameter(mut self, name: &str) -> Self {
@@ -40,19 +36,22 @@ impl DetectLocale {
 
     fn detect(&self, request: &Request) -> String {
         if let Some(locale) = request.query(&self.parameter)
-            && self.translator.has_locale(locale) {
-                return locale.to_string();
-            }
+            && self.translator.has_locale(locale)
+        {
+            return locale.to_string();
+        }
 
         if let Some(locale) = request.cookie(&self.cookie)
-            && self.translator.has_locale(&locale) {
-                return locale;
-            }
+            && self.translator.has_locale(&locale)
+        {
+            return locale;
+        }
 
         if let Some(header) = request.header("accept-language")
-            && let Some(locale) = best_match(header, &self.translator.locales()) {
-                return locale;
-            }
+            && let Some(locale) = best_match(header, &self.translator.locales())
+        {
+            return locale;
+        }
 
         self.translator.default_locale()
     }
@@ -139,7 +138,12 @@ mod tests {
 
     #[tokio::test]
     async fn an_explicit_query_parameter_wins() {
-        app().get("/?lang=id").await.assert_ok().assert_see("Halo").assert_header("content-language", "id");
+        app()
+            .get("/?lang=id")
+            .await
+            .assert_ok()
+            .assert_see("Halo")
+            .assert_header("content-language", "id");
     }
 
     #[tokio::test]
@@ -153,7 +157,10 @@ mod tests {
     #[tokio::test]
     async fn the_accept_language_header_is_the_last_resort() {
         app()
-            .send(Request::new(Method::Get, "/").with_header("accept-language", "id-ID,id;q=0.9,en;q=0.5"))
+            .send(
+                Request::new(Method::Get, "/")
+                    .with_header("accept-language", "id-ID,id;q=0.9,en;q=0.5"),
+            )
             .await
             .assert_see("Halo");
     }

@@ -87,10 +87,7 @@ pub fn log(level: Level, message: impl AsRef<str>) {
         }
     }
 
-    Event::new("log")
-        .with("level", level.as_str())
-        .with("message", message)
-        .dispatch();
+    Event::new("log").with("level", level.as_str()).with("message", message).dispatch();
 }
 
 fn unix_seconds() -> f64 {

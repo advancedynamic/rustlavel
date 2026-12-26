@@ -72,7 +72,10 @@ impl Transcriber for Whisper {
         &self.model
     }
 
-    fn transcribe<'a>(&'a self, request: &'a TranscribeRequest) -> BoxFuture<'a, Result<Transcript>> {
+    fn transcribe<'a>(
+        &'a self,
+        request: &'a TranscribeRequest,
+    ) -> BoxFuture<'a, Result<Transcript>> {
         Box::pin(async move {
             if request.diarize {
                 return Err(Error::msg(
@@ -92,10 +95,12 @@ impl Transcriber for Whisper {
             if let Some(prompt) = &request.prompt {
                 form = form.text("prompt", prompt);
             }
-            let (content_type, body) =
-                form.file("file", &request.audio.file_name, &request.audio.mime, &request.audio.bytes).finish();
+            let (content_type, body) = form
+                .file("file", &request.audio.file_name, &request.audio.mime, &request.audio.bytes)
+                .finish();
 
-            let mut http = self.client.post(self.endpoint()).header("content-type", &content_type).body(body);
+            let mut http =
+                self.client.post(self.endpoint()).header("content-type", &content_type).body(body);
             if !self.key.is_empty() {
                 http = http.bearer(self.key.expose());
             }
@@ -248,7 +253,8 @@ mod tests {
 
     #[tokio::test]
     async fn sends_a_multipart_request_with_word_timestamps_asked_for() {
-        let fake = Fake::new().on("*/v1/audio/transcriptions", FakeResponse::json(Json::parse(ANSWER).unwrap()));
+        let fake = Fake::new()
+            .on("*/v1/audio/transcriptions", FakeResponse::json(Json::parse(ANSWER).unwrap()));
         let client = Client::new().faking(fake);
         let whisper = Whisper::new("sk-test").client(client.clone());
         let speech = Transcription::new(whisper);
@@ -287,9 +293,15 @@ mod tests {
     async fn a_local_server_gets_no_authorization_header_and_its_own_model() {
         let fake = Fake::new().fallback(FakeResponse::json(Json::parse(ANSWER).unwrap()));
         let client = Client::new().faking(fake);
-        let whisper = Whisper::local("http://whisper.internal:8000/").model("Systran/faster-whisper-large-v3").client(client.clone());
+        let whisper = Whisper::local("http://whisper.internal:8000/")
+            .model("Systran/faster-whisper-large-v3")
+            .client(client.clone());
 
-        let transcript = Transcription::new(whisper).transcribe(Audio::new(vec![9], "a.wav")).run().await.unwrap();
+        let transcript = Transcription::new(whisper)
+            .transcribe(Audio::new(vec![9], "a.wav"))
+            .run()
+            .await
+            .unwrap();
         assert_eq!(transcript.model, "Systran/faster-whisper-large-v3");
 
         let sent = client.fake().unwrap().recorded().remove(0);
@@ -302,17 +314,25 @@ mod tests {
     async fn asking_whisper_for_speakers_is_refused_before_any_upload() {
         let client = Client::new().faking(Fake::new());
         let speech = Transcription::new(Whisper::new("k").client(client.clone()));
-        let error = speech.transcribe(Audio::new(vec![1], "a.mp3")).diarize().run().await.unwrap_err().to_string();
+        let error = speech
+            .transcribe(Audio::new(vec![1], "a.mp3"))
+            .diarize()
+            .run()
+            .await
+            .unwrap_err()
+            .to_string();
         assert!(error.contains("deepgram"), "{error}");
         assert_eq!(client.fake().unwrap().count(), 0, "the audio was uploaded anyway");
     }
 
     #[tokio::test]
     async fn an_error_body_never_carries_the_key() {
-        let fake = Fake::new().fallback(FakeResponse::text("invalid key sk-secret-123").status(401));
+        let fake =
+            Fake::new().fallback(FakeResponse::text("invalid key sk-secret-123").status(401));
         let client = Client::new().faking(fake);
         let speech = Transcription::new(Whisper::new("sk-secret-123").client(client));
-        let error = speech.transcribe(Audio::new(vec![1], "a.mp3")).run().await.unwrap_err().to_string();
+        let error =
+            speech.transcribe(Audio::new(vec![1], "a.mp3")).run().await.unwrap_err().to_string();
         assert!(!error.contains("sk-secret-123"), "{error}");
     }
 }

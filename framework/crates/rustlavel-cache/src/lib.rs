@@ -142,10 +142,7 @@ mod tests {
         assert_eq!(cached, Json::from("first"));
 
         // remember_forever likewise.
-        cache
-            .remember_forever("remembered-forever", || async { Ok(Json::from(7)) })
-            .await
-            .unwrap();
+        cache.remember_forever("remembered-forever", || async { Ok(Json::from(7)) }).await.unwrap();
         assert_eq!(cache.ttl("remembered-forever").await.unwrap(), None);
 
         // pull returns the value and leaves nothing behind.
@@ -175,8 +172,8 @@ mod tests {
     async fn the_file_driver_satisfies_the_cache_contract() {
         // Its own directory: the contract calls `flush`, which would wipe a
         // concurrently running test sharing the same one.
-        let directory = std::env::temp_dir()
-            .join(format!("rustlavel-cache-contract-{}", std::process::id()));
+        let directory =
+            std::env::temp_dir().join(format!("rustlavel-cache-contract-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&directory);
 
         assert_cache_contract(&FileStore::new(&directory).unwrap()).await;

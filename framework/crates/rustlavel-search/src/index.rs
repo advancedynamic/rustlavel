@@ -441,9 +441,8 @@ mod tests {
 
     #[test]
     fn a_nested_field_carries_its_own_properties() {
-        let field = Field::nested()
-            .field("street", Field::text())
-            .field("postcode", Field::keyword());
+        let field =
+            Field::nested().field("street", Field::text()).field("postcode", Field::keyword());
 
         assert_eq!(
             field.json().to_string(),
@@ -473,11 +472,11 @@ mod tests {
 
     #[tokio::test]
     async fn creating_an_index_puts_the_body_at_the_index_url() {
-        let client = SearchClient::new("http://localhost:9200").faking(
-            Fake::new().fallback(FakeResponse::json(json(
+        let client = SearchClient::new("http://localhost:9200").faking(Fake::new().fallback(
+            FakeResponse::json(json(
                 r#"{"acknowledged":true,"shards_acknowledged":true,"index":"posts"}"#,
-            ))),
-        );
+            )),
+        ));
 
         client
             .create_index("posts", &IndexDefinition::new().field("title", Field::text()))
@@ -544,10 +543,7 @@ mod tests {
         // The settings are ignored rather than sent: `_mapping` answers 400 for
         // a body containing them.
         client
-            .put_mapping(
-                "posts",
-                &IndexDefinition::new().shards(3).field("summary", Field::text()),
-            )
+            .put_mapping("posts", &IndexDefinition::new().shards(3).field("summary", Field::text()))
             .await
             .unwrap();
 

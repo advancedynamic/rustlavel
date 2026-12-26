@@ -81,13 +81,13 @@ impl Settings {
     pub fn from_config(config: &Config) -> Settings {
         let defaults = Settings::default();
         Settings {
-            issuer: config.string(
-                "oauth.issuer",
-                &config.string("app.url", &defaults.issuer),
-            ),
+            issuer: config.string("oauth.issuer", &config.string("app.url", &defaults.issuer)),
             mount: normalise_mount(config.string("oauth.route", &defaults.mount)),
             login_path: config.string("oauth.login", &defaults.login_path),
-            code_ttl: positive(config.int("oauth.code_ttl", defaults.code_ttl as i64), defaults.code_ttl),
+            code_ttl: positive(
+                config.int("oauth.code_ttl", defaults.code_ttl as i64),
+                defaults.code_ttl,
+            ),
             code_retention: defaults.code_retention,
             access_ttl: positive(
                 config.int("oauth.access_ttl", defaults.access_ttl as i64),
@@ -317,9 +317,9 @@ impl AuthorizationServer {
     /// log — a family revocation always means a credential leaked somewhere.
     pub async fn revoke_family(&self, family: &str, why: &str) {
         match self.tokens.revoke_family(family).await {
-            Ok(revoked) => rustlavel_core::warn!(
-                "oauth: revoked {revoked} token(s) in family {family}: {why}"
-            ),
+            Ok(revoked) => {
+                rustlavel_core::warn!("oauth: revoked {revoked} token(s) in family {family}: {why}")
+            }
             Err(error) => {
                 rustlavel_core::error!("oauth: could not revoke family {family}: {error}")
             }
@@ -332,7 +332,10 @@ impl AuthorizationServer {
     /// to do differently for "expired" than for "never existed", and telling
     /// the two apart is exactly what an attacker probing with guessed tokens
     /// would like to know.
-    pub async fn validate_bearer(&self, presented: &str) -> std::result::Result<AccessToken, OAuthError> {
+    pub async fn validate_bearer(
+        &self,
+        presented: &str,
+    ) -> std::result::Result<AccessToken, OAuthError> {
         let unusable = || {
             OAuthError::because(
                 rustlavel_oauth::OAuthErrorCode::InvalidToken,

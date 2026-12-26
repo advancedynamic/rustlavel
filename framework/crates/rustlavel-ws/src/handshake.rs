@@ -76,9 +76,7 @@ impl HandshakeError {
             HandshakeError::NotAGet(method) => {
                 format!("a WebSocket handshake must be a GET, not a {method}")
             }
-            HandshakeError::MissingUpgrade => {
-                "missing the `Upgrade: websocket` header".to_string()
-            }
+            HandshakeError::MissingUpgrade => "missing the `Upgrade: websocket` header".to_string(),
             HandshakeError::NotWebSocket(value) => {
                 format!("`Upgrade` was `{value}`, expected `websocket`")
             }
@@ -341,10 +339,7 @@ mod tests {
 
         assert_eq!(handshake.offered, ["soap", "chat", "superchat"]);
         assert_eq!(handshake.protocol.as_deref(), Some("superchat"));
-        assert_eq!(
-            response(&handshake).headers.get("sec-websocket-protocol"),
-            Some("superchat")
-        );
+        assert_eq!(response(&handshake).headers.get("sec-websocket-protocol"), Some("superchat"));
     }
 
     #[test]

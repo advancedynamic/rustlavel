@@ -168,10 +168,9 @@ mod tests {
     fn an_error_body_is_an_error_even_with_a_200() {
         // GitHub does exactly this. Trusting the status code would hand the
         // caller a TokenResponse with no token in it.
-        let body = Json::parse(
-            r#"{"error":"bad_verification_code","error_description":"expired"}"#,
-        )
-        .unwrap();
+        let body =
+            Json::parse(r#"{"error":"bad_verification_code","error_description":"expired"}"#)
+                .unwrap();
 
         let error = TokenResponse::from_json(&body).unwrap_err();
         assert!(error.to_string().contains("expired"));

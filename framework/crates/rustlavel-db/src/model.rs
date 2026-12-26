@@ -70,11 +70,7 @@ pub trait ModelExt: Model {
         async move {
             let described = format!("{:?}", key);
             Self::find(db, key).await?.ok_or_else(|| {
-                Error::msg(format!(
-                    "no {} with {} = {described}",
-                    Self::TABLE,
-                    Self::PRIMARY_KEY
-                ))
+                Error::msg(format!("no {} with {} = {described}", Self::TABLE, Self::PRIMARY_KEY))
             })
         }
     }
@@ -87,7 +83,10 @@ pub trait ModelExt: Model {
         async move { Self::hydrate(&query.get(db).await?) }
     }
 
-    fn first(db: &Database, query: QueryBuilder) -> impl Future<Output = Result<Option<Self>>> + Send
+    fn first(
+        db: &Database,
+        query: QueryBuilder,
+    ) -> impl Future<Output = Result<Option<Self>>> + Send
     where
         Self: Send,
     {
@@ -132,10 +131,7 @@ pub trait ModelExt: Model {
             let borrowed: Vec<(&str, Value)> =
                 values.iter().map(|(name, value)| (*name, value.clone())).collect();
 
-            Self::query()
-                .filter(Self::PRIMARY_KEY, self.key())
-                .update(db, &borrowed)
-                .await
+            Self::query().filter(Self::PRIMARY_KEY, self.key()).update(db, &borrowed).await
         }
     }
 
@@ -151,14 +147,10 @@ pub trait ModelExt: Model {
     where
         Self: Sync,
     {
-        let mut fields: Vec<(String, Json)> = vec![(
-            Self::PRIMARY_KEY.to_string(),
-            Json::from(self.key().into()),
-        )];
+        let mut fields: Vec<(String, Json)> =
+            vec![(Self::PRIMARY_KEY.to_string(), Json::from(self.key().into()))];
         fields.extend(
-            self.values()
-                .into_iter()
-                .map(|(name, value)| (name.to_string(), Json::from(value))),
+            self.values().into_iter().map(|(name, value)| (name.to_string(), Json::from(value))),
         );
         Json::object(fields)
     }
@@ -175,11 +167,7 @@ impl<T: Model> ModelExt for T {}
 /// let users = User::all(&db).await?;
 /// let posts = has_many::<User, Post>(&db, &users, "user_id").await?;
 /// ```
-pub async fn has_many<P, C>(
-    db: &Database,
-    parents: &[P],
-    foreign_key: &str,
-) -> Result<Vec<Vec<C>>>
+pub async fn has_many<P, C>(db: &Database, parents: &[P], foreign_key: &str) -> Result<Vec<Vec<C>>>
 where
     P: Model,
     C: Model,
@@ -284,11 +272,7 @@ mod tests {
         const COLUMNS: &'static str = "\"id\", \"name\", \"email\"";
 
         fn from_row(row: &Row) -> Result<Self> {
-            Ok(User {
-                id: row.get("id")?,
-                name: row.get("name")?,
-                email: row.get("email")?,
-            })
+            Ok(User { id: row.get("id")?, name: row.get("name")?, email: row.get("email")? })
         }
 
         fn key(&self) -> i64 {
