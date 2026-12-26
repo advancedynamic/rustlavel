@@ -7,7 +7,9 @@
 use crate::completion::{Completion, StopReason, ToolCall, Usage};
 use crate::config::{OLLAMA_BASE_URL, OLLAMA_DEFAULT_MODEL};
 use crate::message::{Content, Role};
-use crate::provider::{BoxFuture, Decoder, Provider, StreamDelta, TextStream, record_call, token_count};
+use crate::provider::{
+    BoxFuture, Decoder, Provider, StreamDelta, TextStream, record_call, token_count,
+};
 use crate::request::Request;
 use rustlavel_client::Client;
 use rustlavel_core::{Error, Json, Result};
@@ -84,10 +86,8 @@ impl Provider for Ollama {
 pub fn body(request: &Request, stream: bool) -> Json {
     let mut messages: Vec<Json> = Vec::new();
     if let Some(system) = request.effective_system() {
-        messages.push(Json::object([
-            ("role", Json::from("system")),
-            ("content", Json::from(system)),
-        ]));
+        messages
+            .push(Json::object([("role", Json::from("system")), ("content", Json::from(system))]));
     }
     messages.extend(request.dialogue().map(message));
 
@@ -161,10 +161,7 @@ fn message(message: &crate::message::Message) -> Json {
         _ => "user",
     };
 
-    let mut object = vec![
-        ("role", Json::from(role)),
-        ("content", Json::from(message.text())),
-    ];
+    let mut object = vec![("role", Json::from(role)), ("content", Json::from(message.text()))];
 
     let tool_calls: Vec<Json> = message
         .tool_uses()
@@ -227,10 +224,7 @@ pub fn parse(body: &Json) -> Result<Completion> {
         text,
         tool_calls,
         stop_reason,
-        usage: Usage::new(
-            token_count(body, "prompt_eval_count"),
-            token_count(body, "eval_count"),
-        ),
+        usage: Usage::new(token_count(body, "prompt_eval_count"), token_count(body, "eval_count")),
         model: body.get("model").and_then(Json::as_str).unwrap_or_default().to_string(),
     })
 }
@@ -372,9 +366,10 @@ mod tests {
 
     #[tokio::test]
     async fn completes_over_a_faked_socket_without_any_authentication() {
-        let provider = Ollama::new().client(Client::new().faking(
-            Fake::new().on("localhost:11434/api/chat", FakeResponse::json(answer())),
-        ));
+        let provider = Ollama::new().client(
+            Client::new()
+                .faking(Fake::new().on("localhost:11434/api/chat", FakeResponse::json(answer()))),
+        );
 
         let completion = provider.complete(&Request::new("llama3.2").user("Why?")).await.unwrap();
 
@@ -395,8 +390,8 @@ mod tests {
             "\"done_reason\":\"stop\",\"prompt_eval_count\":14,\"eval_count\":9}\n",
         );
 
-        let provider =
-            Ollama::new().client(Client::new().faking(Fake::new().fallback(FakeResponse::text(lines))));
+        let provider = Ollama::new()
+            .client(Client::new().faking(Fake::new().fallback(FakeResponse::text(lines))));
 
         let request = Request::new("llama3.2").user("Why is the sky blue?");
         let mut stream = provider.stream(&request).await.unwrap();

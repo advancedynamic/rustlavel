@@ -41,11 +41,7 @@ pub fn choose(question: &str, options: &[(&str, &str)], default: usize) -> usize
     }
 
     loop {
-        let answer = line(&format!(
-            "  Choose 1–{} [{}]: ",
-            options.len(),
-            default + 1
-        ));
+        let answer = line(&format!("  Choose 1–{} [{}]: ", options.len(), default + 1));
         let answer = answer.trim();
         if answer.is_empty() {
             return default;
@@ -95,10 +91,7 @@ pub fn choose_many(question: &str, options: &[(&str, &str)], preselected: &[usiz
             println!("        {}", console::dim(note));
         }
     }
-    println!(
-        "  {}",
-        console::dim("Numbers separated by commas, `all`, or nothing for none.")
-    );
+    println!("  {}", console::dim("Numbers separated by commas, `all`, or nothing for none."));
 
     loop {
         let answer = line("  Choose: ");
@@ -132,7 +125,10 @@ pub fn choose_many(question: &str, options: &[(&str, &str)], preselected: &[usiz
             }
             Err(()) => println!(
                 "  {}",
-                console::dim(&format!("Use numbers from 1 to {}, separated by commas.", options.len()))
+                console::dim(&format!(
+                    "Use numbers from 1 to {}, separated by commas.",
+                    options.len()
+                ))
             ),
         }
     }

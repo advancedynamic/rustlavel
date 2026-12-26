@@ -6,11 +6,14 @@ use rustlavel_ai::transcribe::{Audio, Transcription, Whisper};
 
 #[tokio::test]
 async fn a_self_hosted_whisper_answers_with_timed_words() {
-    let (Ok(url), Ok(audio)) = (std::env::var("WHISPER_TEST_URL"), std::env::var("WHISPER_TEST_AUDIO")) else {
+    let (Ok(url), Ok(audio)) =
+        (std::env::var("WHISPER_TEST_URL"), std::env::var("WHISPER_TEST_AUDIO"))
+    else {
         println!("skipped: set WHISPER_TEST_URL and WHISPER_TEST_AUDIO");
         return;
     };
-    let model = std::env::var("WHISPER_TEST_MODEL").unwrap_or_else(|_| "Systran/faster-whisper-tiny".into());
+    let model = std::env::var("WHISPER_TEST_MODEL")
+        .unwrap_or_else(|_| "Systran/faster-whisper-tiny".into());
     let client = rustlavel_client::Client::new().timeout(std::time::Duration::from_secs(600));
     let speech = Transcription::new(Whisper::local(url).model(&model).client(client));
 
@@ -49,10 +52,13 @@ async fn a_self_hosted_whisper_answers_with_timed_words() {
 /// no language set makes it detect one.
 #[tokio::test]
 async fn a_hint_and_language_detection_are_accepted_by_the_server() {
-    let (Ok(url), Ok(audio)) = (std::env::var("WHISPER_TEST_URL"), std::env::var("WHISPER_TEST_AUDIO")) else {
+    let (Ok(url), Ok(audio)) =
+        (std::env::var("WHISPER_TEST_URL"), std::env::var("WHISPER_TEST_AUDIO"))
+    else {
         return;
     };
-    let model = std::env::var("WHISPER_TEST_MODEL").unwrap_or_else(|_| "Systran/faster-whisper-tiny".into());
+    let model = std::env::var("WHISPER_TEST_MODEL")
+        .unwrap_or_else(|_| "Systran/faster-whisper-tiny".into());
     let client = rustlavel_client::Client::new().timeout(std::time::Duration::from_secs(600));
     let speech = Transcription::new(Whisper::local(url).model(&model).client(client));
 

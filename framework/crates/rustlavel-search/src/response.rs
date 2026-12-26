@@ -218,7 +218,11 @@ impl Hit {
             id: string_at(body, "_id"),
             score: body.get("_score").and_then(Json::as_f64),
             source: body.get("_source").cloned().unwrap_or(Json::Null),
-            sort: body.get("sort").and_then(Json::as_array).map(<[Json]>::to_vec).unwrap_or_default(),
+            sort: body
+                .get("sort")
+                .and_then(Json::as_array)
+                .map(<[Json]>::to_vec)
+                .unwrap_or_default(),
         }
     }
 
@@ -239,9 +243,7 @@ pub struct Aggregations(BTreeMap<String, Json>);
 
 impl Aggregations {
     fn parse(body: Option<&Json>) -> Aggregations {
-        Aggregations(
-            body.and_then(Json::as_object).cloned().unwrap_or_default(),
-        )
+        Aggregations(body.and_then(Json::as_object).cloned().unwrap_or_default())
     }
 
     pub fn is_empty(&self) -> bool {

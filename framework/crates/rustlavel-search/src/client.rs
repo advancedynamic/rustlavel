@@ -202,13 +202,12 @@ impl SearchClient {
         let path = format!("{}/_count", encode(index));
         let body = self.json(Method::Post, &path, index, Some(search.count_body())).await?;
 
-        body.get("count")
-            .and_then(Json::as_i64)
-            .map(|count| count.max(0) as u64)
-            .ok_or_else(|| SearchError::Malformed {
+        body.get("count").and_then(Json::as_i64).map(|count| count.max(0) as u64).ok_or_else(|| {
+            SearchError::Malformed {
                 context: path,
                 message: "the reply has no `count`".to_string(),
-            })
+            }
+        })
     }
 
     /// Send a request and parse a successful JSON body.
@@ -234,9 +233,8 @@ impl SearchClient {
     /// Send a request whose body is newline-delimited JSON, which `_bulk` and
     /// `_msearch` require and which is not valid JSON as a whole.
     pub(crate) async fn ndjson(&self, path: &str, context: &str, body: String) -> Result<Json> {
-        let raw = self
-            .send_payload(Method::Post, path, context, Some(Payload::Ndjson(body)))
-            .await?;
+        let raw =
+            self.send_payload(Method::Post, path, context, Some(Payload::Ndjson(body))).await?;
 
         if !raw.is_success() {
             return Err(raw.error(context));
@@ -351,8 +349,7 @@ impl SearchClient {
             None => {}
         }
 
-        let response =
-            request.send().await.map_err(|e| SearchError::Transport(e.to_string()))?;
+        let response = request.send().await.map_err(|e| SearchError::Transport(e.to_string()))?;
 
         Ok(Raw { status: response.status.code(), body: response.text() })
     }
@@ -428,12 +425,11 @@ pub struct ClusterHealth {
 
 impl ClusterHealth {
     fn parse(body: &Json) -> Result<ClusterHealth> {
-        let status = body.get("status").and_then(Json::as_str).ok_or_else(|| {
-            SearchError::Malformed {
+        let status =
+            body.get("status").and_then(Json::as_str).ok_or_else(|| SearchError::Malformed {
                 context: "_cluster/health".to_string(),
                 message: "the reply has no `status`".to_string(),
-            }
-        })?;
+            })?;
 
         Ok(ClusterHealth {
             cluster_name: string_at(body, "cluster_name"),
@@ -642,9 +638,10 @@ mod tests {
 
     #[tokio::test]
     async fn sends_the_authorization_header_basic_auth_builds() {
-        let client = SearchClient::new("http://localhost:9200")
-            .basic_auth("elastic", "changeme")
-            .faking(Fake::new().on("localhost:9200", FakeResponse::json(json(r#"{"status":"green"}"#))));
+        let client =
+            SearchClient::new("http://localhost:9200").basic_auth("elastic", "changeme").faking(
+                Fake::new().on("localhost:9200", FakeResponse::json(json(r#"{"status":"green"}"#))),
+            );
 
         client.health().await.unwrap();
 
@@ -702,10 +699,9 @@ mod tests {
         let elastic = r#"{"name":"e9f1c933ed49","cluster_name":"docker-cluster","cluster_uuid":"n3-0v9hLR4mBTvOqPRVFmA","version":{"number":"8.15.0","build_flavor":"default","build_type":"docker","build_hash":"1a77947f34deddb41af25e6f0ddb8e830159c179","build_date":"2024-08-05T10:05:34.233336849Z","build_snapshot":false,"lucene_version":"9.11.1","minimum_wire_compatibility_version":"7.17.0","minimum_index_compatibility_version":"7.0.0"},"tagline":"You Know, for Search"}"#;
         let opensearch = r#"{"name":"opensearch-node1","cluster_name":"docker-cluster","cluster_uuid":"C1v1zpcYRW6cLtLBEIyOZg","version":{"distribution":"opensearch","number":"2.11.0","build_type":"tar","build_hash":"4dcad6dd1fd45b6bd91f041a041829c8687278fa","build_date":"2023-10-13T02:57:04.940191475Z","build_snapshot":false,"lucene_version":"9.7.0","minimum_wire_compatibility_version":"7.10.0","minimum_index_compatibility_version":"7.0.0"},"tagline":"The OpenSearch Project: https://opensearch.org/"}"#;
 
-        for (body, distribution, version) in [
-            (elastic, "elasticsearch", "8.15.0"),
-            (opensearch, "opensearch", "2.11.0"),
-        ] {
+        for (body, distribution, version) in
+            [(elastic, "elasticsearch", "8.15.0"), (opensearch, "opensearch", "2.11.0")]
+        {
             let client = SearchClient::new("http://localhost:9200")
                 .faking(Fake::new().fallback(FakeResponse::json(json(body))));
 
@@ -731,7 +727,11 @@ mod tests {
             .retries(5)
             .faking(Fake::new().fallback(FakeResponse::text(broken).status(400)));
         assert!(client.search("posts", &Search::new()).await.is_err());
-        assert_eq!(client.fake().unwrap().count(), 1, "a broken query cannot be fixed by repeating it");
+        assert_eq!(
+            client.fake().unwrap().count(),
+            1,
+            "a broken query cannot be fixed by repeating it"
+        );
     }
 
     #[tokio::test]
@@ -751,8 +751,11 @@ mod tests {
     async fn counting_does_not_send_the_fields_count_refuses() {
         // `_count` answers 400 for `from`, `size`, `sort` and `aggs`, so the
         // count body is built from the query alone.
-        let client = SearchClient::new("http://localhost:9200")
-            .faking(Fake::new().fallback(FakeResponse::json(json(r#"{"count":42,"_shards":{"total":1,"successful":1,"skipped":0,"failed":0}}"#))));
+        let client = SearchClient::new("http://localhost:9200").faking(Fake::new().fallback(
+            FakeResponse::json(json(
+                r#"{"count":42,"_shards":{"total":1,"successful":1,"skipped":0,"failed":0}}"#,
+            )),
+        ));
 
         let search = Search::new().size(10).from(20).sort_desc("created_at");
         assert_eq!(client.count("posts", &search).await.unwrap(), 42);

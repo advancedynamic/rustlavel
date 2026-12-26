@@ -37,9 +37,7 @@ pub use ceremony::{
 pub use challenge::{
     Ceremony, Challenge, ChallengeStore, MemoryChallengeStore, SharedChallengeStore,
 };
-pub use credential::{
-    Credential, CredentialStore, MemoryCredentialStore, SharedCredentialStore,
-};
+pub use credential::{Credential, CredentialStore, MemoryCredentialStore, SharedCredentialStore};
 
 pub use authentication::{
     Authentication, AuthenticationResponse, PublicKeyCredentialRequestOptions,

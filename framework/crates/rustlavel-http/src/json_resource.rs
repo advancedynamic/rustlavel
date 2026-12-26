@@ -165,14 +165,21 @@ impl ResourceResponse {
             Some(Pagination::Pages { current, last }) => {
                 links.insert("first".into(), url("page=1".into()));
                 links.insert("last".into(), url(format!("page={last}")));
-                links.insert("prev".into(), if *current > 1 { url(format!("page={}", current - 1)) } else { Json::Null });
-                links.insert("next".into(), if current < last { url(format!("page={}", current + 1)) } else { Json::Null });
+                links.insert(
+                    "prev".into(),
+                    if *current > 1 { url(format!("page={}", current - 1)) } else { Json::Null },
+                );
+                links.insert(
+                    "next".into(),
+                    if current < last { url(format!("page={}", current + 1)) } else { Json::Null },
+                );
             }
             Some(Pagination::Cursor { next }) => {
                 links.insert("prev".into(), Json::Null);
                 links.insert(
                     "next".into(),
-                    next.as_ref().map_or(Json::Null, |c| url(format!("cursor={}", crate::url::encode(c)))),
+                    next.as_ref()
+                        .map_or(Json::Null, |c| url(format!("cursor={}", crate::url::encode(c)))),
                 );
             }
             None => {}
@@ -199,7 +206,8 @@ impl ResourceResponse {
     /// The body as it will be sent.
     pub fn to_json(&self) -> Json {
         let links = self.links();
-        let has_siblings = !self.additional.is_empty() || !self.meta.is_empty() || !links.is_empty();
+        let has_siblings =
+            !self.additional.is_empty() || !self.meta.is_empty() || !links.is_empty();
 
         // Unwrapped data can only stand alone. The moment it has company —
         // pagination, an extra key — it goes under `data` regardless, because
@@ -319,7 +327,13 @@ mod tests {
     }
 
     fn bob() -> User {
-        User { id: 2, name: "Bob".into(), is_admin: false, avatar: Some("/b.png".into()), ..alice() }
+        User {
+            id: 2,
+            name: "Bob".into(),
+            is_admin: false,
+            avatar: Some("/b.png".into()),
+            ..alice()
+        }
     }
 
     struct UserResource;
@@ -416,7 +430,11 @@ mod tests {
         let users = vec![alice()];
         let first = UserResource::collection(&users).paginate(1, 10, 25).to_json();
         assert!(first.get("links.prev").unwrap().is_null());
-        assert_eq!(first.get("links.next").and_then(Json::as_str), Some("?page=2"), "relative without a path");
+        assert_eq!(
+            first.get("links.next").and_then(Json::as_str),
+            Some("?page=2"),
+            "relative without a path"
+        );
 
         let last = UserResource::collection(&users).paginate(3, 10, 25).to_json();
         assert!(last.get("links.next").unwrap().is_null());
@@ -439,7 +457,10 @@ mod tests {
             .path("/api/users")
             .to_json();
         assert_eq!(json.get("meta.next_cursor").and_then(Json::as_str), Some("id>42&x"));
-        assert_eq!(json.get("links.next").and_then(Json::as_str), Some("/api/users?cursor=id%3E42%26x"));
+        assert_eq!(
+            json.get("links.next").and_then(Json::as_str),
+            Some("/api/users?cursor=id%3E42%26x")
+        );
 
         let end = UserResource::collection(&users).cursor(None, 10).to_json();
         assert!(end.get("meta.next_cursor").unwrap().is_null());

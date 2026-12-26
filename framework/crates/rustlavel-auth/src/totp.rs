@@ -627,9 +627,7 @@ fn normalise(code: &str) -> String {
     let characters: String = code
         .chars()
         .map(|character| character.to_ascii_uppercase())
-        .filter(|character| {
-            character.is_ascii() && RECOVERY_ALPHABET.contains(&(*character as u8))
-        })
+        .filter(|character| character.is_ascii() && RECOVERY_ALPHABET.contains(&(*character as u8)))
         .collect();
 
     punctuate(&characters)
@@ -775,9 +773,8 @@ mod tests {
             (20_000_000_000, "77737706"),
         ];
 
-        let totp = Totp::new(RFC_SECRET_SHA256.to_vec())
-            .with_digits(8)
-            .with_algorithm(Algorithm::Sha256);
+        let totp =
+            Totp::new(RFC_SECRET_SHA256.to_vec()).with_digits(8).with_algorithm(Algorithm::Sha256);
         for (at, code) in vectors {
             assert_eq!(totp.at(at), code, "RFC 6238 SHA-256 at T={at}");
         }
@@ -794,9 +791,8 @@ mod tests {
             (20_000_000_000, "47863826"),
         ];
 
-        let totp = Totp::new(RFC_SECRET_SHA512.to_vec())
-            .with_digits(8)
-            .with_algorithm(Algorithm::Sha512);
+        let totp =
+            Totp::new(RFC_SECRET_SHA512.to_vec()).with_digits(8).with_algorithm(Algorithm::Sha512);
         for (at, code) in vectors {
             assert_eq!(totp.at(at), code, "RFC 6238 SHA-512 at T={at}");
         }
@@ -1056,7 +1052,10 @@ mod tests {
             assert_eq!(&code[5..6], "-");
 
             for character in code.chars().filter(|c| *c != '-') {
-                assert!(RECOVERY_ALPHABET.contains(&(character as u8)), "{code} contains {character}");
+                assert!(
+                    RECOVERY_ALPHABET.contains(&(character as u8)),
+                    "{code} contains {character}"
+                );
             }
             for confusable in ['0', 'O', '1', 'I', 'l'] {
                 assert!(!code.contains(confusable), "{code} contains a {confusable}");

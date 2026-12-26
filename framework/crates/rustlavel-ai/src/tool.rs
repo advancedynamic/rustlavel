@@ -115,10 +115,7 @@ impl Schema {
     fn field(mut self, name: &str, kind: &str, description: &str) -> Schema {
         self.put(
             name,
-            Json::object([
-                ("type", Json::from(kind)),
-                ("description", Json::from(description)),
-            ]),
+            Json::object([("type", Json::from(kind)), ("description", Json::from(description))]),
         );
         self
     }
@@ -167,11 +164,7 @@ pub struct Tool {
 
 impl Tool {
     pub fn new(name: impl Into<String>, description: impl Into<String>) -> Tool {
-        Tool {
-            name: name.into(),
-            description: description.into(),
-            parameters: Schema::object(),
-        }
+        Tool { name: name.into(), description: description.into(), parameters: Schema::object() }
     }
 
     pub fn parameters(mut self, schema: Schema) -> Tool {
@@ -412,10 +405,8 @@ mod tests {
         assert_eq!(toolbox.len(), 1);
         assert!(toolbox.has("get_weather"));
 
-        let answer = toolbox
-            .call("get_weather", Json::object([("city", "Oslo".into())]))
-            .await
-            .unwrap();
+        let answer =
+            toolbox.call("get_weather", Json::object([("city", "Oslo".into())])).await.unwrap();
 
         assert_eq!(answer.get("city").unwrap().as_str(), Some("Oslo"));
         assert_eq!(answer.get("degrees").unwrap().as_i64(), Some(7));

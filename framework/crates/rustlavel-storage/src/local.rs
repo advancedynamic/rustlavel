@@ -84,8 +84,11 @@ impl Storage for LocalStorage {
     }
 
     async fn list(&self, prefix: &str) -> Result<Vec<Entry>> {
-        let directory =
-            if prefix.trim_matches('/').is_empty() { self.root.clone() } else { self.resolve(prefix)? };
+        let directory = if prefix.trim_matches('/').is_empty() {
+            self.root.clone()
+        } else {
+            self.resolve(prefix)?
+        };
 
         let mut entries = Vec::new();
         let mut reader = match tokio::fs::read_dir(&directory).await {
@@ -127,8 +130,8 @@ mod tests {
 
     /// Each test gets its own root: tests run concurrently.
     fn storage(name: &str) -> LocalStorage {
-        let root = std::env::temp_dir()
-            .join(format!("rustlavel-storage-{name}-{}", std::process::id()));
+        let root =
+            std::env::temp_dir().join(format!("rustlavel-storage-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).unwrap();
         LocalStorage::new(root)

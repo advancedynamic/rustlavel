@@ -42,7 +42,10 @@ impl Config {
             "server",
             Json::object([
                 ("host", Json::from(env::env_or("SERVER_HOST", "127.0.0.1"))),
-                ("port", Json::from(env::env_or("SERVER_PORT", "8000").parse::<u16>().unwrap_or(8000))),
+                (
+                    "port",
+                    Json::from(env::env_or("SERVER_PORT", "8000").parse::<u16>().unwrap_or(8000)),
+                ),
             ]),
         );
         config
@@ -86,7 +89,8 @@ impl Config {
                 values.insert(path.to_string(), value);
             }
             Some((root, rest)) => {
-                let entry = values.entry(root.to_string()).or_insert_with(|| Json::Object(BTreeMap::new()));
+                let entry =
+                    values.entry(root.to_string()).or_insert_with(|| Json::Object(BTreeMap::new()));
                 set_nested(entry, rest, value);
             }
         }
@@ -206,7 +210,8 @@ fn set_nested(target: &mut Json, path: &str, value: Json) {
             map.insert(path.to_string(), value);
         }
         Some((head, rest)) => {
-            let entry = map.entry(head.to_string()).or_insert_with(|| Json::Object(BTreeMap::new()));
+            let entry =
+                map.entry(head.to_string()).or_insert_with(|| Json::Object(BTreeMap::new()));
             set_nested(entry, rest, value);
         }
     }
@@ -233,7 +238,9 @@ fn expand_env(value: Json) -> Json {
     match value {
         Json::String(s) if s.contains("${") => Json::String(expand_str(&s)),
         Json::Array(items) => Json::Array(items.into_iter().map(expand_env).collect()),
-        Json::Object(map) => Json::Object(map.into_iter().map(|(k, v)| (k, expand_env(v))).collect()),
+        Json::Object(map) => {
+            Json::Object(map.into_iter().map(|(k, v)| (k, expand_env(v))).collect())
+        }
         other => other,
     }
 }

@@ -76,11 +76,8 @@ fn expand(parsed: Struct) -> Result<TokenStream, String> {
         .filter(|f| !matches!(column_of(f).as_str(), "created_at" | "updated_at"))
         .collect();
 
-    let column_list = stored
-        .iter()
-        .map(|f| format!("\"{}\"", column_of(f)))
-        .collect::<Vec<_>>()
-        .join(", ");
+    let column_list =
+        stored.iter().map(|f| format!("\"{}\"", column_of(f))).collect::<Vec<_>>().join(", ");
 
     // Only fall back to `Default` when some fields are skipped; emitting it
     // unconditionally makes clippy complain at every derive site.
@@ -92,13 +89,7 @@ fn expand(parsed: Struct) -> Result<TokenStream, String> {
 
     let from_row = stored
         .iter()
-        .map(|field| {
-            format!(
-                "            {}: row.get({:?})?,",
-                field.name,
-                column_of(field)
-            )
-        })
+        .map(|field| format!("            {}: row.get({:?})?,", field.name, column_of(field)))
         .collect::<Vec<_>>()
         .join("\n");
 
@@ -174,9 +165,10 @@ fn pluralize(word: &str) -> String {
         return word.to_string();
     }
     if let Some(stem) = word.strip_suffix('y')
-        && !stem.ends_with(['a', 'e', 'i', 'o', 'u']) {
-            return format!("{stem}ies");
-        }
+        && !stem.ends_with(['a', 'e', 'i', 'o', 'u'])
+    {
+        return format!("{stem}ies");
+    }
     if word.ends_with(['s', 'x', 'z']) || word.ends_with("ch") || word.ends_with("sh") {
         return format!("{word}es");
     }
@@ -188,7 +180,6 @@ const _: Option<&Attributes> = None;
 
 // The parser and helpers are unit-tested here; the generated code is exercised
 // by integration tests in rustlavel-db, which is the only place it can compile.
-
 
 /// `#[rustlavel::main]` — start the application without naming a runtime.
 ///
@@ -249,9 +240,7 @@ fn runtime_wrapper(item: TokenStream, which: &str) -> TokenStream {
     let rest = &source[async_at + "async ".len()..];
 
     let Some(brace_at) = rest.find('{') else {
-        return compile_error(&format!(
-            "#[rustlavel::{which}] needs a function with a body."
-        ));
+        return compile_error(&format!("#[rustlavel::{which}] needs a function with a body."));
     };
     let signature = &rest[..brace_at];
     let body = &rest[brace_at..];

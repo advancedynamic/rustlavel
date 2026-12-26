@@ -61,11 +61,17 @@ jobs:
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: 1.98.0
-          components: clippy
+          components: clippy, rustfmt
 
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: framework
+
+      # First, because it is the cheapest to fail and the only failure that is
+      # never about the code. `framework/rustfmt.toml` holds the one setting.
+      - name: Formatting
+        working-directory: framework
+        run: cargo fmt --all -- --check
 
       - name: Tests
         working-directory: framework

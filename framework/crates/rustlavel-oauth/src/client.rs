@@ -268,11 +268,7 @@ impl OAuthClient {
     }
 
     /// Trade an authorisation code for a token.
-    pub async fn exchange(
-        &self,
-        code: &str,
-        verifier: &str,
-    ) -> Result<TokenResponse, OAuthError> {
+    pub async fn exchange(&self, code: &str, verifier: &str) -> Result<TokenResponse, OAuthError> {
         self.token_request(&[
             ("grant_type", "authorization_code"),
             ("code", code),
@@ -551,7 +547,9 @@ mod tests {
             .redirect_uri("https://app.test/cb?tenant=acme&next=/x");
 
         let url = client.authorize_url().into_url();
-        assert!(url.contains("redirect_uri=https%3A%2F%2Fapp.test%2Fcb%3Ftenant%3Dacme%26next%3D%2Fx"));
+        assert!(
+            url.contains("redirect_uri=https%3A%2F%2Fapp.test%2Fcb%3Ftenant%3Dacme%26next%3D%2Fx")
+        );
         assert_eq!(url.matches("tenant").count(), 1);
     }
 
@@ -594,10 +592,7 @@ mod tests {
 
         assert_eq!(base.clone().requested_scopes().to_string(), "read:user user:email");
         assert_eq!(base.clone().scopes("repo").requested_scopes().to_string(), "repo");
-        assert_eq!(
-            base.scope("gist").requested_scopes().to_string(),
-            "gist read:user user:email"
-        );
+        assert_eq!(base.scope("gist").requested_scopes().to_string(), "gist read:user user:email");
     }
 
     #[test]
@@ -647,18 +642,16 @@ mod tests {
         // `invalid_client`.
         let client = client(
             Provider::google(),
-            Fake::new().fallback(FakeResponse::json(
-                Json::parse(r#"{"access_token":"at"}"#).unwrap(),
-            )),
+            Fake::new()
+                .fallback(FakeResponse::json(Json::parse(r#"{"access_token":"at"}"#).unwrap())),
         );
         client.exchange("code", &"v".repeat(43)).await.unwrap();
 
         let sent = &client.http().fake().unwrap().recorded()[0];
         let header = sent.headers.get("authorization").unwrap();
-        let decoded = String::from_utf8(
-            base64::decode(header.strip_prefix("Basic ").unwrap()).unwrap(),
-        )
-        .unwrap();
+        let decoded =
+            String::from_utf8(base64::decode(header.strip_prefix("Basic ").unwrap()).unwrap())
+                .unwrap();
 
         assert_eq!(decoded, "client-123:s3cr%2Bt%2Fval%3Due");
         let form = url::form_decode(&sent.body_text());
@@ -669,9 +662,8 @@ mod tests {
     async fn a_body_authenticating_provider_puts_the_credentials_in_the_form() {
         let client = client(
             Provider::github(),
-            Fake::new().fallback(FakeResponse::json(
-                Json::parse(r#"{"access_token":"at"}"#).unwrap(),
-            )),
+            Fake::new()
+                .fallback(FakeResponse::json(Json::parse(r#"{"access_token":"at"}"#).unwrap())),
         );
         client.exchange("code", &"v".repeat(43)).await.unwrap();
 
@@ -708,10 +700,8 @@ mod tests {
             body: b"access_token=at-form&scope=read%3Auser&token_type=bearer".to_vec(),
         };
 
-        let unasked = client(
-            Provider::github().without_headers(),
-            Fake::new().fallback(form_response),
-        );
+        let unasked =
+            client(Provider::github().without_headers(), Fake::new().fallback(form_response));
         let token = unasked.exchange("c", &"v".repeat(43)).await.unwrap();
 
         assert_eq!(token.access_token, "at-form");
@@ -768,10 +758,8 @@ mod tests {
         let client = client(
             Provider::google(),
             Fake::new().fallback(
-                FakeResponse::json(
-                    Json::parse(r#"{"error":"redirect_uri_mismatch"}"#).unwrap(),
-                )
-                .status(400),
+                FakeResponse::json(Json::parse(r#"{"error":"redirect_uri_mismatch"}"#).unwrap())
+                    .status(400),
             ),
         );
 
@@ -799,7 +787,8 @@ mod tests {
     async fn an_html_error_page_is_quoted_rather_than_reported_as_a_parse_error() {
         let client = client(
             Provider::google(),
-            Fake::new().fallback(FakeResponse::text("<html><body>502 Bad Gateway</body>").status(502)),
+            Fake::new()
+                .fallback(FakeResponse::text("<html><body>502 Bad Gateway</body>").status(502)),
         );
 
         let error = client.exchange("c", &"v".repeat(43)).await.unwrap_err().to_string();
@@ -812,10 +801,8 @@ mod tests {
         let client = client(
             Provider::google(),
             Fake::new().fallback(FakeResponse::json(
-                Json::parse(
-                    r#"{"access_token":"at-2","expires_in":3599,"refresh_token":"rt-2"}"#,
-                )
-                .unwrap(),
+                Json::parse(r#"{"access_token":"at-2","expires_in":3599,"refresh_token":"rt-2"}"#)
+                    .unwrap(),
             )),
         );
 
@@ -977,8 +964,7 @@ mod tests {
             let label = case.provider.name.clone();
             let client = client(
                 case.provider,
-                Fake::new()
-                    .on(case.endpoint, FakeResponse::json(Json::parse(case.body).unwrap())),
+                Fake::new().on(case.endpoint, FakeResponse::json(Json::parse(case.body).unwrap())),
             );
 
             let user = client.user(&TokenResponse::bearer("at")).await.unwrap();

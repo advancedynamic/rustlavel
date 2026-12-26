@@ -135,8 +135,8 @@ mod tests {
     /// Each test gets its own directory: tests run concurrently, and a shared
     /// fixture would be re-written underneath a test that is reading it.
     fn fixture_dir(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir()
-            .join(format!("rustlavel-files-{name}-{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("rustlavel-files-{name}-{}", std::process::id()));
         std::fs::create_dir_all(dir.join("css")).unwrap();
         std::fs::write(dir.join("index.html"), "<h1>home</h1>").unwrap();
         std::fs::write(dir.join("css/app.css"), "body{}").unwrap();
@@ -167,20 +167,26 @@ mod tests {
     async fn revalidates_by_default_and_takes_an_override() {
         let dir = fixture_dir("cache-control");
 
-        let response = Files::new(dir.clone()).call(Request::new(Method::Get, "/css/app.css")).await;
+        let response =
+            Files::new(dir.clone()).call(Request::new(Method::Get, "/css/app.css")).await;
         assert_eq!(response.headers.get("cache-control"), Some("no-cache"));
         assert!(response.headers.get("last-modified").is_some(), "304s need a validator");
 
         let hashed = Files::new(dir).cache_control("public, max-age=31536000, immutable");
         let response = hashed.call(Request::new(Method::Get, "/css/app.css")).await;
-        assert_eq!(response.headers.get("cache-control"), Some("public, max-age=31536000, immutable"));
+        assert_eq!(
+            response.headers.get("cache-control"),
+            Some("public, max-age=31536000, immutable")
+        );
     }
 
     #[tokio::test]
     async fn refuses_to_escape_the_root() {
         let files = Files::new(fixture_dir("traversal"));
 
-        for attempt in ["/../../../etc/passwd", "/css/../../etc/passwd", "/%2e%2e/%2e%2e/etc/passwd"] {
+        for attempt in
+            ["/../../../etc/passwd", "/css/../../etc/passwd", "/%2e%2e/%2e%2e/etc/passwd"]
+        {
             let response = files.call(Request::new(Method::Get, attempt)).await;
             assert_eq!(response.status, Status::NOT_FOUND, "{attempt} should not resolve");
         }

@@ -249,10 +249,9 @@ fn to_text(bytes: &[u8]) -> Result<String> {
 }
 
 fn parse_int(bytes: &[u8]) -> Result<i64> {
-    std::str::from_utf8(bytes)
-        .ok()
-        .and_then(|text| text.trim().parse().ok())
-        .ok_or_else(|| protocol(&format!("`{}` is not a RESP integer", String::from_utf8_lossy(bytes))))
+    std::str::from_utf8(bytes).ok().and_then(|text| text.trim().parse().ok()).ok_or_else(|| {
+        protocol(&format!("`{}` is not a RESP integer", String::from_utf8_lossy(bytes)))
+    })
 }
 
 fn protocol(message: &str) -> Error {
@@ -278,10 +277,13 @@ mod tests {
 
     #[test]
     fn decodes_an_error_and_keeps_it_out_of_the_result_type_until_asked() {
-        let value = decoded(b"-WRONGTYPE Operation against a key holding the wrong kind of value\r\n");
+        let value =
+            decoded(b"-WRONGTYPE Operation against a key holding the wrong kind of value\r\n");
         assert_eq!(
             value,
-            Value::Error("WRONGTYPE Operation against a key holding the wrong kind of value".into())
+            Value::Error(
+                "WRONGTYPE Operation against a key holding the wrong kind of value".into()
+            )
         );
 
         let error = value.into_result().unwrap_err();

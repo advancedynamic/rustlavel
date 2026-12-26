@@ -77,7 +77,9 @@ impl ChargeRequest {
             ));
         }
         if self.expires_in.is_zero() {
-            return Err(rustlavel_core::Error::msg("a charge that expires immediately cannot be paid"));
+            return Err(rustlavel_core::Error::msg(
+                "a charge that expires immediately cannot be paid",
+            ));
         }
         Ok(())
     }

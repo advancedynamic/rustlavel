@@ -4,8 +4,8 @@
 //! and quoted, so a builder chain cannot produce injectable SQL even when the
 //! column name came from user input.
 
-use crate::value::{FromValue, Value};
 use crate::dialect::{Dialect, ReturningStyle, quote_qualified, validate_identifier};
+use crate::value::{FromValue, Value};
 use crate::{Database, Row};
 use rustlavel_core::{Error, Json, Result};
 
@@ -27,12 +27,34 @@ impl Direction {
 /// One condition in a `where` clause.
 #[derive(Debug, Clone)]
 enum Condition {
-    Comparison { column: String, operator: String, value: Value, or: bool },
-    In { column: String, values: Vec<Value>, negated: bool, or: bool },
-    Null { column: String, negated: bool, or: bool },
-    Between { column: String, low: Value, high: Value, or: bool },
+    Comparison {
+        column: String,
+        operator: String,
+        value: Value,
+        or: bool,
+    },
+    In {
+        column: String,
+        values: Vec<Value>,
+        negated: bool,
+        or: bool,
+    },
+    Null {
+        column: String,
+        negated: bool,
+        or: bool,
+    },
+    Between {
+        column: String,
+        low: Value,
+        high: Value,
+        or: bool,
+    },
     /// A nested group, so `where(a).where(|q| q.or(b).or(c))` keeps its meaning.
-    Group { conditions: Vec<Condition>, or: bool },
+    Group {
+        conditions: Vec<Condition>,
+        or: bool,
+    },
 }
 
 impl Condition {
@@ -164,16 +186,29 @@ impl QueryBuilder {
     }
 
     pub fn filter_null(mut self, column: &str) -> Self {
-        self.conditions.push(Condition::Null { column: column.to_string(), negated: false, or: false });
+        self.conditions.push(Condition::Null {
+            column: column.to_string(),
+            negated: false,
+            or: false,
+        });
         self
     }
 
     pub fn filter_not_null(mut self, column: &str) -> Self {
-        self.conditions.push(Condition::Null { column: column.to_string(), negated: true, or: false });
+        self.conditions.push(Condition::Null {
+            column: column.to_string(),
+            negated: true,
+            or: false,
+        });
         self
     }
 
-    pub fn filter_between(mut self, column: &str, low: impl Into<Value>, high: impl Into<Value>) -> Self {
+    pub fn filter_between(
+        mut self,
+        column: &str,
+        low: impl Into<Value>,
+        high: impl Into<Value>,
+    ) -> Self {
         self.conditions.push(Condition::Between {
             column: column.to_string(),
             low: low.into(),
@@ -454,7 +489,11 @@ impl QueryBuilder {
         Ok((sql, params))
     }
 
-    fn to_delete_sql(&self, dialect: &dyn Dialect, allow_all: bool) -> Result<(String, Vec<Value>)> {
+    fn to_delete_sql(
+        &self,
+        dialect: &dyn Dialect,
+        allow_all: bool,
+    ) -> Result<(String, Vec<Value>)> {
         let mut params = Vec::new();
         let mut sql = format!("delete from {}", quote_qualified(dialect, &self.table)?);
 
@@ -595,7 +634,11 @@ impl QueryBuilder {
     }
 
     /// [`insert_without_id`](Self::insert_without_id), inside a transaction.
-    pub async fn insert_in(&self, tx: &mut crate::Transaction, values: &[(&str, Value)]) -> Result<u64> {
+    pub async fn insert_in(
+        &self,
+        tx: &mut crate::Transaction,
+        values: &[(&str, Value)],
+    ) -> Result<u64> {
         let row: Vec<(String, Value)> =
             values.iter().map(|(name, value)| ((*name).to_string(), value.clone())).collect();
         let (sql, params) = self.to_insert_sql(tx.dialect(), std::slice::from_ref(&row), None)?;
@@ -605,7 +648,11 @@ impl QueryBuilder {
     /// [`update`](Self::update), inside a transaction. The row count it
     /// returns is what a compare-and-set reads: `filter("balance", …)` and
     /// zero rows means somebody else moved first.
-    pub async fn update_in(&self, tx: &mut crate::Transaction, values: &[(&str, Value)]) -> Result<u64> {
+    pub async fn update_in(
+        &self,
+        tx: &mut crate::Transaction,
+        values: &[(&str, Value)],
+    ) -> Result<u64> {
         let owned: Vec<(String, Value)> =
             values.iter().map(|(name, value)| ((*name).to_string(), value.clone())).collect();
         let (sql, params) = self.to_update_sql(tx.dialect(), &owned)?;
@@ -692,8 +739,21 @@ fn render_conditions(
 /// operator to be anything else, and a typo becomes an error instead of SQL.
 fn check_operator(operator: &str) -> Result<()> {
     const ALLOWED: &[&str] = &[
-        "=", "!=", "<>", "<", "<=", ">", ">=", "like", "not like", "ilike", "not ilike", "@>", "<@",
-        "?", "is distinct from",
+        "=",
+        "!=",
+        "<>",
+        "<",
+        "<=",
+        ">",
+        ">=",
+        "like",
+        "not like",
+        "ilike",
+        "not ilike",
+        "@>",
+        "<@",
+        "?",
+        "is distinct from",
     ];
 
     if ALLOWED.contains(&operator.to_ascii_lowercase().as_str()) {
@@ -721,9 +781,8 @@ fn column_ref(dialect: &dyn Dialect, column: &str) -> Result<String> {
     }
 
     for prefix in ["count", "sum", "avg", "min", "max"] {
-        if let Some(inner) = column
-            .strip_prefix(&format!("{prefix}("))
-            .and_then(|rest| rest.strip_suffix(')'))
+        if let Some(inner) =
+            column.strip_prefix(&format!("{prefix}(")).and_then(|rest| rest.strip_suffix(')'))
         {
             let rendered =
                 if inner == "*" { "*".to_string() } else { quote_qualified(dialect, inner)? };
@@ -763,16 +822,14 @@ mod tests {
                 .filter_op("age", ">", 18),
         );
 
-        assert_eq!(
-            sql,
-            r#"select "id", "name" from "users" where "email" = $1 and "age" > $2"#
-        );
+        assert_eq!(sql, r#"select "id", "name" from "users" where "email" = $1 and "age" > $2"#);
         assert_eq!(params, vec![Value::Text("ada@example.com".into()), Value::Int(18)]);
     }
 
     #[test]
     fn a_value_can_never_change_the_statement() {
-        let (sql, params) = sql_of(QueryBuilder::new("users").filter("name", "'; drop table users; --"));
+        let (sql, params) =
+            sql_of(QueryBuilder::new("users").filter("name", "'; drop table users; --"));
 
         assert_eq!(sql, r#"select * from "users" where "name" = $1"#);
         assert_eq!(params[0], Value::Text("'; drop table users; --".into()));
@@ -780,7 +837,10 @@ mod tests {
 
     #[test]
     fn an_injected_identifier_is_rejected() {
-        let error = QueryBuilder::new("users").filter("name; drop table users", 1).to_sql(&Postgres).unwrap_err();
+        let error = QueryBuilder::new("users")
+            .filter("name; drop table users", 1)
+            .to_sql(&Postgres)
+            .unwrap_err();
         assert!(error.to_string().contains("not a valid SQL identifier"));
 
         assert!(QueryBuilder::new("users; drop table users").to_sql(&Postgres).is_err());
@@ -788,7 +848,8 @@ mod tests {
 
     #[test]
     fn an_unknown_operator_is_rejected() {
-        let error = QueryBuilder::new("users").filter_op("id", "; drop", 1).to_sql(&Postgres).unwrap_err();
+        let error =
+            QueryBuilder::new("users").filter_op("id", "; drop", 1).to_sql(&Postgres).unwrap_err();
         assert!(error.to_string().contains("not an allowed comparison operator"));
     }
 
@@ -854,10 +915,7 @@ mod tests {
             .to_count_sql(&Postgres)
             .unwrap();
 
-        assert_eq!(
-            sql,
-            r#"select count(*) as "aggregate" from "users" where "active" = $1"#
-        );
+        assert_eq!(sql, r#"select count(*) as "aggregate" from "users" where "active" = $1"#);
     }
 
     #[test]
@@ -866,13 +924,11 @@ mod tests {
             ("name".to_string(), Value::from("Ada")),
             ("email".to_string(), Value::from("ada@example.com")),
         ];
-        let (sql, params) =
-            QueryBuilder::new("users").to_insert_sql(&Postgres, std::slice::from_ref(&row), Some("id")).unwrap();
+        let (sql, params) = QueryBuilder::new("users")
+            .to_insert_sql(&Postgres, std::slice::from_ref(&row), Some("id"))
+            .unwrap();
 
-        assert_eq!(
-            sql,
-            r#"insert into "users" ("name", "email") values ($1, $2) returning "id""#
-        );
+        assert_eq!(sql, r#"insert into "users" ("name", "email") values ($1, $2) returning "id""#);
         assert_eq!(params.len(), 2);
     }
 
@@ -882,7 +938,8 @@ mod tests {
             vec![("name".to_string(), Value::from("a"))],
             vec![("name".to_string(), Value::from("b"))],
         ];
-        let (sql, params) = QueryBuilder::new("users").to_insert_sql(&Postgres, &rows, None).unwrap();
+        let (sql, params) =
+            QueryBuilder::new("users").to_insert_sql(&Postgres, &rows, None).unwrap();
 
         assert_eq!(sql, r#"insert into "users" ("name") values ($1), ($2)"#);
         assert_eq!(params.len(), 2);
@@ -901,10 +958,7 @@ mod tests {
         // The explicit forms are allowed.
         assert!(QueryBuilder::new("users").to_delete_sql(&Postgres, true).is_ok());
         assert!(
-            QueryBuilder::new("users")
-                .filter("id", 1)
-                .to_update_sql(&Postgres, &values)
-                .is_ok()
+            QueryBuilder::new("users").filter("id", 1).to_update_sql(&Postgres, &values).is_ok()
         );
     }
 
@@ -962,13 +1016,11 @@ mod tests {
         // SQL Server puts it before the column list, so it cannot be appended.
         let (sqlserver, _) =
             QueryBuilder::new("users").to_insert_sql(&SqlServer, rows, Some("id")).unwrap();
-        assert_eq!(
-            sqlserver,
-            "insert into [users] ([name]) output inserted.[id] values (@P1)"
-        );
+        assert_eq!(sqlserver, "insert into [users] ([name]) output inserted.[id] values (@P1)");
 
         // MySQL has no such clause; the key is read with a second statement.
-        let (mysql, _) = QueryBuilder::new("users").to_insert_sql(&MySql, rows, Some("id")).unwrap();
+        let (mysql, _) =
+            QueryBuilder::new("users").to_insert_sql(&MySql, rows, Some("id")).unwrap();
         assert_eq!(mysql, "insert into `users` (`name`) values (?)");
     }
 

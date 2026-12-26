@@ -118,22 +118,15 @@ impl AuthenticationResponse {
         let response = AuthenticationResponse {
             id: crate::ceremony::base64_field(value, "rawId")?,
             client_data_json: crate::ceremony::base64_field(value, "response.clientDataJSON")?,
-            authenticator_data: crate::ceremony::base64_field(
-                value,
-                "response.authenticatorData",
-            )?,
+            authenticator_data: crate::ceremony::base64_field(value, "response.authenticatorData")?,
             signature: crate::ceremony::base64_field(value, "response.signature")?,
             user_handle: None,
         };
 
         // Optional, and null for a credential that is not discoverable.
         match value.get("response.userHandle") {
-            Some(handle) if !handle.is_null() => {
-                Ok(response.with_user_handle(crate::ceremony::base64_field(
-                    value,
-                    "response.userHandle",
-                )?))
-            }
+            Some(handle) if !handle.is_null() => Ok(response
+                .with_user_handle(crate::ceremony::base64_field(value, "response.userHandle")?)),
             _ => Ok(response),
         }
     }
@@ -238,8 +231,7 @@ impl RelyingParty {
         challenges: &dyn ChallengeStore,
         credentials: &dyn CredentialStore,
     ) -> Result<PublicKeyCredentialRequestOptions> {
-        let challenge =
-            Challenge::issue(Ceremony::Authentication).bound_to(user_handle.to_vec());
+        let challenge = Challenge::issue(Ceremony::Authentication).bound_to(user_handle.to_vec());
         let options = self.request_options(&challenge);
         challenges.store(challenge).await?;
 
@@ -368,8 +360,8 @@ fn check_sign_count(credential: &Credential, reported: u32) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ceremony::fake::{ASSERTION_FLAGS, Authenticator, REGISTRATION_FLAGS};
     use crate::ceremony::UserEntity;
+    use crate::ceremony::fake::{ASSERTION_FLAGS, Authenticator, REGISTRATION_FLAGS};
     use crate::challenge::MemoryChallengeStore;
     use crate::credential::MemoryCredentialStore;
     use crate::registration::RegistrationResponse;
@@ -405,8 +397,7 @@ mod tests {
 
             // Register for real, so the key an assertion is checked against is
             // the key the authenticator actually holds.
-            let options =
-                rp.start_registration(&user(), &challenges, &credentials).await.unwrap();
+            let options = rp.start_registration(&user(), &challenges, &credentials).await.unwrap();
             let auth_data = device.authenticator_data(rp.id(), REGISTRATION_FLAGS, 0);
             let registration = RegistrationResponse::new(
                 device.credential_id.clone(),
@@ -508,8 +499,7 @@ mod tests {
         let signed =
             session.device.client_data("webauthn.get", &session.challenge, "https://evil.test");
         let signature = session.device.sign(&auth_data, &signed);
-        let presented =
-            session.device.client_data("webauthn.get", &session.challenge, ORIGIN);
+        let presented = session.device.client_data("webauthn.get", &session.challenge, ORIGIN);
 
         let response = AuthenticationResponse::new(
             session.device.credential_id.clone(),

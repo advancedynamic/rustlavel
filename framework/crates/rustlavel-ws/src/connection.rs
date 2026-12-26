@@ -581,11 +581,8 @@ mod tests {
     fn pair(config: WebSocketConfig) -> (WebSocket, Peer) {
         let (client, server) = tokio::io::duplex(64 * 1024);
         let (reader, writer) = tokio::io::split(server);
-        let upgraded = Upgraded {
-            reader: Box::new(reader),
-            writer: Box::new(writer),
-            buffered: Vec::new(),
-        };
+        let upgraded =
+            Upgraded { reader: Box::new(reader), writer: Box::new(writer), buffered: Vec::new() };
         (WebSocket::new(upgraded, config), Peer { stream: client, buffer: Vec::new() })
     }
 
@@ -712,7 +709,9 @@ mod tests {
 
     #[test]
     fn bytes_that_can_never_become_valid_utf8_are_refused_at_once() {
-        for bad in [&[0xffu8][..], &[0xc0, 0xaf], &[0x80], &[0xed, 0xa0, 0x80], &[0xf4, 0x90, 0x80, 0x80]] {
+        for bad in
+            [&[0xffu8][..], &[0xc0, 0xaf], &[0x80], &[0xed, 0xa0, 0x80], &[0xf4, 0x90, 0x80, 0x80]]
+        {
             let mut checked = 0;
             assert!(!text_so_far_is_valid(bad, &mut checked), "{bad:02x?} was accepted");
         }

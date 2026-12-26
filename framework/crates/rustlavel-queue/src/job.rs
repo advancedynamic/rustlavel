@@ -210,9 +210,17 @@ impl QueuedJob {
             name: json.get("name")?.as_str()?.to_string(),
             payload: json.get("payload").cloned().unwrap_or(Json::Null),
             queue: json.get("queue").and_then(Json::as_str).unwrap_or(DEFAULT_QUEUE).to_string(),
-            max_tries: json.get("max_tries").and_then(Json::as_i64).unwrap_or(DEFAULT_TRIES as i64).max(1) as u32,
-            retry_after: Duration::from_secs(json.get("retry_after").and_then(Json::as_i64).unwrap_or(60).max(0) as u64),
-            delay: Duration::from_secs(json.get("delay").and_then(Json::as_i64).unwrap_or(0).max(0) as u64),
+            max_tries: json
+                .get("max_tries")
+                .and_then(Json::as_i64)
+                .unwrap_or(DEFAULT_TRIES as i64)
+                .max(1) as u32,
+            retry_after: Duration::from_secs(
+                json.get("retry_after").and_then(Json::as_i64).unwrap_or(60).max(0) as u64,
+            ),
+            delay: Duration::from_secs(
+                json.get("delay").and_then(Json::as_i64).unwrap_or(0).max(0) as u64,
+            ),
             chain: None,
             then: json
                 .get("then")
@@ -393,7 +401,12 @@ impl JobRegistry {
     }
 
     /// [`run`](Self::run), with the context the worker hands a real job.
-    pub fn run_with(&self, name: &str, payload: Json, ctx: JobContext) -> BoxFuture<'static, Result<()>> {
+    pub fn run_with(
+        &self,
+        name: &str,
+        payload: Json,
+        ctx: JobContext,
+    ) -> BoxFuture<'static, Result<()>> {
         match self.handler(name) {
             Some(handler) => handler(payload, ctx),
             None => {
@@ -547,10 +560,7 @@ mod tests {
         });
 
         assert!(registry.contains("external"));
-        registry
-            .run("external", Json::object([("from", Json::from("php"))]))
-            .await
-            .unwrap();
+        registry.run("external", Json::object([("from", Json::from("php"))])).await.unwrap();
     }
 
     #[test]

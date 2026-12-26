@@ -36,10 +36,7 @@ fn decode_hex(text: &str) -> Option<Vec<u8>> {
     if !text.len().is_multiple_of(2) {
         return None;
     }
-    (0..text.len())
-        .step_by(2)
-        .map(|i| u8::from_str_radix(&text[i..i + 2], 16).ok())
-        .collect()
+    (0..text.len()).step_by(2).map(|i| u8::from_str_radix(&text[i..i + 2], 16).ok()).collect()
 }
 
 #[cfg(test)]
@@ -66,7 +63,10 @@ mod tests {
         assert!(verify_hmac_sha256_hex(secret, body, &format!("  {good}\n")));
 
         assert!(!verify_hmac_sha256_hex(secret, body, &hmac_sha256_hex(b"other", body)));
-        assert!(!verify_hmac_sha256_hex(secret, b"{\"id\":\"ch_2\"}", &good), "a changed body verified");
+        assert!(
+            !verify_hmac_sha256_hex(secret, b"{\"id\":\"ch_2\"}", &good),
+            "a changed body verified"
+        );
         assert!(!verify_hmac_sha256_hex(secret, body, "not-hex"));
         assert!(!verify_hmac_sha256_hex(secret, body, ""));
         // Shorter than a real signature must fail, not compare a prefix.

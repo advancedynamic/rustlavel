@@ -37,7 +37,9 @@ async fn targets() -> Vec<(Database, Database)> {
         match db.dialect().name() {
             "postgres" | "mysql" => {}
             other => {
-                eprintln!("skipping: {variable} is {other}, which this suite has no kill statement for");
+                eprintln!(
+                    "skipping: {variable} is {other}, which this suite has no kill statement for"
+                );
                 continue;
             }
         }
@@ -143,10 +145,9 @@ async fn a_transaction_that_meets_a_dead_connection_starts_on_a_new_one() {
         let id = idle_backend(&db).await;
         kill(&killer, &dialect, id).await;
 
-        let tx = db
-            .begin()
-            .await
-            .unwrap_or_else(|e| panic!("{dialect}: begin on a killed connection was not retried: {e}"));
+        let tx = db.begin().await.unwrap_or_else(|e| {
+            panic!("{dialect}: begin on a killed connection was not retried: {e}")
+        });
         tx.rollback().await.unwrap();
     }
 }

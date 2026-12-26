@@ -104,13 +104,13 @@ pub fn verify_signed(token: &str, public_key: &[u8], now: i64) -> Result<Claims>
     let refuse = || Error::msg("the token was refused");
 
     let mut parts = token.split('.');
-    let (header, payload, signature) = match (parts.next(), parts.next(), parts.next(), parts.next())
-    {
-        (Some(header), Some(payload), Some(signature), None) => (header, payload, signature),
-        // Four parts is an encrypted token, which this does not read; fewer is
-        // not a token at all. Both are refused rather than guessed at.
-        _ => return Err(refuse()),
-    };
+    let (header, payload, signature) =
+        match (parts.next(), parts.next(), parts.next(), parts.next()) {
+            (Some(header), Some(payload), Some(signature), None) => (header, payload, signature),
+            // Four parts is an encrypted token, which this does not read; fewer is
+            // not a token at all. Both are refused rather than guessed at.
+            _ => return Err(refuse()),
+        };
 
     // The algorithm is checked, and checked against a list of one. A token
     // that names its own algorithm and is believed is the oldest JWT bug
@@ -206,7 +206,8 @@ mod tests {
     use p256::ecdsa::{SigningKey, signature::Signer};
 
     fn signed_token(claims: &str, key: &SigningKey, algorithm: &str) -> String {
-        let header = base64::encode_url(format!(r#"{{"alg":"{algorithm}","typ":"JWT"}}"#).as_bytes());
+        let header =
+            base64::encode_url(format!(r#"{{"alg":"{algorithm}","typ":"JWT"}}"#).as_bytes());
         let payload = base64::encode_url(claims.as_bytes());
         let signing_input = format!("{header}.{payload}");
         let signature: p256::ecdsa::Signature = key.sign(signing_input.as_bytes());
@@ -260,10 +261,8 @@ mod tests {
         let (head, rest) = token.split_once('.').unwrap();
         let (_, signature) = rest.split_once('.').unwrap();
 
-        let forged = format!(
-            "{head}.{}.{signature}",
-            base64::encode_url(br#"{"sub":"1","exp":2000}"#)
-        );
+        let forged =
+            format!("{head}.{}.{signature}", base64::encode_url(br#"{"sub":"1","exp":2000}"#));
         assert!(verify_signed(&forged, &public(&key), 1000).is_err());
     }
 

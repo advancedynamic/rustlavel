@@ -72,10 +72,8 @@ impl FieldType {
     /// Check one value, appending a human sentence per problem found.
     fn check(&self, path: &str, value: &Json, errors: &mut Vec<String>) {
         let mismatch = |errors: &mut Vec<String>, expected: &str| {
-            errors.push(format!(
-                "`{path}` must be {expected}, found {}",
-                FieldType::describe(value)
-            ));
+            errors
+                .push(format!("`{path}` must be {expected}, found {}", FieldType::describe(value)));
         };
 
         match self {
@@ -85,8 +83,9 @@ impl FieldType {
             FieldType::Number if !matches!(value, Json::Number(_)) => mismatch(errors, "a number"),
             FieldType::Integer => match value {
                 Json::Number(n) if n.fract() == 0.0 => {}
-                Json::Number(_) => errors
-                    .push(format!("`{path}` must be an integer, found a fractional number")),
+                Json::Number(_) => {
+                    errors.push(format!("`{path}` must be an integer, found a fractional number"))
+                }
                 _ => mismatch(errors, "an integer"),
             },
             FieldType::Array(item) => match value {
@@ -239,12 +238,8 @@ impl Schema {
     pub fn to_json(&self) -> Json {
         let properties: Vec<(String, Json)> =
             self.fields.iter().map(|f| (f.name.clone(), f.to_json())).collect();
-        let required: Vec<Json> = self
-            .fields
-            .iter()
-            .filter(|f| f.required)
-            .map(|f| Json::from(f.name.clone()))
-            .collect();
+        let required: Vec<Json> =
+            self.fields.iter().filter(|f| f.required).map(|f| Json::from(f.name.clone())).collect();
 
         let mut pairs = vec![
             ("type".to_string(), Json::from("object")),
@@ -265,11 +260,8 @@ impl Schema {
         let mut errors = Vec::new();
         // A tool called with no arguments at all is the same as `{}`; whether
         // that is acceptable is then decided by the required fields.
-        let arguments = if arguments.is_null() {
-            Json::Object(Default::default())
-        } else {
-            arguments.clone()
-        };
+        let arguments =
+            if arguments.is_null() { Json::Object(Default::default()) } else { arguments.clone() };
 
         if arguments.as_object().is_none() {
             return Err(vec![format!(
@@ -342,8 +334,7 @@ mod tests {
 
     #[test]
     fn valid_arguments_pass() {
-        let arguments =
-            Json::object([("city", Json::from("Jakarta")), ("days", Json::from(3))]);
+        let arguments = Json::object([("city", Json::from("Jakarta")), ("days", Json::from(3))]);
         assert!(weather_schema().validate(&arguments).is_ok());
     }
 
@@ -355,7 +346,8 @@ mod tests {
 
     #[test]
     fn a_missing_required_field_is_reported() {
-        let errors = weather_schema().validate(&Json::object([("days", Json::from(1))])).unwrap_err();
+        let errors =
+            weather_schema().validate(&Json::object([("days", Json::from(1))])).unwrap_err();
         assert_eq!(errors, ["`city` is required"]);
     }
 
@@ -369,8 +361,7 @@ mod tests {
 
     #[test]
     fn a_fractional_number_is_not_an_integer() {
-        let arguments =
-            Json::object([("city", Json::from("Bandung")), ("days", Json::from(1.5))]);
+        let arguments = Json::object([("city", Json::from("Bandung")), ("days", Json::from(1.5))]);
         let errors = weather_schema().validate(&arguments).unwrap_err();
 
         assert_eq!(errors, ["`days` must be an integer, found a fractional number"]);
@@ -405,17 +396,17 @@ mod tests {
         let bad = Json::object([("tags", Json::Array(vec![Json::from("a"), Json::from(2)]))]);
 
         assert!(schema.validate(&good).is_ok());
-        assert_eq!(schema.validate(&bad).unwrap_err(), ["`tags[1]` must be a string, found a number"]);
+        assert_eq!(
+            schema.validate(&bad).unwrap_err(),
+            ["`tags[1]` must be a string, found a number"]
+        );
     }
 
     #[test]
     fn nested_objects_are_validated_through() {
         let schema = Schema::object()
             .field(Field::object("filter", Schema::object().string("status", "Which status")));
-        let bad = Json::object([(
-            "filter",
-            Json::object([("status", Json::from(true))]),
-        )]);
+        let bad = Json::object([("filter", Json::object([("status", Json::from(true))]))]);
 
         assert_eq!(
             schema.validate(&bad).unwrap_err(),
@@ -425,7 +416,8 @@ mod tests {
 
     #[test]
     fn an_enum_restricts_the_accepted_values() {
-        let schema = Schema::object().field(Field::string("unit").one_of(["celsius", "fahrenheit"]));
+        let schema =
+            Schema::object().field(Field::string("unit").one_of(["celsius", "fahrenheit"]));
 
         assert!(schema.validate(&Json::object([("unit", Json::from("celsius"))])).is_ok());
         assert_eq!(

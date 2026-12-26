@@ -35,8 +35,8 @@ pub mod subscription;
 
 pub use billing::{Billing, Paid, Reminder, ReminderKind, Tick};
 pub use plan::{Cycle, Plan};
+pub use rustlavel_payment::{Channel, Instructions, Money};
 pub use schema::{CreateBillingTables, create_tables, drop_tables};
 pub use subscription::{Invoice, InvoiceStatus, Subscriber, Subscription, SubscriptionStatus};
-pub use rustlavel_payment::{Channel, Instructions, Money};
 
 pub use rustlavel_core::{Error, Result};

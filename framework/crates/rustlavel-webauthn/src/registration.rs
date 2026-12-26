@@ -376,19 +376,14 @@ impl RelyingParty {
             ));
         }
 
-        let credential = credentials
-            .create(new_credential(attested, auth_data.sign_count(), user))
-            .await?;
+        let credential =
+            credentials.create(new_credential(attested, auth_data.sign_count(), user)).await?;
 
         Ok(Registration { credential, attestation, flags: auth_data.flags() })
     }
 }
 
-fn new_credential(
-    attested: &AttestedCredential,
-    sign_count: u32,
-    user: &UserEntity,
-) -> Credential {
+fn new_credential(attested: &AttestedCredential, sign_count: u32, user: &UserEntity) -> Credential {
     Credential::new(
         attested.id().to_vec(),
         attested.key().clone(),
@@ -469,8 +464,7 @@ mod tests {
         async fn start(rp: RelyingParty, device: Authenticator) -> Ceremony {
             let challenges = MemoryChallengeStore::new();
             let credentials = MemoryCredentialStore::new();
-            let options =
-                rp.start_registration(&user(), &challenges, &credentials).await.unwrap();
+            let options = rp.start_registration(&user(), &challenges, &credentials).await.unwrap();
             let challenge = options.challenge().to_vec();
 
             Ceremony { rp, device, challenges, credentials, challenge }
@@ -482,8 +476,7 @@ mod tests {
 
         fn respond(&self, flags: u8, rp_id: &str, origin: &str) -> RegistrationResponse {
             let auth_data = self.device.authenticator_data(rp_id, flags, 0);
-            let client_data =
-                self.device.client_data("webauthn.create", &self.challenge, origin);
+            let client_data = self.device.client_data("webauthn.create", &self.challenge, origin);
 
             RegistrationResponse::new(
                 self.device.credential_id.clone(),
@@ -671,8 +664,7 @@ mod tests {
         // A second, honest ceremony from a device that reuses the id.
         let second = Ceremony {
             rp: relying_party(),
-            device: Authenticator::new(2)
-                .with_credential_id(ceremony.device.credential_id.clone()),
+            device: Authenticator::new(2).with_credential_id(ceremony.device.credential_id.clone()),
             challenges: ceremony.challenges,
             credentials: ceremony.credentials,
             challenge: Vec::new(),
@@ -750,10 +742,7 @@ mod tests {
 
         assert_eq!(registration.attestation().format(), "packed");
         assert!(!registration.attestation().was_verified());
-        assert!(matches!(
-            registration.attestation(),
-            AttestationStatement::Unverified { .. }
-        ));
+        assert!(matches!(registration.attestation(), AttestationStatement::Unverified { .. }));
     }
 
     #[tokio::test]
@@ -798,10 +787,8 @@ mod tests {
         // never log in again.
         let challenges = MemoryChallengeStore::new();
         let credentials = MemoryCredentialStore::new();
-        let options = relying_party()
-            .start_registration(&user(), &challenges, &credentials)
-            .await
-            .unwrap();
+        let options =
+            relying_party().start_registration(&user(), &challenges, &credentials).await.unwrap();
 
         let json = options.json();
         let offered = json.get("pubKeyCredParams").and_then(Json::as_array).unwrap();

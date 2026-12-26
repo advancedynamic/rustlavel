@@ -121,10 +121,8 @@ impl RpcError {
     }
 
     pub fn to_json(&self) -> Json {
-        let mut pairs = vec![
-            ("code", Json::from(self.code)),
-            ("message", Json::from(self.message.clone())),
-        ];
+        let mut pairs =
+            vec![("code", Json::from(self.code)), ("message", Json::from(self.message.clone()))];
         if let Some(data) = &self.data {
             pairs.push(("data", data.clone()));
         }
@@ -361,11 +359,8 @@ mod tests {
 
     #[test]
     fn a_request_encodes_to_the_wire_shape() {
-        let request = Request::new(
-            1i64,
-            "tools/call",
-            Json::object([("name", Json::from("weather"))]),
-        );
+        let request =
+            Request::new(1i64, "tools/call", Json::object([("name", Json::from("weather"))]));
 
         assert_eq!(
             request.to_json().to_string(),
@@ -376,12 +371,16 @@ mod tests {
     #[test]
     fn a_request_without_params_omits_the_field() {
         let request = Request::new("abc", "tools/list", Json::Null);
-        assert_eq!(request.to_json().to_string(), r#"{"id":"abc","jsonrpc":"2.0","method":"tools/list"}"#);
+        assert_eq!(
+            request.to_json().to_string(),
+            r#"{"id":"abc","jsonrpc":"2.0","method":"tools/list"}"#
+        );
     }
 
     #[test]
     fn decodes_a_hand_written_request() {
-        let message = Message::parse(r#"{"jsonrpc":"2.0","id":7,"method":"ping","params":{}}"#).unwrap();
+        let message =
+            Message::parse(r#"{"jsonrpc":"2.0","id":7,"method":"ping","params":{}}"#).unwrap();
 
         match message {
             Message::Request(request) => {
@@ -395,7 +394,8 @@ mod tests {
 
     #[test]
     fn a_message_without_an_id_decodes_as_a_notification() {
-        let message = Message::parse(r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#).unwrap();
+        let message =
+            Message::parse(r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#).unwrap();
 
         assert_eq!(
             message,
@@ -406,9 +406,10 @@ mod tests {
     #[test]
     fn decodes_both_kinds_of_answer() {
         let ok = Message::parse(r#"{"jsonrpc":"2.0","id":"a","result":{"ok":true}}"#).unwrap();
-        let bad =
-            Message::parse(r#"{"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"nope"}}"#)
-                .unwrap();
+        let bad = Message::parse(
+            r#"{"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"nope"}}"#,
+        )
+        .unwrap();
 
         match ok {
             Message::Response(response) => {
@@ -463,7 +464,8 @@ mod tests {
 
     #[test]
     fn an_id_that_is_an_object_is_rejected() {
-        let error = Message::parse(r#"{"jsonrpc":"2.0","id":{"a":1},"method":"ping"}"#).unwrap_err();
+        let error =
+            Message::parse(r#"{"jsonrpc":"2.0","id":{"a":1},"method":"ping"}"#).unwrap_err();
         assert_eq!(error.code, codes::INVALID_REQUEST);
     }
 
@@ -477,10 +479,7 @@ mod tests {
         assert!(frame.is_batch());
         assert_eq!(frame.items().len(), 3);
         // The bad element only fails when it is decoded, not when the frame is.
-        assert_eq!(
-            Message::from_json(&frame.items()[2]).unwrap_err().code,
-            codes::INVALID_REQUEST
-        );
+        assert_eq!(Message::from_json(&frame.items()[2]).unwrap_err().code, codes::INVALID_REQUEST);
     }
 
     #[test]

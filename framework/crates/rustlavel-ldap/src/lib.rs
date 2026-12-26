@@ -72,7 +72,6 @@ pub mod prelude {
     pub use crate::connection::{Encryption, LdapConfig, LdapConnection};
     pub use crate::directory::{AccountProblem, AuthenticationError, Directory, User};
     pub use crate::protocol::{
-        Filter, ResultCode, Scope, SearchEntry, SearchRequest, escape_dn_value,
-        escape_filter_value,
+        Filter, ResultCode, Scope, SearchEntry, SearchRequest, escape_dn_value, escape_filter_value,
     };
 }

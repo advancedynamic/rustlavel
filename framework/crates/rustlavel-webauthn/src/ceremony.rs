@@ -253,13 +253,21 @@ impl RelyingParty {
             "required" => party = party.with_user_verification(UserVerification::Required),
             "discouraged" => party = party.with_user_verification(UserVerification::Discouraged),
             "" | "preferred" => {}
-            other => return Err(Error::msg(format!("`{other}` is not a user verification policy; use required, preferred or discouraged"))),
+            other => {
+                return Err(Error::msg(format!(
+                    "`{other}` is not a user verification policy; use required, preferred or discouraged"
+                )));
+            }
         }
         match config.string("webauthn.resident_key", "").to_ascii_lowercase().as_str() {
             "required" => party = party.with_resident_key(ResidentKey::Required),
             "discouraged" => party = party.with_resident_key(ResidentKey::Discouraged),
             "" | "preferred" => {}
-            other => return Err(Error::msg(format!("`{other}` is not a resident key policy; use required, preferred or discouraged"))),
+            other => {
+                return Err(Error::msg(format!(
+                    "`{other}` is not a resident key policy; use required, preferred or discouraged"
+                )));
+            }
         }
 
         let timeout_ms = config.int("webauthn.timeout_ms", 0);
@@ -1064,8 +1072,8 @@ mod tests {
     fn user_present_and_user_verified_are_checked_separately() {
         let device = Authenticator::new(3);
 
-        let none = AuthenticatorData::parse(&device.authenticator_data("example.com", 0, 1))
-            .unwrap();
+        let none =
+            AuthenticatorData::parse(&device.authenticator_data("example.com", 0, 1)).unwrap();
         assert!(none.expect_user_present().unwrap_err().to_string().contains("User Present"));
 
         let present =
@@ -1073,10 +1081,8 @@ mod tests {
         assert!(present.expect_user_present().is_ok());
         assert!(present.expect_user_verification(UserVerification::Preferred).is_ok());
 
-        let error = present
-            .expect_user_verification(UserVerification::Required)
-            .unwrap_err()
-            .to_string();
+        let error =
+            present.expect_user_verification(UserVerification::Required).unwrap_err().to_string();
         assert!(error.contains("user verification was required"), "got {error}");
     }
 
@@ -1162,7 +1168,11 @@ mod config_tests {
         let party = RelyingParty::from_config(&config).expect("app.url is enough");
         assert_eq!(party.id(), "app.acme.example", "the host, without scheme or port");
         assert_eq!(party.name, "Acme");
-        assert_eq!(party.origins, vec!["https://app.acme.example:8443"], "the origin keeps its port");
+        assert_eq!(
+            party.origins,
+            vec!["https://app.acme.example:8443"],
+            "the origin keeps its port"
+        );
     }
 
     #[test]
@@ -1186,7 +1196,8 @@ mod config_tests {
 
     #[test]
     fn from_config_refuses_to_guess_an_id_and_a_misspelt_policy() {
-        let error = RelyingParty::from_config(&Config::new()).expect_err("no id anywhere").to_string();
+        let error =
+            RelyingParty::from_config(&Config::new()).expect_err("no id anywhere").to_string();
         assert!(error.contains("webauthn.id"), "{error}");
 
         let config = Config::new();

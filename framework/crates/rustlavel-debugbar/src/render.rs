@@ -42,8 +42,10 @@ pub fn bar(collected: &Collected, route: &str, status: u16) -> String {
 
     if !repeated.is_empty() {
         html.push_str(r#"<div class="rl-warn"><strong>Repeated queries.</strong> "#);
-        html.push_str("The same statement ran more than once, which is usually a relation \
-                       loaded inside a loop rather than alongside the set.</div>");
+        html.push_str(
+            "The same statement ran more than once, which is usually a relation \
+                       loaded inside a loop rather than alongside the set.</div>",
+        );
         html.push_str("<table>");
         for (sql, count) in repeated.iter().take(10) {
             html.push_str(&format!(

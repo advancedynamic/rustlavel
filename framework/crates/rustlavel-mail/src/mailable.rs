@@ -60,8 +60,26 @@ pub trait Mailable {
 
 /// The block-level tags that end a line of text.
 const BREAKS_LINE: &[&str] = &[
-    "p", "div", "br", "tr", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "table", "section",
-    "article", "header", "footer", "blockquote", "pre", "hr",
+    "p",
+    "div",
+    "br",
+    "tr",
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6",
+    "ul",
+    "ol",
+    "table",
+    "section",
+    "article",
+    "header",
+    "footer",
+    "blockquote",
+    "pre",
+    "hr",
 ];
 
 /// Turn rendered HTML into a readable plain-text part.
@@ -214,8 +232,7 @@ fn decode_entities(text: &str) -> String {
 
         // Bounded, and on character boundaries: an entity is short, and `&`
         // may be followed by anything at all.
-        let terminator =
-            tail.char_indices().take(12).find(|(_, c)| *c == ';').map(|(at, _)| at);
+        let terminator = tail.char_indices().take(12).find(|(_, c)| *c == ';').map(|(at, _)| at);
         let Some(end) = terminator else {
             out.push('&');
             rest = &tail[1..];
@@ -304,18 +321,18 @@ mod tests {
     fn a_mailable_renders_its_view_through_the_real_engine() {
         let engine = Engine::new(views(
             "mailable",
-            &[(
-                "mail.orders.shipped",
-                "@extends(\"mail.layout\")\n\
+            &[
+                (
+                    "mail.orders.shipped",
+                    "@extends(\"mail.layout\")\n\
                  @section(\"body\")\n\
                  <h1>Order #{{ order.id }}</h1>\n\
                  <p>Thanks, {{ order.customer }}.</p>\n\
                  <p><a href=\"https://example.com/orders/7\">Track it</a></p>\n\
                  @endsection\n",
-            ), (
-                "mail.layout",
-                "<html><body>@yield(\"body\")</body></html>",
-            )],
+                ),
+                ("mail.layout", "<html><body>@yield(\"body\")</body></html>"),
+            ],
         ));
 
         let message = an_order().build(&engine).unwrap();

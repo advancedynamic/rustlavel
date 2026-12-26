@@ -110,11 +110,8 @@ mod tests {
         let mut router = rustlavel_http::Router::new();
         let config = rustlavel_core::Config::with_defaults();
         let mut context = Some(rustlavel_core::Context::builder().config(config.clone()));
-        let mut setup = rustlavel_http::Setup {
-            router: &mut router,
-            config: &config,
-            context: &mut context,
-        };
+        let mut setup =
+            rustlavel_http::Setup { router: &mut router, config: &config, context: &mut context };
         Box::new(Mcp::shared(Arc::clone(&server))).register(&mut setup);
 
         let over_http = rustlavel_http::TestClient::new(router)

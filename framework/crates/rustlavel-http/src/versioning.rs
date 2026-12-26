@@ -110,7 +110,8 @@ impl VersionHeader {
         let marker = format!("application/vnd.{vendor}.v");
         accept.split(',').find_map(|part| {
             let rest = part.trim().strip_prefix(marker.as_str())?;
-            let version: String = rest.chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '.').collect();
+            let version: String =
+                rest.chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '.').collect();
             (!version.is_empty()).then_some(version)
         })
     }
@@ -176,7 +177,11 @@ mod tests {
 
         assert_eq!(client.get("/v1/users").await.body(), "v1");
         assert_eq!(client.get("/v2/users").await.body(), "v2");
-        assert_eq!(client.get("/v2/admin/stats").await.body(), "v2", "a group inside keeps the version");
+        assert_eq!(
+            client.get("/v2/admin/stats").await.body(),
+            "v2",
+            "a group inside keeps the version"
+        );
         client.get("/users").await.assert_not_found();
     }
 
@@ -246,7 +251,8 @@ mod tests {
 
     #[tokio::test]
     async fn an_unknown_version_is_a_400_listing_the_real_ones() {
-        let client = header_client(VersionHeader::new("X-API-Version").default("1").allow(["1", "2"]));
+        let client =
+            header_client(VersionHeader::new("X-API-Version").default("1").allow(["1", "2"]));
         let request = Request::new(Method::Get, "/users").with_header("x-api-version", "7");
         let response = client.send(request).await;
         let response = response.assert_status(400);

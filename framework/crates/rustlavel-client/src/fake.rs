@@ -183,7 +183,8 @@ mod tests {
     #[tokio::test]
     async fn answers_from_the_script_without_touching_the_network() {
         let client = Client::new().faking(
-            Fake::new().on("api.example.com/things", FakeResponse::json(Json::object([("id", 7.into())]))),
+            Fake::new()
+                .on("api.example.com/things", FakeResponse::json(Json::object([("id", 7.into())]))),
         );
 
         let response = client.get("https://api.example.com/things").send().await.unwrap();
@@ -238,8 +239,8 @@ mod tests {
 
     #[tokio::test]
     async fn failure_statuses_can_be_scripted() {
-        let client = Client::new()
-            .faking(Fake::new().fallback(FakeResponse::text("slow down").status(429)));
+        let client =
+            Client::new().faking(Fake::new().fallback(FakeResponse::text("slow down").status(429)));
 
         let response = client.get("https://api.example.com").send().await.unwrap();
 

@@ -10,9 +10,8 @@
 /// Format a unix timestamp as an HTTP date (RFC 7231 IMF-fixdate).
 pub fn http_date(unix: i64) -> String {
     const DAYS: [&str; 7] = ["Thu", "Fri", "Sat", "Sun", "Mon", "Tue", "Wed"];
-    const MONTHS: [&str; 12] = [
-        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-    ];
+    const MONTHS: [&str; 12] =
+        ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
     let days_since_epoch = unix.div_euclid(86_400);
     let seconds_of_day = unix.rem_euclid(86_400);
@@ -48,7 +47,6 @@ fn civil_from_days(days: i64) -> (i64, u32, u32) {
     (year + i64::from(month <= 2), month, day)
 }
 
-
 /// Parse any of the three HTTP date formats to a unix timestamp.
 ///
 /// Returns `None` for anything malformed — a conditional header that cannot be
@@ -74,7 +72,8 @@ pub fn parse_http_date(text: &str) -> Option<i64> {
             // Two-digit years: RFC 9110 §5.6.7 says to read them as the most
             // recent year in the past with that ending, and this is close enough
             // for a format that was obsolete before most of today's web existed.
-            let year = if year < 100 { if year < 70 { 2000 + year } else { 1900 + year } } else { year };
+            let year =
+                if year < 100 { if year < 70 { 2000 + year } else { 1900 + year } } else { year };
             (day, month, year, *clock)
         }
         // asctime: Sun Nov  6 08:49:37 1994
@@ -115,9 +114,8 @@ pub fn parse_ymd(text: &str) -> Option<i64> {
 }
 
 fn month_number(name: &str) -> Option<u32> {
-    const MONTHS: [&str; 12] = [
-        "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec",
-    ];
+    const MONTHS: [&str; 12] =
+        ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
     let lower = name.to_ascii_lowercase();
     MONTHS.iter().position(|m| *m == lower).map(|i| i as u32 + 1)
 }
@@ -128,7 +126,8 @@ fn days_from_civil(year: i64, month: u32, day: u32) -> i64 {
     let era = year.div_euclid(400);
     let year_of_era = year.rem_euclid(400);
     let month = i64::from(month);
-    let day_of_year = (153 * (if month > 2 { month - 3 } else { month + 9 }) + 2) / 5 + i64::from(day) - 1;
+    let day_of_year =
+        (153 * (if month > 2 { month - 3 } else { month + 9 }) + 2) / 5 + i64::from(day) - 1;
     let day_of_era = year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year;
     era * 146_097 + day_of_era - 719_468
 }

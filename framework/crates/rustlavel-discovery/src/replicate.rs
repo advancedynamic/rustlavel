@@ -45,9 +45,19 @@ pub enum Change {
     /// Without them a peer would hear about an instance once and never again,
     /// and would evict every instance it did not personally receive the
     /// registration for — the whole registry emptying on every node but one.
-    Renewed { service: String, id: String },
-    Cancelled { service: String, id: String },
-    StatusChanged { service: String, id: String, status: Status },
+    Renewed {
+        service: String,
+        id: String,
+    },
+    Cancelled {
+        service: String,
+        id: String,
+    },
+    StatusChanged {
+        service: String,
+        id: String,
+        status: Status,
+    },
 }
 
 impl Change {
@@ -236,8 +246,8 @@ mod tests {
     /// Operators paste the same node list into every node.
     #[test]
     fn a_node_does_not_replicate_to_itself() {
-        let peers = peers(&["http://a:8761", "http://b:8761", "http://c:8761"])
-            .excluding("http://b:8761/");
+        let peers =
+            peers(&["http://a:8761", "http://b:8761", "http://c:8761"]).excluding("http://b:8761/");
 
         assert_eq!(peers.addresses(), ["http://a:8761", "http://c:8761"]);
     }

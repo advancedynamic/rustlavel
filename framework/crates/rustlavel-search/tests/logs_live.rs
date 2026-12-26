@@ -9,8 +9,8 @@
 //! into its own shipper instead of subscribing to the process-wide bus, because
 //! the suite runs concurrently and a global subscriber would hear every test.
 
-use rustlavel_core::events::Event;
 use rustlavel_core::Json;
+use rustlavel_core::events::Event;
 use rustlavel_search::logs::index_for;
 use rustlavel_search::{LogShipper, Query, Search, SearchClient};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -56,7 +56,9 @@ async fn shipped_lines_are_searchable_with_a_date_timestamp_and_the_ecs_fields()
 
     shipper.record(&line("info", "first"));
     shipper.record(&line("error", "second"));
-    shipper.record(&Event::new("log").with("level", "warn").with("message", "third").with("user_id", 7));
+    shipper.record(
+        &Event::new("log").with("level", "warn").with("message", "third").with("user_id", 7),
+    );
     shipper.flush().await;
 
     let stats = shipper.stats();
@@ -143,5 +145,8 @@ async fn an_unreachable_cluster_loses_the_lines_and_does_not_hang() {
     let stats = shipper.stats();
     assert_eq!(stats.shipped, 0);
     assert_eq!(stats.pending + stats.dropped as usize, 1, "{stats:?}");
-    assert!(started.elapsed() < std::time::Duration::from_secs(60), "a dead cluster must not hang a flush");
+    assert!(
+        started.elapsed() < std::time::Duration::from_secs(60),
+        "a dead cluster must not hang a flush"
+    );
 }

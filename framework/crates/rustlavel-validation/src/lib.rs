@@ -128,10 +128,7 @@ pub async fn validate_authorized(
 #[deprecated(
     note = "use `validate_authorized(request, Authorization::anyone(), rules)` — or a real check — so the form says who may submit it"
 )]
-pub async fn validate(
-    request: &mut Request,
-    rules: &[(&str, &str)],
-) -> Result<Validated, Errors> {
+pub async fn validate(request: &mut Request, rules: &[(&str, &str)]) -> Result<Validated, Errors> {
     Validator::for_request(request).rules(rules).validate()
 }
 
@@ -140,9 +137,7 @@ pub async fn validate(
 ///
 /// See the crate documentation for why this exists rather than an
 /// `IntoResponse` implementation on `Result<_, Errors>`.
-pub async fn attempt<T: IntoResponse>(
-    body: impl Future<Output = Result<T, Errors>>,
-) -> Response {
+pub async fn attempt<T: IntoResponse>(body: impl Future<Output = Result<T, Errors>>) -> Response {
     match body.await {
         Ok(value) => value.into_response(),
         Err(errors) => errors.into_response(),
@@ -209,7 +204,12 @@ mod tests {
             .with_json(Json::object([("email", "nope".into())]));
 
         let response = block_on(attempt(async move {
-            let data = validate_authorized(&mut request, Authorization::anyone(), &[("email", "required|email")]).await?;
+            let data = validate_authorized(
+                &mut request,
+                Authorization::anyone(),
+                &[("email", "required|email")],
+            )
+            .await?;
             Ok(Response::json(data.into_json()))
         }));
 
@@ -224,7 +224,12 @@ mod tests {
             .with_json(Json::object([("email", "ada@example.com".into())]));
 
         let response = block_on(attempt(async move {
-            let data = validate_authorized(&mut request, Authorization::anyone(), &[("email", "required|email")]).await?;
+            let data = validate_authorized(
+                &mut request,
+                Authorization::anyone(),
+                &[("email", "required|email")],
+            )
+            .await?;
             Ok(Response::json(data.into_json()))
         }));
 
@@ -237,7 +242,12 @@ mod tests {
         let mut request = Request::new(Method::Post, "/register").with_form(&[("email", "nope")]);
 
         let response = block_on(attempt(async move {
-            let data = validate_authorized(&mut request, Authorization::anyone(), &[("email", "required|email")]).await?;
+            let data = validate_authorized(
+                &mut request,
+                Authorization::anyone(),
+                &[("email", "required|email")],
+            )
+            .await?;
             Ok(Response::json(data.into_json()))
         }));
 
@@ -328,7 +338,8 @@ mod tests {
         let data = block_on(validate(&mut request, &[("email", "required|email")])).unwrap();
         assert_eq!(data.string("email").as_deref(), Some("ada@example.com"));
 
-        let checked = Validator::from_request(&mut request).rule("email", "required|email").validate();
+        let checked =
+            Validator::from_request(&mut request).rule("email", "required|email").validate();
         assert!(checked.is_ok());
     }
 }

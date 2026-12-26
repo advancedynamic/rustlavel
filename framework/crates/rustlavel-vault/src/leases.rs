@@ -13,9 +13,9 @@
 
 use crate::client::VaultClient;
 use crate::error::VaultError;
-use rustlavel_core::Result;
 use crate::lease::Lease;
 use rustlavel_core::Json;
+use rustlavel_core::Result;
 use std::time::Duration;
 
 impl VaultClient {
@@ -66,9 +66,9 @@ impl VaultClient {
     /// opposed to asking the local [`Lease`], which only knows what it was told
     /// when it was issued.
     pub async fn lookup_lease(&self, lease_id: &str) -> Result<Lease> {
-        let response =
-            self.post("sys/leases/lookup", Json::object([("lease_id", Json::from(lease_id))]))
-                .await?;
+        let response = self
+            .post("sys/leases/lookup", Json::object([("lease_id", Json::from(lease_id))]))
+            .await?;
         let data = &response.data;
 
         let seconds = data.get("ttl").and_then(Json::as_i64).unwrap_or(0).max(0);
@@ -131,15 +131,17 @@ mod tests {
         );
         let client = vault(Fake::new().fallback(capped));
 
-        let renewed =
-            client.renew_lease(&lease(), Some(Duration::from_secs(7200))).await.unwrap();
+        let renewed = client.renew_lease(&lease(), Some(Duration::from_secs(7200))).await.unwrap();
 
         assert_eq!(renewed.duration(), Duration::from_secs(3600));
         assert_eq!(renewed.id(), "database/creds/app-readwrite/5p1PU");
         assert!(!renewed.should_renew());
 
         let sent = client.fake().unwrap().recorded()[0].json().unwrap();
-        assert_eq!(sent.get("lease_id").unwrap().as_str(), Some("database/creds/app-readwrite/5p1PU"));
+        assert_eq!(
+            sent.get("lease_id").unwrap().as_str(),
+            Some("database/creds/app-readwrite/5p1PU")
+        );
         assert_eq!(sent.get("increment").unwrap().as_i64(), Some(7200));
         client.fake().unwrap().assert_sent("/v1/sys/leases/renew");
     }

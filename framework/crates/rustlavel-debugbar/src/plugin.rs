@@ -65,7 +65,11 @@ impl Plugin for DebugBar {
 struct Inject;
 
 impl Middleware for Inject {
-    fn handle(&self, request: Request, next: Next) -> Pin<Box<dyn Future<Output = Response> + Send>> {
+    fn handle(
+        &self,
+        request: Request,
+        next: Next,
+    ) -> Pin<Box<dyn Future<Output = Response> + Send>> {
         Box::pin(async move {
             let route = request.path().to_string();
             let (mut response, collected) = Collector::collect(next.run(request)).await;

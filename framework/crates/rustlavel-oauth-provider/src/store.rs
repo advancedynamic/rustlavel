@@ -91,10 +91,7 @@ mod tests {
     fn matches_a_known_sha256_vector() {
         // The empty string, so a wrong hash function is caught immediately
         // rather than only when two of our own values disagree.
-        assert_eq!(
-            digest(""),
-            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-        );
+        assert_eq!(digest(""), "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
         assert_eq!(digest("abc").len(), 64);
     }
 

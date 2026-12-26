@@ -55,12 +55,7 @@ impl Query {
     /// only to `match` — above all [`Match::and`] — are reachable. It converts
     /// wherever a `Query` is wanted.
     pub fn matching(field: impl Into<String>, text: impl Into<String>) -> Match {
-        Match {
-            kind: "match",
-            field: field.into(),
-            text: text.into(),
-            options: BTreeMap::new(),
-        }
+        Match { kind: "match", field: field.into(), text: text.into(), options: BTreeMap::new() }
     }
 
     /// The words in order and adjacent, rather than merely all present.
@@ -508,7 +503,11 @@ impl Aggregation {
     }
 
     /// Nest another aggregation inside each bucket of this one.
-    pub fn aggregate(mut self, name: impl Into<String>, sub: impl Into<Aggregation>) -> Aggregation {
+    pub fn aggregate(
+        mut self,
+        name: impl Into<String>,
+        sub: impl Into<Aggregation>,
+    ) -> Aggregation {
         self.subs.insert(name.into(), sub.into());
         self
     }
@@ -519,8 +518,7 @@ impl Aggregation {
         body.insert(self.kind.clone(), Json::Object(self.options.clone()));
 
         if !self.subs.is_empty() {
-            let subs =
-                self.subs.iter().map(|(name, agg)| (name.clone(), agg.body())).collect();
+            let subs = self.subs.iter().map(|(name, agg)| (name.clone(), agg.body())).collect();
             body.insert("aggs".to_string(), Json::Object(subs));
         }
 
@@ -652,7 +650,11 @@ impl Search {
         self
     }
 
-    pub fn aggregate(mut self, name: impl Into<String>, aggregation: impl Into<Aggregation>) -> Search {
+    pub fn aggregate(
+        mut self,
+        name: impl Into<String>,
+        aggregation: impl Into<Aggregation>,
+    ) -> Search {
         self.aggregations.insert(name.into(), aggregation.into());
         self
     }
@@ -720,11 +722,8 @@ impl Search {
             }
         }
         if !self.aggregations.is_empty() {
-            let aggs = self
-                .aggregations
-                .iter()
-                .map(|(name, agg)| (name.clone(), agg.body()))
-                .collect();
+            let aggs =
+                self.aggregations.iter().map(|(name, agg)| (name.clone(), agg.body())).collect();
             body.insert("aggs".to_string(), Json::Object(aggs));
         }
         if let Some(track) = &self.track_total_hits {
@@ -803,10 +802,7 @@ mod tests {
             Query::terms("tags", ["rust", "web"]).json().to_string(),
             r#"{"terms":{"tags":["rust","web"]}}"#
         );
-        assert_eq!(
-            Query::ids(["1", "2"]).json().to_string(),
-            r#"{"ids":{"values":["1","2"]}}"#
-        );
+        assert_eq!(Query::ids(["1", "2"]).json().to_string(), r#"{"ids":{"values":["1","2"]}}"#);
     }
 
     #[test]
@@ -834,10 +830,8 @@ mod tests {
         // The trap: `should` beside anything else is only a scoring hint, so a
         // filter built from a bare `should` list matches documents satisfying
         // none of it.
-        let bare: Query = Query::bool()
-            .must(Query::match_all())
-            .should(Query::term("tags", "rust"))
-            .into();
+        let bare: Query =
+            Query::bool().must(Query::match_all()).should(Query::term("tags", "rust")).into();
         assert!(!bare.json().to_string().contains("minimum_should_match"));
 
         let required: Query =
@@ -852,8 +846,7 @@ mod tests {
 
     #[test]
     fn all_of_puts_everything_in_must() {
-        let query: Query =
-            Query::all_of([Query::term("a", 1), Query::term("b", 2)]).into();
+        let query: Query = Query::all_of([Query::term("a", 1), Query::term("b", 2)]).into();
         let json = query.json().to_string();
         assert!(json.contains(r#""must":[{"term":{"a""#), "got {json}");
         assert!(!json.contains("should"), "got {json}");
@@ -885,8 +878,10 @@ mod tests {
 
     #[test]
     fn source_filtering_uses_the_shape_that_matches_what_was_asked() {
-        assert!(body_of(&Search::new().source(["title", "author"]))
-            .contains(r#""_source":["title","author"]"#));
+        assert!(
+            body_of(&Search::new().source(["title", "author"]))
+                .contains(r#""_source":["title","author"]"#)
+        );
         assert!(body_of(&Search::new().without_source()).contains(r#""_source":false"#));
         assert!(
             body_of(&Search::new().source(["a"]).source_excluding(["b"]))
@@ -920,7 +915,9 @@ mod tests {
     #[test]
     fn tracking_the_total_is_opt_in_because_it_costs_something() {
         assert!(!body_of(&Search::new()).contains("track_total_hits"));
-        assert!(body_of(&Search::new().track_total_hits(true)).contains(r#""track_total_hits":true"#));
+        assert!(
+            body_of(&Search::new().track_total_hits(true)).contains(r#""track_total_hits":true"#)
+        );
         assert!(
             body_of(&Search::new().track_total_hits_up_to(1000))
                 .contains(r#""track_total_hits":1000"#)
@@ -944,8 +941,9 @@ mod tests {
 
     #[test]
     fn a_raw_clause_goes_through_untouched() {
-        let raw = Json::parse(r#"{"span_first":{"match":{"span_term":{"user":"kimchy"}},"end":3}}"#)
-            .unwrap();
+        let raw =
+            Json::parse(r#"{"span_first":{"match":{"span_term":{"user":"kimchy"}},"end":3}}"#)
+                .unwrap();
         let query: Query = Query::bool().must(Query::raw(raw.clone())).into();
 
         assert_eq!(query.json().get("bool.must.0"), Some(&raw));

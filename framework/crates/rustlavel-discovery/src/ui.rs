@@ -226,9 +226,7 @@ mod tests {
     fn filled() -> Registry {
         let registry = Registry::new();
         registry.register(Instance::new("orders", "10.0.0.1", 8080).meta("zone", "jakarta-a"));
-        registry.register(
-            Instance::new("orders", "10.0.0.2", 8080).status(Status::OutOfService),
-        );
+        registry.register(Instance::new("orders", "10.0.0.2", 8080).status(Status::OutOfService));
         registry.register(Instance::new("billing", "10.0.0.3", 8080));
         registry
     }
@@ -259,8 +257,14 @@ mod tests {
         registry.register(instance);
 
         let document = registry_json(&registry);
-        assert_eq!(document.get("services.0.instances.0.fresh").and_then(Json::as_bool), Some(false));
-        assert!(document.get("services.0.instances.0.silentFor").and_then(Json::as_f64).unwrap() >= 120.0);
+        assert_eq!(
+            document.get("services.0.instances.0.fresh").and_then(Json::as_bool),
+            Some(false)
+        );
+        assert!(
+            document.get("services.0.instances.0.silentFor").and_then(Json::as_f64).unwrap()
+                >= 120.0
+        );
     }
 
     #[test]
@@ -306,8 +310,7 @@ mod tests {
     fn self_preservation_is_said_out_loud() {
         let registry = Registry::new();
         for n in 0..10 {
-            let mut instance =
-                Instance::new("orders", format!("10.0.0.{n}"), 8080).renew_every(30);
+            let mut instance = Instance::new("orders", format!("10.0.0.{n}"), 8080).renew_every(30);
             instance.last_seen = now().saturating_sub(300);
             registry.register(instance);
         }

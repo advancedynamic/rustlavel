@@ -198,10 +198,7 @@ impl Scratch {
         let compiled_in = compile_started.elapsed();
 
         if !built.success() {
-            console::info(&console::dim(&format!(
-                "did not compile — {}",
-                seconds(compiled_in)
-            )));
+            console::info(&console::dim(&format!("did not compile — {}", seconds(compiled_in))));
             return Ok(false);
         }
 
@@ -263,9 +260,9 @@ fn starts_a_statement(fragment: &str) -> bool {
         return true;
     }
     KEYWORDS.iter().any(|keyword| {
-        fragment.strip_prefix(keyword).is_some_and(|rest| {
-            rest.starts_with(|c: char| c.is_whitespace()) || rest.is_empty()
-        })
+        fragment
+            .strip_prefix(keyword)
+            .is_some_and(|rest| rest.starts_with(|c: char| c.is_whitespace()) || rest.is_empty())
     })
 }
 

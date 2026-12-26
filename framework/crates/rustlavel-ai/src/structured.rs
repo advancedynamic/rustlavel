@@ -161,7 +161,9 @@ mod tests {
     #[tokio::test]
     async fn asks_for_the_schema_and_returns_the_parsed_value() {
         let fake = Fake::new().reply(r#"{"name":"Ada","age":36}"#);
-        let request = Request::new("claude-sonnet-5").system("Be brief.").user("Who wrote the first program?");
+        let request = Request::new("claude-sonnet-5")
+            .system("Be brief.")
+            .user("Who wrote the first program?");
 
         let value = generate_as(&fake, &request, &person()).await.unwrap();
 
@@ -178,9 +180,8 @@ mod tests {
 
     #[tokio::test]
     async fn unparseable_output_is_handed_back_to_the_model_once() {
-        let fake = Fake::new()
-            .reply("Sorry, I cannot do that.")
-            .reply(r#"{"name":"Ada","age":36}"#);
+        let fake =
+            Fake::new().reply("Sorry, I cannot do that.").reply(r#"{"name":"Ada","age":36}"#);
         let request = Request::new("claude-sonnet-5").user("Who wrote the first program?");
 
         let value = generate_as(&fake, &request, &person()).await.unwrap();

@@ -53,9 +53,18 @@ impl std::fmt::Display for Role {
 pub enum Content {
     Text(String),
     /// The assistant asking for a tool to be run.
-    ToolUse { id: String, name: String, input: Json },
+    ToolUse {
+        id: String,
+        name: String,
+        input: Json,
+    },
     /// What the tool answered, fed back on the next turn.
-    ToolResult { id: String, name: String, output: Json, is_error: bool },
+    ToolResult {
+        id: String,
+        name: String,
+        output: Json,
+        is_error: bool,
+    },
 }
 
 impl Content {
@@ -100,12 +109,7 @@ impl Message {
     pub fn tool_result(id: impl Into<String>, name: impl Into<String>, output: Json) -> Message {
         Message::new(
             Role::Tool,
-            vec![Content::ToolResult {
-                id: id.into(),
-                name: name.into(),
-                output,
-                is_error: false,
-            }],
+            vec![Content::ToolResult { id: id.into(), name: name.into(), output, is_error: false }],
         )
     }
 
@@ -138,11 +142,7 @@ impl Message {
     /// Every text part joined, which is what a caller usually means by
     /// "what did it say".
     pub fn text(&self) -> String {
-        self.content
-            .iter()
-            .filter_map(Content::as_text)
-            .collect::<Vec<_>>()
-            .join("")
+        self.content.iter().filter_map(Content::as_text).collect::<Vec<_>>().join("")
     }
 
     /// The tool requests in this turn, if any.
@@ -228,13 +228,13 @@ mod tests {
 
     #[test]
     fn a_message_joins_its_text_parts_and_keeps_tool_parts_apart() {
-        let message = Message::assistant("Let me check. ")
-            .with(Content::text("One moment."))
-            .with(Content::ToolUse {
+        let message = Message::assistant("Let me check. ").with(Content::text("One moment.")).with(
+            Content::ToolUse {
                 id: "toolu_1".into(),
                 name: "get_weather".into(),
                 input: Json::object([("city", "Oslo".into())]),
-            });
+            },
+        );
 
         assert_eq!(message.text(), "Let me check. One moment.");
 

@@ -80,7 +80,10 @@ async fn a_registration_with_no_app_is_refused_rather_than_stored() {
     let (client, registry) = registry_server(RegistryServer::new());
 
     client
-        .post_json("/eureka/apps/ORDERS", Json::object([("instance", Json::object([] as [(&str, Json); 0]))]))
+        .post_json(
+            "/eureka/apps/ORDERS",
+            Json::object([("instance", Json::object([] as [(&str, Json); 0]))]),
+        )
         .await
         .assert_status(400);
     assert!(registry.all().is_empty(), "a nameless registration was stored");
@@ -124,8 +127,8 @@ async fn a_client_write_is_forwarded_and_a_replicated_one_is_not() {
     for (marked, expected) in [(false, 1), (true, 0)] {
         let http = Http::new().faking(Fake::new().fallback(FakeResponse::text("")));
         let peer = std::sync::Arc::clone(http.fake().expect("a faking client"));
-        let server = RegistryServer::new()
-            .peers(Peers::new(vec!["http://peer-b:8761".into()]).http(http));
+        let server =
+            RegistryServer::new().peers(Peers::new(vec!["http://peer-b:8761".into()]).http(http));
         let (client, registry) = registry_server(server);
 
         let target = match marked {

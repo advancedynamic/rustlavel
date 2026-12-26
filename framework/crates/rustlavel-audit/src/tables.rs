@@ -1,8 +1,8 @@
 //! The one table, and its migration.
 
+use rustlavel_core::Result;
 use rustlavel_db::migration::Migration;
 use rustlavel_db::schema::{Schema, Table};
-use rustlavel_core::Result;
 
 /// Where entries live. Not configurable: an audit trail that can be pointed at
 /// a different table is an audit trail with two places to look.

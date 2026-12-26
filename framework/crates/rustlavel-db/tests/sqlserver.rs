@@ -182,8 +182,12 @@ async fn a_table_can_be_created_written_to_and_dropped() {
 
     assert_eq!(db.table(&table).count(&db).await.unwrap(), 3);
 
-    let updated =
-        db.table(&table).filter("name", "Ada").update(&db, &[("age", Value::from(37))]).await.unwrap();
+    let updated = db
+        .table(&table)
+        .filter("name", "Ada")
+        .update(&db, &[("age", Value::from(37))])
+        .await
+        .unwrap();
     assert_eq!(updated, 1);
 
     let deleted = db.table(&table).filter("name", "Alan").delete(&db).await.unwrap();
@@ -211,7 +215,10 @@ async fn an_insert_reads_its_generated_key_back_through_output_inserted() {
     assert_eq!(second, first + 1);
 
     let name = db
-        .scalar::<String>(&format!("select name from {table} where id = @P1"), &[Value::from(second)])
+        .scalar::<String>(
+            &format!("select name from {table} where id = @P1"),
+            &[Value::from(second)],
+        )
         .await
         .unwrap();
     assert_eq!(name.as_deref(), Some("Grace"));
@@ -245,10 +252,7 @@ async fn a_transaction_rolls_back_as_a_unit() {
     assert!(connection.in_transaction());
 
     connection
-        .query(
-            &format!("insert into {table} (name) values (@P1)"),
-            &[Value::from("discarded")],
-        )
+        .query(&format!("insert into {table} (name) values (@P1)"), &[Value::from("discarded")])
         .await
         .unwrap();
     assert_eq!(count(&mut connection, table).await, 1);
@@ -275,11 +279,7 @@ async fn a_transaction_rolls_back_as_a_unit() {
 }
 
 async fn count(connection: &mut Box<dyn DriverConnection>, table: &str) -> i64 {
-    connection
-        .query(&format!("select count(*) from {table}"), &[])
-        .await
-        .unwrap()
-        .rows[0]
+    connection.query(&format!("select count(*) from {table}"), &[]).await.unwrap().rows[0]
         .get_at::<i64>(0)
         .unwrap()
 }

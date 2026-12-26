@@ -58,7 +58,12 @@ pub struct Plan {
 }
 
 impl Plan {
-    pub fn new(id: impl Into<String>, name: impl Into<String>, price: Money, credits_per_cycle: i64) -> Plan {
+    pub fn new(
+        id: impl Into<String>,
+        name: impl Into<String>,
+        price: Money,
+        credits_per_cycle: i64,
+    ) -> Plan {
         Plan {
             id: id.into(),
             name: name.into(),
@@ -103,7 +108,11 @@ mod tests {
             assert_eq!(Cycle::parse(&cycle.as_str()), Some(cycle));
         }
         assert_eq!(Cycle::Monthly.length(), Duration::from_secs(30 * 86_400));
-        assert_eq!(Cycle::Days(0).length(), Duration::from_secs(86_400), "a zero-day cycle would invoice forever");
+        assert_eq!(
+            Cycle::Days(0).length(),
+            Duration::from_secs(86_400),
+            "a zero-day cycle would invoice forever"
+        );
         assert_eq!(Cycle::parse("weekly"), None);
     }
 }

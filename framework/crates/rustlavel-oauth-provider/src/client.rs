@@ -188,10 +188,7 @@ impl MemoryClientStore {
     /// Add a client, refusing one that could not be safely authorised.
     pub fn register(&self, client: Client) -> Result<()> {
         client.validate().map_err(Error::msg)?;
-        self.clients
-            .lock()
-            .expect("client store lock poisoned")
-            .insert(client.id.clone(), client);
+        self.clients.lock().expect("client store lock poisoned").insert(client.id.clone(), client);
         Ok(())
     }
 
@@ -312,8 +309,8 @@ mod tests {
 
     #[tokio::test]
     async fn the_store_finds_what_was_registered_and_nothing_else() {
-        let store = MemoryClientStore::new()
-            .with(Client::public("spa").redirect_uri("https://a.test/cb"));
+        let store =
+            MemoryClientStore::new().with(Client::public("spa").redirect_uri("https://a.test/cb"));
 
         assert!(store.find("spa").await.expect("lookup").is_some());
         assert!(store.find("nope").await.expect("lookup").is_none());

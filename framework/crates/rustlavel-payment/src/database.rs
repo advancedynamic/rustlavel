@@ -89,13 +89,19 @@ impl WebhookLog for DatabaseWebhookLog {
                 .filter("dedup_key", dedup_key)
                 .first(&self.db)
                 .await?;
-            Ok(row.and_then(|row| row.get::<String>("raw").ok()).and_then(|raw| Json::parse(&raw).ok()))
+            Ok(row
+                .and_then(|row| row.get::<String>("raw").ok())
+                .and_then(|raw| Json::parse(&raw).ok()))
         })
     }
 
     fn withdraw<'a>(&'a self, dedup_key: &'a str) -> LogFuture<'a, ()> {
         Box::pin(async move {
-            self.db.table("payment_webhooks").filter("dedup_key", dedup_key).delete(&self.db).await?;
+            self.db
+                .table("payment_webhooks")
+                .filter("dedup_key", dedup_key)
+                .delete(&self.db)
+                .await?;
             Ok(())
         })
     }

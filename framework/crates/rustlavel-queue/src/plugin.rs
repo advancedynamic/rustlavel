@@ -101,8 +101,7 @@ mod tests {
         let mut context = Some(Context::builder());
 
         let mut setup = Setup { router: &mut router, config: &config, context: &mut context };
-        Box::new(QueueDashboard::new(queue).watching(["default", "emails"]))
-            .register(&mut setup);
+        Box::new(QueueDashboard::new(queue).watching(["default", "emails"])).register(&mut setup);
 
         let context = context.expect("the builder survives setup").build();
         TestClient::new(router).with_context(context)
@@ -129,7 +128,8 @@ mod tests {
 
     #[tokio::test]
     async fn the_dashboard_is_empty_but_valid_on_an_idle_system() {
-        let body = dashboard(Arc::new(MemoryQueue::new())).await.get("/queue").await.assert_ok().json();
+        let body =
+            dashboard(Arc::new(MemoryQueue::new())).await.get("/queue").await.assert_ok().json();
 
         assert_eq!(body.get("queues.default").and_then(Json::as_i64), Some(0));
         assert_eq!(body.get("failed").and_then(Json::as_array).map(<[Json]>::len), Some(0));

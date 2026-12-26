@@ -239,7 +239,9 @@ mod middleware_tests {
         let mut router = Router::new();
         router.middleware(compress);
         router.get("/users", |_req: Request| async { Response::json(big_json()) });
-        router.get("/tiny", |_req: Request| async { Response::json(Json::object([("ok", Json::from(true))])) });
+        router.get("/tiny", |_req: Request| async {
+            Response::json(Json::object([("ok", Json::from(true))]))
+        });
         router.get("/image", |_req: Request| async {
             Response::ok().with_header("content-type", "image/png").with_body(vec![0u8; 4096])
         });
@@ -253,7 +255,9 @@ mod middleware_tests {
             Response::text("y".repeat(4096)).with_header("cache-control", "no-transform")
         });
         router.get("/tagged", |_req: Request| async {
-            Response::text("z".repeat(4096)).with_header("etag", "\"abc\"").with_header("vary", "Origin")
+            Response::text("z".repeat(4096))
+                .with_header("etag", "\"abc\"")
+                .with_header("vary", "Origin")
         });
         router.get("/random", |_req: Request| async {
             // A pseudo-random body that DEFLATE cannot shrink.
@@ -268,7 +272,9 @@ mod middleware_tests {
                 .collect();
             Response::ok().with_header("content-type", "text/plain").with_body(body)
         });
-        router.get("/missing", |_req: Request| async { Response::not_found().with_text("n".repeat(4096)) });
+        router.get("/missing", |_req: Request| async {
+            Response::not_found().with_text("n".repeat(4096))
+        });
         TestClient::new(router)
     }
 
@@ -284,7 +290,12 @@ mod middleware_tests {
         assert_eq!(response.header("content-encoding"), Some("gzip"));
         assert_eq!(response.header("vary"), Some("accept-encoding"));
         let compressed = response.body_bytes();
-        assert!(compressed.len() < plain.body().len() / 3, "{} vs {}", compressed.len(), plain.body().len());
+        assert!(
+            compressed.len() < plain.body().len() / 3,
+            "{} vs {}",
+            compressed.len(),
+            plain.body().len()
+        );
         let restored = gzip::decompress(compressed).expect("valid gzip");
         assert_eq!(String::from_utf8(restored).unwrap(), plain.body());
     }
@@ -321,8 +332,14 @@ mod middleware_tests {
     async fn incompressible_types_and_already_encoded_bodies_are_skipped() {
         let client = client(Compress::new());
         assert_eq!(client.send(get("/image", "gzip")).await.header("content-encoding"), None);
-        assert_eq!(client.send(get("/already", "gzip")).await.header("content-encoding"), Some("br"));
-        assert_eq!(client.send(get("/no-transform", "gzip")).await.header("content-encoding"), None);
+        assert_eq!(
+            client.send(get("/already", "gzip")).await.header("content-encoding"),
+            Some("br")
+        );
+        assert_eq!(
+            client.send(get("/no-transform", "gzip")).await.header("content-encoding"),
+            None
+        );
     }
 
     #[tokio::test]

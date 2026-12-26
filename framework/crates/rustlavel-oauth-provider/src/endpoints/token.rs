@@ -106,14 +106,13 @@ async fn authorization_code(
     })?;
 
     let family = generate_family();
-    let consumption = server
-        .codes()
-        .consume(&digest(presented), &family, server.now())
-        .await
-        .map_err(|error| {
-            rustlavel_core::error!("oauth: the code store failed: {error}");
-            OAuthError::server_error("the authorization code could not be read")
-        })?;
+    let consumption =
+        server.codes().consume(&digest(presented), &family, server.now()).await.map_err(
+            |error| {
+                rustlavel_core::error!("oauth: the code store failed: {error}");
+                OAuthError::server_error("the authorization code could not be read")
+            },
+        )?;
 
     let code = match consumption {
         Consumption::Fresh(code) => code,
@@ -270,10 +269,7 @@ async fn client_credentials(
 
     let scopes = narrowed(params, &client.scopes)?;
 
-    server
-        .issue(&client.id, None, &scopes, &generate_family(), false)
-        .await
-        .map_err(store_failed)
+    server.issue(&client.id, None, &scopes, &generate_family(), false).await.map_err(store_failed)
 }
 
 /// A requested `scope`, refused if it asks for anything beyond `granted`.
@@ -343,7 +339,10 @@ mod tests {
         server.codes().store(record).await.expect("stored");
     }
 
-    async fn post(server: &AuthorizationServer, fields: &[(&str, &str)]) -> Result<TokenResponse, OAuthError> {
+    async fn post(
+        server: &AuthorizationServer,
+        fields: &[(&str, &str)],
+    ) -> Result<TokenResponse, OAuthError> {
         let mut request = Request::new(Method::Post, "/oauth/token").with_form(fields);
         let params = Params::from_body(&mut request);
         exchange(server, &request, &params).await
@@ -425,9 +424,8 @@ mod tests {
         let pkce = Pkce::generate();
         plant_code(&server, "the-code", "web", &pkce, Scopes::of(["read"])).await;
 
-        let error = post(&server, &code_grant("the-code", Pkce::generate().verifier()))
-            .await
-            .unwrap_err();
+        let error =
+            post(&server, &code_grant("the-code", Pkce::generate().verifier())).await.unwrap_err();
 
         assert!(error.to_string().contains("does not match the `code_challenge`"));
     }
@@ -634,11 +632,7 @@ mod tests {
 
         let error = post(
             &server,
-            &[
-                ("grant_type", "refresh_token"),
-                ("refresh_token", &refresh),
-                ("client_id", "spa"),
-            ],
+            &[("grant_type", "refresh_token"), ("refresh_token", &refresh), ("client_id", "spa")],
         )
         .await
         .unwrap_err();

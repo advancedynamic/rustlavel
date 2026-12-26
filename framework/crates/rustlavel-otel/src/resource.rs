@@ -318,10 +318,7 @@ pub fn scope() -> Encoder {
 }
 
 pub fn scope_json() -> Json {
-    Json::object([
-        ("name", Json::from(SCOPE_NAME)),
-        ("version", Json::from(SCOPE_VERSION)),
-    ])
+    Json::object([("name", Json::from(SCOPE_NAME)), ("version", Json::from(SCOPE_VERSION))])
 }
 
 /// Unix nanoseconds, which is the only clock OTLP speaks.
@@ -344,7 +341,10 @@ mod tests {
 
         // KeyValue field 1, eight bytes: key "k" (field 1) then AnyValue
         // (field 2) holding string_value (field 1) "v".
-        assert_eq!(encoder.as_bytes(), [0x0a, 0x08, 0x0a, 0x01, b'k', 0x12, 0x03, 0x0a, 0x01, b'v']);
+        assert_eq!(
+            encoder.as_bytes(),
+            [0x0a, 0x08, 0x0a, 0x01, b'k', 0x12, 0x03, 0x0a, 0x01, b'v']
+        );
     }
 
     #[test]

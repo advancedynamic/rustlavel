@@ -169,7 +169,10 @@ mod tests {
 
         let picked: Vec<&str> =
             (0..6).filter_map(|_| balance.pick(&pool)).map(|i| i.host.as_str()).collect();
-        assert_eq!(picked, ["10.0.0.0", "10.0.0.1", "10.0.0.2", "10.0.0.0", "10.0.0.1", "10.0.0.2"]);
+        assert_eq!(
+            picked,
+            ["10.0.0.0", "10.0.0.1", "10.0.0.2", "10.0.0.0", "10.0.0.1", "10.0.0.2"]
+        );
     }
 
     /// Nothing to pick from is not a panic and not a default — it is `None`,

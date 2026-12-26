@@ -201,10 +201,7 @@ mod tests {
         assert_eq!(address.to_header(), "\"Lovelace, Ada\" <ada@example.com>");
 
         let awkward = Address::named("Ada \"The Countess\"", "ada@example.com").unwrap();
-        assert_eq!(
-            awkward.to_header(),
-            "\"Ada \\\"The Countess\\\"\" <ada@example.com>"
-        );
+        assert_eq!(awkward.to_header(), "\"Ada \\\"The Countess\\\"\" <ada@example.com>");
     }
 
     #[test]

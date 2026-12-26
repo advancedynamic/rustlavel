@@ -318,13 +318,7 @@ fn default_client_info() -> Implementation {
 /// Being lenient is deliberate: a foreign server that adds a field we do not
 /// understand should not break a listing.
 fn collect<T>(result: &Json, key: &str, parse: impl Fn(&Json) -> Option<T>) -> Vec<T> {
-    result
-        .get(key)
-        .and_then(Json::as_array)
-        .unwrap_or(&[])
-        .iter()
-        .filter_map(parse)
-        .collect()
+    result.get(key).and_then(Json::as_array).unwrap_or(&[]).iter().filter_map(parse).collect()
 }
 
 /// The protocol version this client asks for.
@@ -420,10 +414,8 @@ mod tests {
         let mut client = connected();
         client.initialize().await.unwrap();
 
-        let result = client
-            .call_tool("shout", Json::object([("word", Json::from("hello"))]))
-            .await
-            .unwrap();
+        let result =
+            client.call_tool("shout", Json::object([("word", Json::from("hello"))])).await.unwrap();
 
         assert!(!result.is_error);
         assert_eq!(result.text_content(), "HELLO");
@@ -435,8 +427,10 @@ mod tests {
         client.initialize().await.unwrap();
 
         for word in ["one", "two", "three"] {
-            let result =
-                client.call_tool("shout", Json::object([("word", Json::from(word))])).await.unwrap();
+            let result = client
+                .call_tool("shout", Json::object([("word", Json::from(word))]))
+                .await
+                .unwrap();
             assert_eq!(result.text_content(), word.to_uppercase());
         }
     }

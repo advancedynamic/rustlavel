@@ -35,8 +35,7 @@ pub enum Handled {
     HandlerFailed(String),
 }
 
-pub type Handler =
-    Arc<dyn Fn(WebhookEvent) -> BoxFuture<Result<()>> + Send + Sync + 'static>;
+pub type Handler = Arc<dyn Fn(WebhookEvent) -> BoxFuture<Result<()>> + Send + Sync + 'static>;
 
 pub struct Receiver {
     gateway: Arc<dyn Gateway>,

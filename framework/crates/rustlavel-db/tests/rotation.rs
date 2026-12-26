@@ -50,12 +50,7 @@ struct Issued {
 /// would be quietly asserting a dependency the design forbids.
 fn vault(method: &str, path: &str, body: &str) -> String {
     let mut command = std::process::Command::new("curl");
-    command
-        .arg("-s")
-        .arg("-H")
-        .arg("X-Vault-Token: root-token")
-        .arg("-X")
-        .arg(method);
+    command.arg("-s").arg("-H").arg("X-Vault-Token: root-token").arg("-X").arg(method);
     if !body.is_empty() {
         command.arg("-d").arg(body);
     }

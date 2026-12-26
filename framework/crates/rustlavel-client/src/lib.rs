@@ -28,8 +28,8 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
 use url::Url;
 
-pub use fake::{Fake, FakeResponse};
 pub use breaker::{CircuitBreaker, Permit, State as CircuitState};
+pub use fake::{Fake, FakeResponse};
 pub use stream::{Body, ServerSentEvent, SseReader};
 
 /// A response from an outbound request.
@@ -307,7 +307,8 @@ impl RequestBuilder {
         let exchange = async {
             stream.write_all(&request).await.map_err(Error::Io)?;
             stream.flush().await.map_err(Error::Io)?;
-            let response = read_response(&mut stream, self.method, self.client.max_body_bytes).await?;
+            let response =
+                read_response(&mut stream, self.method, self.client.max_body_bytes).await?;
             decode_body(response, self.client.max_body_bytes)
         };
 
@@ -441,12 +442,9 @@ fn tls_connector() -> tokio_rustls::TlsConnector {
 
     CONNECTOR
         .get_or_init(|| {
-            let roots = rustls::RootCertStore {
-                roots: webpki_roots::TLS_SERVER_ROOTS.to_vec(),
-            };
-            let config = rustls::ClientConfig::builder()
-                .with_root_certificates(roots)
-                .with_no_client_auth();
+            let roots = rustls::RootCertStore { roots: webpki_roots::TLS_SERVER_ROOTS.to_vec() };
+            let config =
+                rustls::ClientConfig::builder().with_root_certificates(roots).with_no_client_auth();
             tokio_rustls::TlsConnector::from(Arc::new(config))
         })
         .clone()
@@ -684,7 +682,8 @@ mod tests {
 
     #[test]
     fn parses_a_response_head() {
-        let head = b"HTTP/1.1 201 Created\r\nContent-Type: application/json\r\nContent-Length: 2\r\n\r\n";
+        let head =
+            b"HTTP/1.1 201 Created\r\nContent-Type: application/json\r\nContent-Length: 2\r\n\r\n";
         let (status, headers) = parse_head(head).unwrap();
 
         assert_eq!(status, Status::CREATED);
@@ -716,8 +715,8 @@ mod tests {
     async fn talks_to_a_real_server_over_plain_http() {
         // The framework's own server answers this, which is the most honest
         // end-to-end check available without the network.
-        use rustlavel_http::{Request, Response, Router, Server};
         use rustlavel_core::Context;
+        use rustlavel_http::{Request, Response, Router, Server};
 
         let mut router = Router::new();
         router.post("/echo", |mut req: Request| async move {
@@ -821,7 +820,9 @@ mod compression_tests {
             let (mut socket, _) = listener.accept().await.unwrap();
             let mut request = vec![0u8; 8192];
             let _ = socket.read(&mut request).await;
-            let mut wire = format!("HTTP/1.1 200 OK\r\ncontent-length: {}\r\n{head}\r\n", body.len()).into_bytes();
+            let mut wire =
+                format!("HTTP/1.1 200 OK\r\ncontent-length: {}\r\n{head}\r\n", body.len())
+                    .into_bytes();
             wire.extend_from_slice(&body);
             socket.write_all(&wire).await.unwrap();
             let _ = socket.shutdown().await;
@@ -833,13 +834,22 @@ mod compression_tests {
     async fn gzip_and_deflate_bodies_are_decoded_before_the_caller_sees_them() {
         let text = "{\"users\":[".to_string() + &"{\"name\":\"same\"},".repeat(200) + "{}]}";
 
-        let url = one_shot("content-encoding: gzip\r\ncontent-type: application/json\r\n", gzip::compress(text.as_bytes())).await;
+        let url = one_shot(
+            "content-encoding: gzip\r\ncontent-type: application/json\r\n",
+            gzip::compress(text.as_bytes()),
+        )
+        .await;
         let response = Client::new().get(url).send().await.unwrap();
         assert_eq!(response.text(), text);
-        assert_eq!(response.headers.get("content-encoding"), None, "the encoding is gone with the bytes it described");
+        assert_eq!(
+            response.headers.get("content-encoding"),
+            None,
+            "the encoding is gone with the bytes it described"
+        );
         assert_eq!(response.headers.get("content-type"), Some("application/json"));
 
-        let url = one_shot("content-encoding: deflate\r\n", gzip::zlib_compress(text.as_bytes())).await;
+        let url =
+            one_shot("content-encoding: deflate\r\n", gzip::zlib_compress(text.as_bytes())).await;
         assert_eq!(Client::new().get(url).send().await.unwrap().text(), text);
     }
 
@@ -853,7 +863,9 @@ mod compression_tests {
 
     #[tokio::test]
     async fn a_corrupt_gzip_body_is_an_error_not_garbage() {
-        let url = one_shot("content-encoding: gzip\r\n", b"\x1f\x8b\x08definitely not deflate".to_vec()).await;
+        let url =
+            one_shot("content-encoding: gzip\r\n", b"\x1f\x8b\x08definitely not deflate".to_vec())
+                .await;
         let error = Client::new().get(url).send().await.expect_err("an error").to_string();
         assert!(error.contains("decompressed"), "{error}");
     }
@@ -882,7 +894,9 @@ mod breaker_integration_tests {
 
     /// A server that answers `status` to everything, and counts the requests
     /// it was actually asked to serve.
-    async fn counting_server(status: &'static str) -> (String, Arc<std::sync::atomic::AtomicUsize>) {
+    async fn counting_server(
+        status: &'static str,
+    ) -> (String, Arc<std::sync::atomic::AtomicUsize>) {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = listener.local_addr().unwrap();
         let served = Arc::new(std::sync::atomic::AtomicUsize::new(0));
@@ -896,7 +910,9 @@ mod breaker_integration_tests {
                     let mut request = vec![0u8; 4096];
                     let _ = socket.read(&mut request).await;
                     let _ = socket
-                        .write_all(format!("HTTP/1.1 {status}\r\ncontent-length: 0\r\n\r\n").as_bytes())
+                        .write_all(
+                            format!("HTTP/1.1 {status}\r\ncontent-length: 0\r\n\r\n").as_bytes(),
+                        )
                         .await;
                     let _ = socket.shutdown().await;
                 });

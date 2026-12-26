@@ -48,7 +48,9 @@ pub use providers::{Anthropic, Ollama, OpenAi};
 pub use request::Request;
 pub use structured::generate_as;
 pub use tool::{DEFAULT_MAX_ROUNDS, Schema, Tool, Toolbox, run_tools};
-pub use transcribe::{Audio, Deepgram, FakeTranscriber, Transcriber, Transcript, Transcription, Whisper};
+pub use transcribe::{
+    Audio, Deepgram, FakeTranscriber, Transcriber, Transcript, Transcription, Whisper,
+};
 
 use rustlavel_client::Client;
 use rustlavel_core::{Config, Error, Json, Result};
@@ -93,9 +95,7 @@ impl Ai {
 
         // One client per provider, with retries: a model API is a remote
         // service on someone else's bad day.
-        let client = Client::new()
-            .retries(2)
-            .timeout(std::time::Duration::from_secs(120));
+        let client = Client::new().retries(2).timeout(std::time::Duration::from_secs(120));
 
         let provider: Arc<dyn Provider> = match settings.provider.as_str() {
             "anthropic" | "claude" => Arc::new(
@@ -126,11 +126,7 @@ impl Ai {
     /// A scripted provider, written out in advance.
     pub fn fake_with(fake: Fake) -> Ai {
         let fake = Arc::new(fake);
-        Ai {
-            provider: fake.clone(),
-            model: "fake".to_string(),
-            fake: Some(fake),
-        }
+        Ai { provider: fake.clone(), model: "fake".to_string(), fake: Some(fake) }
     }
 
     /// The script behind [`Ai::fake`], to assert against after the fact.
@@ -309,7 +305,10 @@ mod tests {
     async fn the_common_case_is_one_line() {
         let ai = Ai::fake_with(Fake::new().always("The sky scatters blue light."));
 
-        assert_eq!(ai.prompt("Why is the sky blue?").text().await.unwrap(), "The sky scatters blue light.");
+        assert_eq!(
+            ai.prompt("Why is the sky blue?").text().await.unwrap(),
+            "The sky scatters blue light."
+        );
     }
 
     #[tokio::test]
@@ -364,7 +363,9 @@ mod tests {
         let ai = Ai::fake_with(
             Fake::new()
                 .calls_tool("get_weather", Json::object([("city", "Oslo".into())]))
-                .reply_with(Completion::text("It is 7 degrees in Oslo.").with_usage(Usage::new(30, 8))),
+                .reply_with(
+                    Completion::text("It is 7 degrees in Oslo.").with_usage(Usage::new(30, 8)),
+                ),
         );
 
         let toolbox = Toolbox::new().add(
@@ -375,12 +376,8 @@ mod tests {
             },
         );
 
-        let completion = ai
-            .prompt("What is the weather in Oslo?")
-            .tools(toolbox)
-            .generate()
-            .await
-            .unwrap();
+        let completion =
+            ai.prompt("What is the weather in Oslo?").tools(toolbox).generate().await.unwrap();
 
         assert_eq!(completion.text, "It is 7 degrees in Oslo.");
         assert!(!completion.wants_tools());
@@ -412,8 +409,7 @@ mod tests {
             |_: Json| async { Err(rustlavel_core::Error::msg("no such city")) },
         );
 
-        let completion =
-            ai.prompt("Weather in Atlantis?").tools(toolbox).generate().await.unwrap();
+        let completion = ai.prompt("Weather in Atlantis?").tools(toolbox).generate().await.unwrap();
 
         assert_eq!(completion.text, "I could not find that city.");
         let second = ai.faked().unwrap().last_request().unwrap();
@@ -431,9 +427,7 @@ mod tests {
     async fn a_tool_loop_that_will_not_end_is_capped() {
         let fake = Fake::new();
         let ai = Ai::fake_with(
-            (0..5).fold(fake, |fake, _| {
-                fake.calls_tool("spin", Json::object::<&str, _>([]))
-            }),
+            (0..5).fold(fake, |fake, _| fake.calls_tool("spin", Json::object::<&str, _>([]))),
         );
 
         let toolbox = Toolbox::new()
@@ -464,8 +458,8 @@ mod tests {
                 .reply_with(Completion::text("done").with_usage(Usage::new(20, 6))),
         );
 
-        let toolbox =
-            Toolbox::new().add(Tool::new("noop", "Does nothing"), |_: Json| async { Ok(Json::Null) });
+        let toolbox = Toolbox::new()
+            .add(Tool::new("noop", "Does nothing"), |_: Json| async { Ok(Json::Null) });
 
         let completion = ai.prompt("Go").tools(toolbox).generate().await.unwrap();
 
@@ -571,12 +565,10 @@ mod tests {
             }
         });
 
-        let answer = Json::parse(
-            &format!(
-                r#"{{"model":"{EVENT_TEST_MODEL}","content":[{{"type":"text","text":"Blue."}}],
+        let answer = Json::parse(&format!(
+            r#"{{"model":"{EVENT_TEST_MODEL}","content":[{{"type":"text","text":"Blue."}}],
                 "stop_reason":"end_turn","usage":{{"input_tokens":14,"output_tokens":9}}}}"#
-            ),
-        )
+        ))
         .unwrap();
 
         let provider = Anthropic::new("sk-ant-super-secret")

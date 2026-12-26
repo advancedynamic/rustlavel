@@ -79,9 +79,7 @@ mod tests {
             "Upper-case a word",
             Schema::object().string("word", "The word to shout"),
             |args: Json| async move {
-                Ok(Json::from(
-                    args.get("word").and_then(Json::as_str).unwrap_or("").to_uppercase(),
-                ))
+                Ok(Json::from(args.get("word").and_then(Json::as_str).unwrap_or("").to_uppercase()))
             },
         )))
     }

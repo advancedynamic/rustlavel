@@ -621,15 +621,29 @@ pub enum Filter {
     Or(Vec<Filter>),
     Not(Box<Filter>),
     /// `(attribute=value)`
-    Equality { attribute: String, value: String },
+    Equality {
+        attribute: String,
+        value: String,
+    },
     /// `(attribute>=value)`
-    GreaterOrEqual { attribute: String, value: String },
+    GreaterOrEqual {
+        attribute: String,
+        value: String,
+    },
     /// `(attribute<=value)`
-    LessOrEqual { attribute: String, value: String },
+    LessOrEqual {
+        attribute: String,
+        value: String,
+    },
     /// `(attribute~=value)`
-    Approximate { attribute: String, value: String },
+    Approximate {
+        attribute: String,
+        value: String,
+    },
     /// `(attribute=*)` — the entry has this attribute at all.
-    Present { attribute: String },
+    Present {
+        attribute: String,
+    },
     /// `(attribute=initial*any*any*last)`. RFC 4511 calls the trailing part
     /// `final`, which is a Rust keyword, so it is `last` here.
     Substrings {
@@ -1046,16 +1060,25 @@ fn bind_bytes(dn: &str, password: &str) -> Vec<u8> {
 /// A decoded protocol operation, in the shapes this client asks for.
 #[derive(Debug, Clone)]
 pub enum ProtocolOp {
-    BindResponse { result: LdapResult, server_sasl_credentials: Option<Vec<u8>> },
+    BindResponse {
+        result: LdapResult,
+        server_sasl_credentials: Option<Vec<u8>>,
+    },
     SearchResultEntry(SearchEntry),
     SearchResultReference(Vec<String>),
     SearchResultDone(LdapResult),
-    ExtendedResponse { result: LdapResult, name: Option<String>, value: Option<Vec<u8>> },
+    ExtendedResponse {
+        result: LdapResult,
+        name: Option<String>,
+        value: Option<Vec<u8>>,
+    },
     IntermediateResponse,
     /// Something this client never asked for. The tag is kept so the error can
     /// name it; the contents are dropped, because guessing at the shape of a
     /// message you did not request is how a parser gets surprised.
-    Unrecognised { tag: u8 },
+    Unrecognised {
+        tag: u8,
+    },
 }
 
 impl ProtocolOp {
@@ -1296,10 +1319,7 @@ mod tests {
 
         // And a presence filter, which is what `(uid=*)` means in text, is a
         // different tag entirely — you cannot arrive at it by accident.
-        assert_eq!(
-            filter_bytes(&Filter::present("uid")),
-            vec![0x87, 0x03, b'u', b'i', b'd']
-        );
+        assert_eq!(filter_bytes(&Filter::present("uid")), vec![0x87, 0x03, b'u', b'i', b'd']);
 
         // Nor can an injected filter fragment escape its own octet string.
         let injected = Filter::equals("uid", "alice)(uid=admin");
@@ -1363,10 +1383,7 @@ mod tests {
         assert_eq!(
             Filter::and([
                 Filter::equals("objectClass", "Person"),
-                Filter::or([
-                    Filter::equals("sn", "Jensen"),
-                    Filter::starts_with("cn", "Babs J"),
-                ]),
+                Filter::or([Filter::equals("sn", "Jensen"), Filter::starts_with("cn", "Babs J"),]),
             ])
             .to_string(),
             "(&(objectClass=Person)(|(sn=Jensen)(cn=Babs J*)))"
@@ -1387,10 +1404,7 @@ mod tests {
             "(o=Parens R Us \\28for all your parenthetical needs\\29)"
         );
         assert_eq!(Filter::contains("cn", "*").to_string(), "(cn=*\\2a*)");
-        assert_eq!(
-            Filter::equals("filename", "C:\\MyFile").to_string(),
-            "(filename=C:\\5cMyFile)"
-        );
+        assert_eq!(Filter::equals("filename", "C:\\MyFile").to_string(), "(filename=C:\\5cMyFile)");
         // RFC 4515's `(bin=\00\00\00\04)`. The NULs must be escaped; the 0x04
         // may be, and this escapes only what the grammar forbids raw.
         assert_eq!(escape_filter_value("\0\0\0\u{4}"), "\\00\\00\\00\u{4}");
@@ -1426,10 +1440,7 @@ mod tests {
         assert_eq!(escape_dn_value("mid#dle"), "mid#dle");
         // The injection this prevents: a comma ends the RDN, so an unescaped
         // one moves the bind to an entry the template never described.
-        assert_eq!(
-            escape_dn_value("alice,ou=admins"),
-            "alice\\,ou\\=admins"
-        );
+        assert_eq!(escape_dn_value("alice,ou=admins"), "alice\\,ou\\=admins");
     }
 
     #[test]
@@ -1445,8 +1456,8 @@ mod tests {
                 0x30, 0x3c, //
                 0x02, 0x01, 0x04, // messageID 4
                 0x63, 0x37, // [APPLICATION 3] SearchRequest
-                0x04, 0x12, b'd', b'c', b'=', b'e', b'x', b'a', b'm', b'p', b'l', b'e', b',',
-                b'd', b'c', b'=', b't', b'e', b's', b't', //
+                0x04, 0x12, b'd', b'c', b'=', b'e', b'x', b'a', b'm', b'p', b'l', b'e', b',', b'd',
+                b'c', b'=', b't', b'e', b's', b't', //
                 0x0a, 0x01, 0x02, // scope wholeSubtree
                 0x0a, 0x01, 0x00, // derefAliases neverDerefAliases
                 0x02, 0x01, 0x02, // sizeLimit 2

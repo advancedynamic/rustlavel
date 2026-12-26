@@ -173,5 +173,4 @@ mod tests {
         assert!(header.contains("Max-Age=0"));
         assert!(header.contains("Expires=Thu, 01 Jan 1970 00:00:00 GMT"));
     }
-
 }

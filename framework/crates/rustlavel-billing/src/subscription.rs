@@ -250,7 +250,9 @@ mod tests {
         ] {
             assert_eq!(SubscriptionStatus::parse(status.as_str()), Some(status));
         }
-        for status in [InvoiceStatus::Open, InvoiceStatus::Paid, InvoiceStatus::Void, InvoiceStatus::Expired] {
+        for status in
+            [InvoiceStatus::Open, InvoiceStatus::Paid, InvoiceStatus::Void, InvoiceStatus::Expired]
+        {
             assert_eq!(InvoiceStatus::parse(status.as_str()), Some(status));
         }
     }

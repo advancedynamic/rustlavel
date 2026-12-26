@@ -79,9 +79,7 @@ impl Validator {
         // response cannot do later.
         let old_input = (!wants_json).then(|| rustlavel_http::flash::old_input_of(request));
         let flash = (!wants_json)
-            .then(|| {
-                request.flash().cloned().map(|store| (store, request.previous_url()))
-            })
+            .then(|| request.flash().cloned().map(|store| (store, request.previous_url())))
             .flatten();
 
         Validator {
@@ -534,7 +532,10 @@ mod tests {
         assert!(passes(Json::from("-2.75"), "numeric"));
 
         assert!(!passes(Json::from("abc"), "numeric"));
-        assert!(!passes(Json::from("inf"), "numeric"), "`inf` parses in Rust but is not a number a user typed");
+        assert!(
+            !passes(Json::from("inf"), "numeric"),
+            "`inf` parses in Rust but is not a number a user typed"
+        );
         assert!(!passes(Json::from(true), "numeric"));
     }
 
@@ -727,7 +728,10 @@ mod tests {
 
         let wrong = Input::new().with("password", "secret").with("password_confirmation", "typo");
         let errors = Validator::new(wrong).rule("password", "confirmed").errors();
-        assert_eq!(errors.first("password"), Some("The password field confirmation does not match."));
+        assert_eq!(
+            errors.first("password"),
+            Some("The password field confirmation does not match.")
+        );
 
         // A confirmation that was never sent fails just as a mismatch does.
         let absent = Input::new().with("password", "secret");
@@ -740,7 +744,10 @@ mod tests {
         assert!(Validator::new(input.clone()).rule("repeat", "same:password").passes());
 
         let errors = Validator::new(input).rule("repeat", "different:password").errors();
-        assert_eq!(errors.first("repeat"), Some("The repeat field and password must be different."));
+        assert_eq!(
+            errors.first("repeat"),
+            Some("The repeat field and password must be different.")
+        );
 
         let differing = Input::new().with("username", "ada").with("password", "secret");
         assert!(Validator::new(differing.clone()).rule("password", "different:username").passes());
@@ -805,10 +812,8 @@ mod tests {
 
     #[test]
     fn validated_data_is_the_checked_subset_and_nothing_else() {
-        let input = Input::new()
-            .with("email", "ada@example.com")
-            .with("age", 36)
-            .with("is_admin", true);
+        let input =
+            Input::new().with("email", "ada@example.com").with("age", 36).with("is_admin", true);
 
         let data = Validator::new(input)
             .rules(&[("email", "required|email"), ("age", "integer")])
@@ -830,7 +835,12 @@ mod tests {
             .with("tags", Json::Array(vec![Json::from("a")]));
 
         let data = Validator::new(input)
-            .rules(&[("age", "integer"), ("rate", "numeric"), ("active", "boolean"), ("tags", "array")])
+            .rules(&[
+                ("age", "integer"),
+                ("rate", "numeric"),
+                ("active", "boolean"),
+                ("tags", "array"),
+            ])
             .validate()
             .unwrap();
 
@@ -911,8 +921,11 @@ mod tests {
 
     #[test]
     fn a_failing_form_request_reports_every_field() {
-        let mut request = Request::new(Method::Post, "/register")
-            .with_form(&[("email", "nope"), ("password", "short"), ("password_confirmation", "other")]);
+        let mut request = Request::new(Method::Post, "/register").with_form(&[
+            ("email", "nope"),
+            ("password", "short"),
+            ("password_confirmation", "other"),
+        ]);
 
         let errors = Validator::authorized(&mut request, Authorization::anyone())
             .rules(&[("email", "required|email"), ("password", "required|min:8|confirmed")])
@@ -926,10 +939,13 @@ mod tests {
 
     #[test]
     fn a_json_request_is_remembered_as_wanting_a_json_failure() {
-        let mut request =
-            Request::new(Method::Post, "/api/users").with_json(Json::object([("email", "no".into())]));
+        let mut request = Request::new(Method::Post, "/api/users")
+            .with_json(Json::object([("email", "no".into())]));
 
-        let errors = Validator::authorized(&mut request, Authorization::anyone()).rule("email", "email").validate().unwrap_err();
+        let errors = Validator::authorized(&mut request, Authorization::anyone())
+            .rule("email", "email")
+            .validate()
+            .unwrap_err();
         assert!(errors.wants_json());
     }
 
@@ -943,6 +959,9 @@ mod tests {
             .unwrap_err();
 
         assert!(!errors.has("page"));
-        assert_eq!(errors.first("per_page"), Some("The per page field must not be greater than 100."));
+        assert_eq!(
+            errors.first("per_page"),
+            Some("The per page field must not be greater than 100.")
+        );
     }
 }

@@ -106,7 +106,8 @@ impl SearchError {
         let parsed = Json::parse(body).ok();
         let error = parsed.as_ref().and_then(|json| json.get("error"));
 
-        let kind = error.and_then(|e| e.get("type")).and_then(Json::as_str).unwrap_or("").to_string();
+        let kind =
+            error.and_then(|e| e.get("type")).and_then(Json::as_str).unwrap_or("").to_string();
         let reason = reason_of(error, body);
         let index = error
             .and_then(|e| e.get("index"))
@@ -313,10 +314,9 @@ impl std::fmt::Display for SearchError {
             SearchError::Transport(message) => {
                 write!(f, "could not reach the cluster: {message}")
             }
-            SearchError::Malformed { context, message } => write!(
-                f,
-                "the reply to `{context}` was not what this client expected: {message}"
-            ),
+            SearchError::Malformed { context, message } => {
+                write!(f, "the reply to `{context}` was not what this client expected: {message}")
+            }
         }
     }
 }
@@ -462,7 +462,8 @@ mod tests {
 
     #[test]
     fn an_enormous_stack_trace_cannot_flood_a_log() {
-        let body = format!(r#"{{"error":{{"type":"x","reason":"{}"}},"status":500}}"#, "y".repeat(9000));
+        let body =
+            format!(r#"{{"error":{{"type":"x","reason":"{}"}},"status":500}}"#, "y".repeat(9000));
         let error = SearchError::from_response(500, "posts", &body);
         assert!(error.to_string().len() < 500, "an error must not be a log flood");
     }

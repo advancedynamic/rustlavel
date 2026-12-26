@@ -5,10 +5,10 @@
 //! only the endpoint changes.
 
 use crate::sigv4::{self, Signing};
-use std::time::Duration;
 use crate::{Entry, Storage, Visibility, content_type, normalize};
 use rustlavel_client::Client;
 use rustlavel_core::{Config, Error, Result};
+use std::time::Duration;
 
 #[derive(Debug, Clone)]
 pub struct S3Config {
@@ -197,7 +197,13 @@ impl S3Storage {
 
     /// A URL that lets whoever holds it perform `method` on `key` until
     /// `expires` runs out, with no credential of their own.
-    fn presigned(&self, method: &str, key: &str, expires: Duration, extra: &[(&str, &str)]) -> Result<String> {
+    fn presigned(
+        &self,
+        method: &str,
+        key: &str,
+        expires: Duration,
+        extra: &[(&str, &str)],
+    ) -> Result<String> {
         if expires > MAX_PRESIGN {
             return Err(Error::msg(format!(
                 "a presigned URL may be valid for at most seven days; {} seconds was asked for",
@@ -210,7 +216,8 @@ impl S3Storage {
         let timestamp = timestamp();
         let signing = self.signing(&timestamp);
 
-        let query = sigv4::presigned_query(&signing, method, &host, &path, expires.as_secs(), extra);
+        let query =
+            sigv4::presigned_query(&signing, method, &host, &path, expires.as_secs(), extra);
         Ok(format!("{}://{host}{}?{query}", self.config.scheme(), sigv4::encode_path(&path)))
     }
 
@@ -247,9 +254,10 @@ impl S3Storage {
         }
         let body = request.send().await?.error_for_status()?.text();
 
-        let upload_id = between(&body, "<UploadId>", "</UploadId>")
-            .map(unescape_xml)
-            .ok_or_else(|| Error::msg("the bucket began a multipart upload and sent no UploadId"))?;
+        let upload_id =
+            between(&body, "<UploadId>", "</UploadId>").map(unescape_xml).ok_or_else(|| {
+                Error::msg("the bucket began a multipart upload and sent no UploadId")
+            })?;
         Ok(Multipart { key, upload_id })
     }
 
@@ -257,7 +265,12 @@ impl S3Storage {
     /// part but the last must be at least [`MIN_PART_BYTES`], and there may be
     /// at most [`MAX_PARTS`]. The `ETag` header of the response is what
     /// [`S3Storage::complete_multipart`] needs back.
-    pub fn presigned_part(&self, upload: &Multipart, number: u32, expires: Duration) -> Result<String> {
+    pub fn presigned_part(
+        &self,
+        upload: &Multipart,
+        number: u32,
+        expires: Duration,
+    ) -> Result<String> {
         if number == 0 || number > MAX_PARTS {
             return Err(Error::msg(format!(
                 "part numbers run from 1 to {MAX_PARTS}; {number} is not one"
@@ -471,10 +484,8 @@ impl Storage for S3Storage {
 
     async fn list(&self, prefix: &str) -> Result<Vec<Entry>> {
         // ListObjectsV2 addresses the bucket, not an object.
-        let query = format!(
-            "list-type=2&prefix={}",
-            sigv4::encode_segment(prefix.trim_matches('/'))
-        );
+        let query =
+            format!("list-type=2&prefix={}", sigv4::encode_segment(prefix.trim_matches('/')));
         let (url, headers) = self.signed("GET", "", &query, b"", &[]);
 
         let mut request = self.client.get(url);
@@ -510,9 +521,8 @@ fn parse_listing(xml: &str) -> Vec<Entry> {
 
     for chunk in xml.split("<Contents>").skip(1) {
         let Some(key) = between(chunk, "<Key>", "</Key>") else { continue };
-        let size = between(chunk, "<Size>", "</Size>")
-            .and_then(|s| s.trim().parse().ok())
-            .unwrap_or(0);
+        let size =
+            between(chunk, "<Size>", "</Size>").and_then(|s| s.trim().parse().ok()).unwrap_or(0);
 
         entries.push(Entry { path: unescape_xml(key), size, is_directory: false });
     }
@@ -619,10 +629,8 @@ mod tests {
 
     #[test]
     fn a_custom_endpoint_switches_to_path_style() {
-        let storage = S3Storage::new(S3Config {
-            endpoint: Some("http://127.0.0.1:9000".into()),
-            ..config()
-        });
+        let storage =
+            S3Storage::new(S3Config { endpoint: Some("http://127.0.0.1:9000".into()), ..config() });
 
         assert_eq!(storage.config.host(), "127.0.0.1:9000");
         assert_eq!(storage.config.path_for("a.png"), "/uploads/a.png");
@@ -647,7 +655,10 @@ mod tests {
         let storage = S3Storage::new(config());
         let url = storage.presigned_put("videos/raw/abc.mp4", Duration::from_secs(900)).unwrap();
 
-        assert!(url.starts_with("https://uploads.s3.eu-west-1.amazonaws.com/videos/raw/abc.mp4?"), "{url}");
+        assert!(
+            url.starts_with("https://uploads.s3.eu-west-1.amazonaws.com/videos/raw/abc.mp4?"),
+            "{url}"
+        );
         assert!(url.contains("X-Amz-Algorithm=AWS4-HMAC-SHA256"), "{url}");
         assert!(url.contains("X-Amz-Credential=AKIAEXAMPLE%2F"), "{url}");
         assert!(url.contains("X-Amz-Expires=900"), "{url}");
@@ -707,10 +718,13 @@ mod tests {
         // Parts given out of order, ETags quoted and unquoted: S3 wants them by
         // number and quoted, and the caller should not have to know either.
         storage
-            .complete_multipart(&upload, vec![
-                Part { number: 2, etag: "\"e2\"".into() },
-                Part { number: 1, etag: "e1".into() },
-            ])
+            .complete_multipart(
+                &upload,
+                vec![
+                    Part { number: 2, etag: "\"e2\"".into() },
+                    Part { number: 1, etag: "e1".into() },
+                ],
+            )
             .await
             .unwrap();
 
@@ -772,7 +786,10 @@ mod tests {
         let body = sent.body_text();
         assert!(body.contains("<Prefix>videos/raw/</Prefix>"), "{body}");
         assert!(body.contains("<Days>60</Days>"), "{body}");
-        assert!(body.contains("<DaysAfterInitiation>60</DaysAfterInitiation>"), "abandoned uploads are not cleaned up: {body}");
+        assert!(
+            body.contains("<DaysAfterInitiation>60</DaysAfterInitiation>"),
+            "abandoned uploads are not cleaned up: {body}"
+        );
     }
 
     #[tokio::test]
@@ -787,7 +804,12 @@ mod tests {
 
         assert_eq!(sent.url, "https://uploads.s3.eu-west-1.amazonaws.com/photos/holiday.png");
         assert_eq!(sent.headers.get("content-type"), Some("image/png"));
-        assert!(sent.headers.get("authorization").unwrap().starts_with("AWS4-HMAC-SHA256 Credential=AKIAEXAMPLE/"));
+        assert!(
+            sent.headers
+                .get("authorization")
+                .unwrap()
+                .starts_with("AWS4-HMAC-SHA256 Credential=AKIAEXAMPLE/")
+        );
         assert!(sent.headers.contains("x-amz-content-sha256"));
         assert_eq!(sent.headers.get("x-amz-acl"), None, "private by default");
     }

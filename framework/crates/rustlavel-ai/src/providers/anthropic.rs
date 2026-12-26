@@ -8,7 +8,9 @@
 use crate::completion::{Completion, StopReason, ToolCall, Usage};
 use crate::config::{ANTHROPIC_BASE_URL, ANTHROPIC_DEFAULT_MODEL, ApiKey};
 use crate::message::{Content, Role};
-use crate::provider::{BoxFuture, Decoder, Provider, StreamDelta, TextStream, record_call, token_count};
+use crate::provider::{
+    BoxFuture, Decoder, Provider, StreamDelta, TextStream, record_call, token_count,
+};
 use crate::request::Request;
 use rustlavel_client::Client;
 use rustlavel_core::{Error, Json, Result};
@@ -107,10 +109,7 @@ pub fn body(request: &Request, stream: bool) -> Json {
     let mut object = vec![
         ("model", Json::from(request.model.as_str())),
         // Required by the API, unlike everywhere else.
-        (
-            "max_tokens",
-            Json::from(request.max_tokens.unwrap_or(DEFAULT_MAX_TOKENS)),
-        ),
+        ("max_tokens", Json::from(request.max_tokens.unwrap_or(DEFAULT_MAX_TOKENS))),
         ("messages", Json::Array(request.dialogue().map(message).collect())),
     ];
 
@@ -165,10 +164,9 @@ fn message(message: &crate::message::Message) -> Json {
         .content
         .iter()
         .map(|part| match part {
-            Content::Text(text) => Json::object([
-                ("type", Json::from("text")),
-                ("text", Json::from(text.as_str())),
-            ]),
+            Content::Text(text) => {
+                Json::object([("type", Json::from("text")), ("text", Json::from(text.as_str()))])
+            }
             Content::ToolUse { id, name, input } => Json::object([
                 ("type", Json::from("tool_use")),
                 ("id", Json::from(id.as_str())),
@@ -354,13 +352,11 @@ mod tests {
     fn a_tool_result_is_replayed_as_a_user_turn() {
         let request = Request::new("claude-sonnet-5")
             .user("Weather?")
-            .message(
-                Message::assistant("Checking.").with(Content::ToolUse {
-                    id: "toolu_1".into(),
-                    name: "get_weather".into(),
-                    input: Json::object([("city", "Oslo".into())]),
-                }),
-            )
+            .message(Message::assistant("Checking.").with(Content::ToolUse {
+                id: "toolu_1".into(),
+                name: "get_weather".into(),
+                input: Json::object([("city", "Oslo".into())]),
+            }))
             .message(Message::tool_result(
                 "toolu_1",
                 "get_weather",
@@ -377,10 +373,7 @@ mod tests {
         assert_eq!(messages[2].get("role").unwrap().as_str(), Some("user"));
         assert_eq!(messages[2].get("content.0.type").unwrap().as_str(), Some("tool_result"));
         assert_eq!(messages[2].get("content.0.tool_use_id").unwrap().as_str(), Some("toolu_1"));
-        assert_eq!(
-            messages[2].get("content.0.content").unwrap().as_str(),
-            Some("{\"degrees\":7}")
-        );
+        assert_eq!(messages[2].get("content.0.content").unwrap().as_str(), Some("{\"degrees\":7}"));
         assert_eq!(messages[2].get("content.0.is_error").unwrap().as_bool(), Some(false));
     }
 
@@ -436,7 +429,8 @@ mod tests {
             StreamDelta::text("Hi")
         );
         assert_eq!(
-            decode(Some("content_block_delta"), r#"{"delta":{"type":"input_json_delta"}}"#).unwrap(),
+            decode(Some("content_block_delta"), r#"{"delta":{"type":"input_json_delta"}}"#)
+                .unwrap(),
             StreamDelta::nothing()
         );
         assert_eq!(
@@ -448,9 +442,11 @@ mod tests {
         assert!(decode(Some("message_stop"), "{}").unwrap().done);
         assert!(decode(Some("ping"), "{}").unwrap().text.is_none());
 
-        let final_delta =
-            decode(Some("message_delta"), r#"{"delta":{"stop_reason":"end_turn"},"usage":{"output_tokens":42}}"#)
-                .unwrap();
+        let final_delta = decode(
+            Some("message_delta"),
+            r#"{"delta":{"stop_reason":"end_turn"},"usage":{"output_tokens":42}}"#,
+        )
+        .unwrap();
         assert_eq!(final_delta.usage, Some(Usage::new(0, 42)));
         assert_eq!(final_delta.stop_reason, Some(StopReason::EndTurn));
     }
@@ -463,8 +459,8 @@ mod tests {
 
     #[tokio::test]
     async fn completes_over_a_faked_socket_with_the_right_headers() {
-        let provider = Anthropic::new("sk-ant-test")
-            .client(Client::new().faking(
+        let provider =
+            Anthropic::new("sk-ant-test").client(Client::new().faking(
                 Fake::new().on("api.anthropic.com/v1/messages", FakeResponse::json(answer())),
             ));
 
@@ -500,9 +496,8 @@ mod tests {
             "data: {\"type\":\"message_stop\"}\n\n",
         );
 
-        let provider = Anthropic::new("sk-ant-test").client(
-            Client::new().faking(Fake::new().fallback(FakeResponse::text(events))),
-        );
+        let provider = Anthropic::new("sk-ant-test")
+            .client(Client::new().faking(Fake::new().fallback(FakeResponse::text(events))));
 
         let request = Request::new("claude-sonnet-5").user("Why is the sky blue?");
         let mut stream = provider.stream(&request).await.unwrap();
@@ -520,11 +515,11 @@ mod tests {
 
     #[tokio::test]
     async fn a_key_echoed_back_in_an_error_body_is_scrubbed() {
-        let provider = Anthropic::new("sk-ant-super-secret").client(
-            Client::new().faking(Fake::new().fallback(
+        let provider = Anthropic::new("sk-ant-super-secret").client(Client::new().faking(
+            Fake::new().fallback(
                 FakeResponse::text("{\"error\":\"invalid key sk-ant-super-secret\"}").status(401),
-            )),
-        );
+            ),
+        ));
 
         let error = provider
             .complete(&Request::new("claude-sonnet-5").user("Hi"))

@@ -179,7 +179,9 @@ mod tests {
     fn page(total: i64, per_page: i64, current: i64, rows: usize) -> Page {
         let columns = Arc::new(vec!["id".to_string()]);
         Page {
-            rows: (0..rows).map(|i| Row::new(Arc::clone(&columns), vec![Value::Int(i as i64)])).collect(),
+            rows: (0..rows)
+                .map(|i| Row::new(Arc::clone(&columns), vec![Value::Int(i as i64)]))
+                .collect(),
             total,
             per_page,
             current_page: current,

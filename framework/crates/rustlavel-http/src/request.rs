@@ -178,7 +178,9 @@ impl Request {
     /// an application behind one would build `http://` links for a site that
     /// is entirely `https://`.
     pub fn scheme(&self) -> &str {
-        match self.extension::<crate::trusted_proxies::Forwarded>().and_then(|f| f.scheme.as_deref())
+        match self
+            .extension::<crate::trusted_proxies::Forwarded>()
+            .and_then(|f| f.scheme.as_deref())
         {
             Some(scheme) => scheme,
             None => "http",
@@ -221,11 +223,7 @@ impl Request {
 
     /// Every value for a repeated query key: `?tag=a&tag=b`.
     pub fn query_all(&self, name: &str) -> Vec<&str> {
-        self.query
-            .iter()
-            .filter(|(key, _)| key == name)
-            .map(|(_, value)| value.as_str())
-            .collect()
+        self.query.iter().filter(|(key, _)| key == name).map(|(_, value)| value.as_str()).collect()
     }
 
     pub fn query_pairs(&self) -> &[(String, String)] {
@@ -444,11 +442,11 @@ pub fn network_of(address: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    use crate::BoxFuture;
     use crate::middleware::Next;
     use crate::response::Response;
     use crate::router::Router;
     use crate::testing::TestClient;
-    use crate::BoxFuture;
     use rustlavel_core::Context;
 
     /// The whole of database-per-tenant multi-tenancy, from a controller's
@@ -557,8 +555,8 @@ mod tests {
 
     #[test]
     fn reads_urlencoded_form_bodies() {
-        let mut request =
-            Request::new(Method::Post, "/login").with_form(&[("email", "a@b.com"), ("password", "s e c")]);
+        let mut request = Request::new(Method::Post, "/login")
+            .with_form(&[("email", "a@b.com"), ("password", "s e c")]);
 
         assert_eq!(request.input("email").as_deref(), Some("a@b.com"));
         assert_eq!(request.input("password").as_deref(), Some("s e c"));
@@ -567,7 +565,8 @@ mod tests {
 
     #[test]
     fn parses_cookies_from_the_header() {
-        let request = Request::new(Method::Get, "/").with_header("cookie", "session=abc; theme=dark");
+        let request =
+            Request::new(Method::Get, "/").with_header("cookie", "session=abc; theme=dark");
 
         assert_eq!(request.cookie("session").as_deref(), Some("abc"));
         assert_eq!(request.cookies().len(), 2);

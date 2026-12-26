@@ -104,15 +104,9 @@ impl Registrar {
     /// Announce this instance.
     pub async fn register(&self) -> Result<()> {
         let body = Json::object([("instance", eureka::instance_json(&self.instance))]);
-        ask(
-            &self.http,
-            &self.servers,
-            Method::Post,
-            &app_path(&self.instance.service),
-            Some(body),
-        )
-        .await?
-        .error_for_status()?;
+        ask(&self.http, &self.servers, Method::Post, &app_path(&self.instance.service), Some(body))
+            .await?
+            .error_for_status()?;
         Ok(())
     }
 
@@ -323,8 +317,8 @@ mod tests {
     /// the registry being down.
     #[tokio::test]
     async fn a_service_nobody_registered_is_empty_rather_than_an_error() {
-        let http = Http::new()
-            .faking(Fake::new().fallback(FakeResponse::text("not found").status(404)));
+        let http =
+            Http::new().faking(Fake::new().fallback(FakeResponse::text("not found").status(404)));
         let discovery = Discovery::new(vec!["http://registry:8761".into()]).http(http);
 
         assert_eq!(discovery.lookup("nothing").await.unwrap().len(), 0);
@@ -421,8 +415,8 @@ mod tests {
     /// unregistered until somebody noticed.
     #[tokio::test]
     async fn a_heartbeat_for_a_forgotten_instance_asks_for_a_re_registration() {
-        let forgotten = Http::new()
-            .faking(Fake::new().fallback(FakeResponse::text("unknown").status(404)));
+        let forgotten =
+            Http::new().faking(Fake::new().fallback(FakeResponse::text("unknown").status(404)));
         let registrar =
             Registrar::new(vec!["http://registry:8761".into()], Instance::new("orders", "h", 80))
                 .http(forgotten);

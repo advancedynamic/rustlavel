@@ -117,10 +117,8 @@ impl Transport for LogTransport {
                 // URL somebody copies is not the URL that was sent. A sign-in
                 // or reset link is the main thing this transport exists to
                 // deliver, so it has to survive being read.
-                let body = message
-                    .text_body()
-                    .or_else(|| message.html_body())
-                    .unwrap_or("(no body)");
+                let body =
+                    message.text_body().or_else(|| message.html_body()).unwrap_or("(no body)");
 
                 rustlavel_core::info!(
                     "mail to {}\nSubject: {}\n\n{body}",
@@ -192,7 +190,8 @@ fn filename(message: &Message) -> String {
         .collect::<Vec<_>>()
         .join("-");
 
-    let slug = if slug.is_empty() { "message".to_string() } else { slug.chars().take(60).collect() };
+    let slug =
+        if slug.is_empty() { "message".to_string() } else { slug.chars().take(60).collect() };
     format!("{}-{slug}.eml", crate::encode::unique_token())
 }
 
@@ -369,8 +368,8 @@ mod tests {
     /// showed up once in a full workspace run and passed on every rerun, which
     /// is what a shared fixture looks like from the outside.
     fn fixture(test: &str) -> PathBuf {
-        let directory = std::env::temp_dir()
-            .join(format!("rustlavel-mail-{test}-{}", std::process::id()));
+        let directory =
+            std::env::temp_dir().join(format!("rustlavel-mail-{test}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&directory);
         directory
     }
@@ -461,8 +460,8 @@ mod tests {
         let seen = Arc::new(std::sync::Mutex::new(Vec::<Event>::new()));
         let sink = Arc::clone(&seen);
         events::subscribe(move |event: &Event| {
-            let mine = event.field("subject").and_then(rustlavel_core::Json::as_str)
-                == Some(SUBJECT);
+            let mine =
+                event.field("subject").and_then(rustlavel_core::Json::as_str) == Some(SUBJECT);
             if event.kind == "mail.sent" && mine {
                 sink.lock().unwrap().push(event.clone());
             }
@@ -480,10 +479,7 @@ mod tests {
             event.field("to").and_then(rustlavel_core::Json::as_str),
             Some("ada@example.com")
         );
-        assert_eq!(
-            event.field("transport").and_then(rustlavel_core::Json::as_str),
-            Some("log")
-        );
+        assert_eq!(event.field("transport").and_then(rustlavel_core::Json::as_str), Some("log"));
         assert!(event.duration.is_some());
 
         let rendered = format!("{:?}", event.fields);

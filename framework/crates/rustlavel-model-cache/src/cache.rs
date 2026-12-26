@@ -429,7 +429,8 @@ mod tests {
             ("deleted_at", Value::Null),
         ]);
 
-        let back = row_from_json(&row_to_json(&original).expect("not encodable")).expect("did not parse");
+        let back =
+            row_from_json(&row_to_json(&original).expect("not encodable")).expect("did not parse");
 
         assert_eq!(back.get::<i64>("id").unwrap(), 7);
         assert_eq!(back.get::<String>("name").unwrap(), "Ada Lovelace");

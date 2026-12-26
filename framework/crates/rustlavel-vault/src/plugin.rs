@@ -103,7 +103,8 @@ impl Vault {
     /// configuration when the builder named none — a value written in
     /// `main.rs` is a decision and a value in a config file is a default.
     pub async fn resolve(&self, config: &Config) -> Result<usize> {
-        let roots = if self.roots.is_empty() { configured_roots(config) } else { self.roots.clone() };
+        let roots =
+            if self.roots.is_empty() { configured_roots(config) } else { self.roots.clone() };
         if roots.is_empty() {
             return Ok(0);
         }
@@ -215,8 +216,7 @@ fn sends_the_token_in_the_clear(address: &str) -> bool {
     let host = rest.split(['/', '?']).next().unwrap_or(rest);
     let host = host.rsplit_once(':').map_or(host, |(head, _)| head);
 
-    !matches!(host.trim_matches(['[', ']']), "localhost" | "::1")
-        && !host.starts_with("127.")
+    !matches!(host.trim_matches(['[', ']']), "localhost" | "::1") && !host.starts_with("127.")
 }
 
 fn plural(count: usize) -> &'static str {

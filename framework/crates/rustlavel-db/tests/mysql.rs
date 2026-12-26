@@ -207,9 +207,7 @@ async fn the_text_protocol_decodes_the_same_values_as_the_binary_one() {
         .await
         .unwrap();
     connection
-        .simple_query(&format!(
-            "insert into {table} values (7, 1.5, 'ada', '{{\"k\":1}}', 3.25)"
-        ))
+        .simple_query(&format!("insert into {table} values (7, 1.5, 'ada', '{{\"k\":1}}', 3.25)"))
         .await
         .unwrap();
 
@@ -245,10 +243,7 @@ async fn a_parameter_can_never_become_sql() {
 
     let hostile = format!("'; drop table {table}; --");
     connection
-        .query(
-            &format!("insert into {table} (name) values (?)"),
-            &[Value::from(hostile.as_str())],
-        )
+        .query(&format!("insert into {table} (name) values (?)"), &[Value::from(hostile.as_str())])
         .await
         .unwrap();
 
@@ -267,10 +262,7 @@ async fn a_second_statement_smuggled_into_one_is_refused_by_the_server() {
     let mut connection = mysql!();
     let table = fresh_table(&mut connection, "multi").await;
 
-    connection
-        .simple_query(&format!("create table {table} (id bigint not null)"))
-        .await
-        .unwrap();
+    connection.simple_query(&format!("create table {table} (id bigint not null)")).await.unwrap();
 
     // The driver does not negotiate CLIENT_MULTI_STATEMENTS, so the server
     // itself refuses rather than the framework having to police it.
@@ -323,10 +315,10 @@ async fn a_generated_key_comes_back_from_the_insert_itself() {
 
     // A statement that generates no key reports none, rather than zero.
     let update = connection
-        .query(&format!("update {table} set name = ? where name = ?"), &[
-            Value::from("Ada Lovelace"),
-            Value::from("Ada"),
-        ])
+        .query(
+            &format!("update {table} set name = ? where name = ?"),
+            &[Value::from("Ada Lovelace"), Value::from("Ada")],
+        )
         .await
         .unwrap();
     assert_eq!(update.affected, 1);

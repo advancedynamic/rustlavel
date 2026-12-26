@@ -10,9 +10,10 @@ pub fn bytes(length: usize) -> Vec<u8> {
     let mut buffer = vec![0u8; length];
 
     if let Ok(mut source) = std::fs::File::open("/dev/urandom")
-        && source.read_exact(&mut buffer).is_ok() {
-            return buffer;
-        }
+        && source.read_exact(&mut buffer).is_ok()
+    {
+        return buffer;
+    }
 
     // Fallback for a system without /dev/urandom: seed from the clock and the
     // address of a fresh allocation, then run a counter-based mixer. Weaker,
@@ -36,10 +37,7 @@ pub fn bytes(length: usize) -> Vec<u8> {
 pub fn nonce(length: usize) -> String {
     const ALPHABET: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 
-    bytes(length)
-        .into_iter()
-        .map(|byte| ALPHABET[byte as usize % ALPHABET.len()] as char)
-        .collect()
+    bytes(length).into_iter().map(|byte| ALPHABET[byte as usize % ALPHABET.len()] as char).collect()
 }
 
 #[cfg(test)]

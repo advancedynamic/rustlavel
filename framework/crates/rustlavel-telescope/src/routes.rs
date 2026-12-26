@@ -190,7 +190,8 @@ mod tests {
     #[tokio::test]
     async fn the_listing_endpoint_filters_by_kind() {
         let _guard = crate::test_support::exclusive_async().await;
-        let response = client(seeded()).get("/telescope/api/entries?kind=db.query").await.assert_ok();
+        let response =
+            client(seeded()).get("/telescope/api/entries?kind=db.query").await.assert_ok();
 
         assert_eq!(response.json().get("entries").unwrap().as_array().unwrap().len(), 1);
         response.assert_json("entries.0.kind", "db.query");
@@ -230,7 +231,11 @@ mod tests {
         let _guard = crate::test_support::exclusive_async().await;
         let client = client(seeded());
 
-        client.get("/telescope/api/entries/9999").await.assert_not_found().assert_see("no such entry");
+        client
+            .get("/telescope/api/entries/9999")
+            .await
+            .assert_not_found()
+            .assert_see("no such entry");
         // A non-numeric id is a miss too, not a 500.
         client.get("/telescope/api/entries/nonsense").await.assert_not_found();
     }

@@ -199,7 +199,10 @@ fn the_url_forms_parse_to_the_paths_they_name() {
     assert_eq!(DatabaseConfig::from_url("sqlite://:memory:").unwrap().database, ":memory:");
     assert_eq!(DatabaseConfig::from_url("sqlite://data/app.db").unwrap().database, "data/app.db");
     // One extra slash is the difference between relative and absolute.
-    assert_eq!(DatabaseConfig::from_url("sqlite:///var/lib/app.db").unwrap().database, "/var/lib/app.db");
+    assert_eq!(
+        DatabaseConfig::from_url("sqlite:///var/lib/app.db").unwrap().database,
+        "/var/lib/app.db"
+    );
 
     let config = DatabaseConfig::from_url("sqlite://:memory:").unwrap();
     assert_eq!(config.driver, "sqlite");

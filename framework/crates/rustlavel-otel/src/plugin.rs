@@ -15,9 +15,9 @@
 //! them keep two copies of the same fact.
 
 use crate::exporter::{Exporter, Protocol, Settings, signal_endpoint};
+use crate::logs::{LogRecord, LogSettings};
 use crate::metrics;
 use crate::resource::{Resource, Value, percent_decode};
-use crate::logs::{LogRecord, LogSettings};
 use crate::trace::{Span, SpanContext, SpanKind, SpanStatus};
 use rustlavel_core::events::{Event, Subscriber, subscribe};
 use rustlavel_core::log::Level;
@@ -204,10 +204,9 @@ impl OpenTelemetry {
             .unwrap_or_default()
         });
 
-        let mut headers = parse_headers(&config.string(
-            "otel.headers",
-            &env::env_or("OTEL_EXPORTER_OTLP_HEADERS", ""),
-        ));
+        let mut headers = parse_headers(
+            &config.string("otel.headers", &env::env_or("OTEL_EXPORTER_OTLP_HEADERS", "")),
+        );
         headers.extend(self.headers.iter().cloned());
 
         let settings = Settings {
@@ -216,10 +215,12 @@ impl OpenTelemetry {
             protocol,
             headers,
             timeout: Duration::from_millis(
-                config.int("otel.timeout_ms", 10_000).clamp(100, 120_000) as u64
+                config.int("otel.timeout_ms", 10_000).clamp(100, 120_000) as u64,
             ),
             interval: self.interval.unwrap_or_else(|| {
-                Duration::from_millis(config.int("otel.interval_ms", 5_000).clamp(50, 600_000) as u64)
+                Duration::from_millis(
+                    config.int("otel.interval_ms", 5_000).clamp(50, 600_000) as u64
+                )
             }),
             max_batch: self
                 .max_batch
@@ -467,8 +468,7 @@ fn parse_headers(raw: &str) -> Vec<(String, String)> {
         .filter_map(|pair| {
             let (name, value) = pair.trim().split_once('=')?;
             let name = name.trim();
-            (!name.is_empty())
-                .then(|| (name.to_ascii_lowercase(), percent_decode(value.trim())))
+            (!name.is_empty()).then(|| (name.to_ascii_lowercase(), percent_decode(value.trim())))
         })
         .collect()
 }
@@ -476,8 +476,8 @@ fn parse_headers(raw: &str) -> Vec<(String, String)> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rustlavel_client::fake::{Fake, FakeResponse};
     use rustlavel_client::Client;
+    use rustlavel_client::fake::{Fake, FakeResponse};
     use rustlavel_core::events::clear_subscribers;
     use rustlavel_http::TestClient;
     use std::sync::Arc;
@@ -860,7 +860,8 @@ mod tests {
         exporter.shutdown().await;
         clear_subscribers();
 
-        let sent = fake.recorded().into_iter().find(|r| r.url.ends_with("/v1/logs")).expect("logs sent");
+        let sent =
+            fake.recorded().into_iter().find(|r| r.url.ends_with("/v1/logs")).expect("logs sent");
         assert_eq!(sent.url, "http://collector.test/v1/logs");
         assert_eq!(sent.headers.get("content-type"), Some("application/x-protobuf"));
         assert!(contains(&sent.body, b"the disk is nearly full"));
@@ -882,12 +883,10 @@ mod tests {
         let exporter = mounted(plugin.logs(true).protocol(Protocol::Json), &mut router).await;
 
         TestClient::new(router)
-            .send(
-                Request::new(rustlavel_http::Method::Get, "/work").with_header(
-                    "traceparent",
-                    "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
-                ),
-            )
+            .send(Request::new(rustlavel_http::Method::Get, "/work").with_header(
+                "traceparent",
+                "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+            ))
             .await
             .assert_ok();
         exporter.shutdown().await;
@@ -918,7 +917,8 @@ mod tests {
         );
         let fake = client.fake().expect("faked").clone();
         let mut router = Router::new();
-        let exporter = mounted(OpenTelemetry::new().with_client(client).logs(true), &mut router).await;
+        let exporter =
+            mounted(OpenTelemetry::new().with_client(client).logs(true), &mut router).await;
 
         rustlavel_core::info!("one line");
         for _ in 0..4 {

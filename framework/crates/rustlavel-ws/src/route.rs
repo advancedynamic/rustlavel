@@ -14,9 +14,9 @@
 
 use crate::connection::{WebSocket, WebSocketConfig};
 use crate::handshake;
+use rustlavel_core::{Event, events};
 use rustlavel_http::handler::BoxFuture;
 use rustlavel_http::{Handler, IntoResponse, Request, Response, Upgrade, Upgraded};
-use rustlavel_core::{Event, events};
 use std::sync::{Arc, Mutex};
 
 /// A route that answers the WebSocket handshake and hands the socket to
@@ -296,7 +296,9 @@ mod tests {
             // Other tests open sockets on this same process-wide bus, so the
             // path this test alone uses is what tells its events apart.
             if event.field("path").and_then(|value| value.as_str()) == Some("/ws-instrumented") {
-                sink.lock().unwrap_or_else(|p| p.into_inner()).push((event.kind, event.fields.clone()));
+                sink.lock()
+                    .unwrap_or_else(|p| p.into_inner())
+                    .push((event.kind, event.fields.clone()));
             }
         });
 
@@ -312,7 +314,8 @@ mod tests {
         drop(client);
         running.await.unwrap();
 
-        let kinds: Vec<&str> = seen.lock().unwrap_or_else(|p| p.into_inner()).iter().map(|(kind, _)| *kind).collect();
+        let kinds: Vec<&str> =
+            seen.lock().unwrap_or_else(|p| p.into_inner()).iter().map(|(kind, _)| *kind).collect();
         assert!(kinds.contains(&"ws.connected"), "{kinds:?}");
         assert!(kinds.contains(&"ws.message"), "{kinds:?}");
         assert!(kinds.contains(&"ws.disconnected"), "{kinds:?}");

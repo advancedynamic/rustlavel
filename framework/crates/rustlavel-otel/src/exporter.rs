@@ -211,7 +211,6 @@ impl Exporter {
         queue.push_back(span);
     }
 
-
     /// Switch the log signal on. Returns false if it already was; the first
     /// settings stand.
     pub fn enable_logs(&self, settings: LogSettings) -> bool {
@@ -633,7 +632,8 @@ mod tests {
     async fn configured_headers_are_sent_on_every_request() {
         let mut settings = settings();
         settings.headers = vec![("authorization".into(), "Bearer t".into())];
-        let (exporter, fake) = exporter_with(Fake::new().fallback(FakeResponse::text("")), settings);
+        let (exporter, fake) =
+            exporter_with(Fake::new().fallback(FakeResponse::text("")), settings);
         exporter.record_span(a_span());
 
         exporter.flush().await;
@@ -810,10 +810,7 @@ mod tests {
     #[tokio::test]
     async fn the_exporters_own_requests_are_recognisable_so_they_are_not_measured() {
         assert!(!is_exporting());
-        let (exporter, _) = exporter_with(
-            Fake::new().fallback(FakeResponse::text("")),
-            settings(),
-        );
+        let (exporter, _) = exporter_with(Fake::new().fallback(FakeResponse::text("")), settings());
         exporter.record_span(a_span());
 
         // Anything the client reports during a flush happens inside the scope.
@@ -823,8 +820,14 @@ mod tests {
 
     #[test]
     fn a_base_endpoint_gains_the_signal_path_without_doubling_the_slash() {
-        assert_eq!(signal_endpoint("http://localhost:4318", "traces"), "http://localhost:4318/v1/traces");
-        assert_eq!(signal_endpoint("http://localhost:4318/", "metrics"), "http://localhost:4318/v1/metrics");
+        assert_eq!(
+            signal_endpoint("http://localhost:4318", "traces"),
+            "http://localhost:4318/v1/traces"
+        );
+        assert_eq!(
+            signal_endpoint("http://localhost:4318/", "metrics"),
+            "http://localhost:4318/v1/metrics"
+        );
     }
 
     #[test]
@@ -845,11 +848,8 @@ mod tests {
 
         let mut headers = rustlavel_http::Headers::new();
         headers.set("retry-after", "600");
-        let response = rustlavel_client::ClientResponse {
-            status: Status(429),
-            headers,
-            body: Vec::new(),
-        };
+        let response =
+            rustlavel_client::ClientResponse { status: Status(429), headers, body: Vec::new() };
         assert_eq!(retry_after(&response), Some(Duration::from_secs(30)));
     }
 

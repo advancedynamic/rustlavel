@@ -6,10 +6,10 @@ use super::protocol::{
 };
 use super::types;
 use crate::config::DatabaseConfig;
+use crate::driver::{BoxFuture, Driver, DriverConnection, QueryResult};
 use crate::random;
 use crate::row::{Columns, Row};
 use crate::value::Value;
-use crate::driver::{BoxFuture, Driver, DriverConnection, QueryResult};
 use rustlavel_core::events::Event;
 use rustlavel_core::{Error, Result};
 use std::sync::Arc;
@@ -57,12 +57,7 @@ impl Connection {
                     "timed out connecting to {address}. Is PostgreSQL running and reachable?"
                 ))
             })?
-            .map_err(|e| {
-                Error::msg(format!(
-                    "cannot connect to {}: {e}",
-                    config.redacted_url()
-                ))
-            })?;
+            .map_err(|e| Error::msg(format!("cannot connect to {}: {e}", config.redacted_url())))?;
 
         let _ = stream.set_nodelay(true);
 
@@ -142,8 +137,7 @@ impl Connection {
         match answer[0] {
             b'S' => {
                 let plain = self.stream.take_plain()?;
-                let encrypted =
-                    crate::tls::upgrade(plain, &self.config.host, &self.config).await?;
+                let encrypted = crate::tls::upgrade(plain, &self.config.host, &self.config).await?;
                 self.stream = crate::tls::DbStream::Tls(Box::new(encrypted));
                 Ok(())
             }

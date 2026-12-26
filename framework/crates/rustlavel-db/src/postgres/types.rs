@@ -38,10 +38,10 @@ pub fn decode(type_oid: i32, raw: Option<&[u8]>) -> Value {
 
     match type_oid {
         BOOL => Value::Bool(text == "t"),
-        INT2 | INT4 | INT8 | OID => text.parse::<i64>().map_or(Value::Text(text.into_owned()), Value::Int),
-        FLOAT4 | FLOAT8 => {
-            text.parse::<f64>().map_or(Value::Text(text.into_owned()), Value::Float)
+        INT2 | INT4 | INT8 | OID => {
+            text.parse::<i64>().map_or(Value::Text(text.into_owned()), Value::Int)
         }
+        FLOAT4 | FLOAT8 => text.parse::<f64>().map_or(Value::Text(text.into_owned()), Value::Float),
         JSON | JSONB => Json::parse(&text).map_or(Value::Text(text.into_owned()), Value::Json),
         BYTEA => Value::Bytes(decode_bytea(&text)),
         _ => Value::Text(text.into_owned()),

@@ -166,10 +166,9 @@ impl TextStream {
                     Some(text) => return Ok(Some(text)),
                     None => None,
                 },
-                Wire::Events(reader) => reader
-                    .next()
-                    .await?
-                    .map(|event| (event.event.clone(), event.data.clone())),
+                Wire::Events(reader) => {
+                    reader.next().await?.map(|event| (event.event.clone(), event.data.clone()))
+                }
                 Wire::Lines(reader) => reader.next_line().await?.map(|line| (None, line)),
             };
 

@@ -8,8 +8,8 @@
 
 use crate::journal::Journal;
 use crate::store::Store;
-use rustlavel_core::events::{Event, Subscriber};
 use rustlavel_core::Json;
+use rustlavel_core::events::{Event, Subscriber};
 
 /// Records events into a [`Store`], optionally mirroring them to a journal.
 pub struct Recorder {
@@ -54,7 +54,10 @@ impl Recorder {
         if event.kind != "http.request" {
             return false;
         }
-        event.field("path").and_then(Json::as_str).is_some_and(|path| path.starts_with(mount.as_str()))
+        event
+            .field("path")
+            .and_then(Json::as_str)
+            .is_some_and(|path| path.starts_with(mount.as_str()))
     }
 }
 

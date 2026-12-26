@@ -42,11 +42,17 @@ fn client() -> TestClient {
         match validate_authorized(
             &mut req,
             Authorization::anyone(),
-            &[("name", "required|max:60"), ("email", "required|email"), ("password", "required|min:8")],
+            &[
+                ("name", "required|max:60"),
+                ("email", "required|email"),
+                ("password", "required|min:8"),
+            ],
         )
         .await
         {
-            Ok(data) => Response::text(format!("welcome {}", data.string("name").unwrap_or_default())),
+            Ok(data) => {
+                Response::text(format!("welcome {}", data.string("name").unwrap_or_default()))
+            }
             Err(errors) => rustlavel_http::IntoResponse::into_response(errors),
         }
     });
@@ -78,7 +84,9 @@ async fn a_bad_submission_sends_the_browser_back_to_the_form() {
 async fn the_form_comes_back_with_the_messages_and_what_was_typed() {
     let client = client();
     client.get("/subscribe").await;
-    client.send(submit(&[("name", "Ada"), ("email", "not-an-address"), ("password", "hunter22")])).await;
+    client
+        .send(submit(&[("name", "Ada"), ("email", "not-an-address"), ("password", "hunter22")]))
+        .await;
 
     let page = client.get("/subscribe").await;
     let body = page.body();
@@ -132,9 +140,8 @@ async fn a_good_submission_reaches_the_handler() {
 async fn a_json_client_still_gets_its_422() {
     // The browser half must not change what an API client sees.
     let client = client();
-    let response = client
-        .send(submit(&[("email", "no")]).with_header("accept", "application/json"))
-        .await;
+    let response =
+        client.send(submit(&[("email", "no")]).with_header("accept", "application/json")).await;
 
     let response = response.assert_status(422);
     let body = response.json();
@@ -149,7 +156,9 @@ async fn without_a_session_it_falls_back_to_text_rather_than_breaking() {
     // plainer one.
     let mut router = Router::new();
     router.post("/subscribe", |mut req: Request| async move {
-        match validate_authorized(&mut req, Authorization::anyone(), &[("email", "required|email")]).await {
+        match validate_authorized(&mut req, Authorization::anyone(), &[("email", "required|email")])
+            .await
+        {
             Ok(_) => Response::text("ok"),
             Err(errors) => rustlavel_http::IntoResponse::into_response(errors),
         }
@@ -182,7 +191,9 @@ async fn a_page_that_touches_no_session_falls_back_to_the_referer() {
     router.middleware(SessionManager::new(&AppKey::from_bytes([4u8; 32]), MemoryStore::new()));
     router.get("/plain", |_req: Request| async { Response::html("<form method=post></form>") });
     router.post("/plain", |mut req: Request| async move {
-        match validate_authorized(&mut req, Authorization::anyone(), &[("email", "required|email")]).await {
+        match validate_authorized(&mut req, Authorization::anyone(), &[("email", "required|email")])
+            .await
+        {
             Ok(_) => Response::text("ok"),
             Err(errors) => rustlavel_http::IntoResponse::into_response(errors),
         }
@@ -215,7 +226,9 @@ async fn it_works_behind_the_csrf_check() {
         ))
     });
     router.post("/subscribe", |mut req: Request| async move {
-        match validate_authorized(&mut req, Authorization::anyone(), &[("email", "required|email")]).await {
+        match validate_authorized(&mut req, Authorization::anyone(), &[("email", "required|email")])
+            .await
+        {
             Ok(_) => Response::text("ok"),
             Err(errors) => rustlavel_http::IntoResponse::into_response(errors),
         }

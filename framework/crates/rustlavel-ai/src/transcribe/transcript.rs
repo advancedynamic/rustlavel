@@ -167,11 +167,18 @@ pub(crate) fn segments_from_words(words: &[Word]) -> Vec<Segment> {
                 segment.end = word.end;
             }
             None => {
-                current = Some(Segment { text: word.text.clone(), start: word.start, end: word.end, speaker: word.speaker });
+                current = Some(Segment {
+                    text: word.text.clone(),
+                    start: word.start,
+                    end: word.end,
+                    speaker: word.speaker,
+                });
             }
         }
         previous_end = word.end;
-        if word.text.ends_with(['.', '?', '!']) && let Some(done) = current.take() {
+        if word.text.ends_with(['.', '?', '!'])
+            && let Some(done) = current.take()
+        {
             segments.push(done);
         }
     }
@@ -240,12 +247,17 @@ mod tests {
             language: None,
             duration: None,
             segments: vec![],
-            words: vec![word("a", 0.0, 1.0, None), word("b", 1.0, 2.0, None), word("c", 2.5, 3.0, None)],
+            words: vec![
+                word("a", 0.0, 1.0, None),
+                word("b", 1.0, 2.0, None),
+                word("c", 2.5, 3.0, None),
+            ],
             diarized: false,
             model: String::new(),
             provider: String::new(),
         };
-        let inside: Vec<&str> = transcript.words_between(0.9, 2.2).iter().map(|w| w.text.as_str()).collect();
+        let inside: Vec<&str> =
+            transcript.words_between(0.9, 2.2).iter().map(|w| w.text.as_str()).collect();
         assert_eq!(inside, ["a", "b"]);
         assert_eq!(transcript.speakers(), 0);
     }
@@ -266,9 +278,15 @@ mod tests {
             provider: "p".into(),
         };
         let srt = transcript.to_srt();
-        assert!(srt.starts_with("1\n00:00:00,000 --> 00:00:00,900\n[Speaker 1] Halo semua.\n\n2\n"), "{srt}");
+        assert!(
+            srt.starts_with("1\n00:00:00,000 --> 00:00:00,900\n[Speaker 1] Halo semua.\n\n2\n"),
+            "{srt}"
+        );
         let vtt = transcript.to_vtt();
-        assert!(vtt.starts_with("WEBVTT\n\n00:00:00.000 --> 00:00:00.900\n[Speaker 1] Halo semua.\n"), "{vtt}");
+        assert!(
+            vtt.starts_with("WEBVTT\n\n00:00:00.000 --> 00:00:00.900\n[Speaker 1] Halo semua.\n"),
+            "{vtt}"
+        );
         assert_eq!(transcript.speakers(), 2);
     }
 }

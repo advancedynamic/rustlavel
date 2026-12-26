@@ -31,20 +31,20 @@ pub mod value;
 
 pub use builder::{Direction, QueryBuilder};
 pub use config::DatabaseConfig;
+pub use connections::{Connections, DEFAULT_BUDGET};
 pub use dialect::{ColumnType, Dialect, ReturningStyle};
 pub use driver::{Driver, DriverConnection, QueryResult};
-pub use connections::{Connections, DEFAULT_BUDGET};
 pub use migration::{Faker, Migration, Migrator, Seeder};
 pub use model::{Model, ModelExt, belongs_to, has_many};
 pub use mysql::{MySqlConnection, MySqlDriver};
 pub use pagination::{CursorPage, Page};
-pub use postgres::connection::{log_bindings, set_log_bindings};
 pub use pool::{Pool, PooledConnection};
+pub use postgres::connection::{log_bindings, set_log_bindings};
+pub use row::{Row, rows_to_json};
 pub use schema::{Schema, Table};
-pub use sqlserver::{SqlServerConnection, SqlServerDriver};
 #[cfg(feature = "sqlite")]
 pub use sqlite::{SqliteConnection, SqliteDriver};
-pub use row::{Row, rows_to_json};
+pub use sqlserver::{SqlServerConnection, SqlServerDriver};
 pub use value::{FromValue, Value};
 
 pub use rustlavel_core::{Error, Result};
@@ -252,9 +252,7 @@ pub struct Transaction {
 
 impl Transaction {
     fn connection(&mut self) -> Result<&mut PooledConnection> {
-        self.connection
-            .as_mut()
-            .ok_or_else(|| Error::msg("this transaction has already finished"))
+        self.connection.as_mut().ok_or_else(|| Error::msg("this transaction has already finished"))
     }
 
     /// The dialect this transaction speaks, so a query builder can render for
@@ -440,7 +438,10 @@ mod tests {
             Arc::new(crate::dialect::Postgres)
         }
 
-        fn connect(&self) -> crate::driver::BoxFuture<'_, Result<Box<dyn crate::driver::DriverConnection>>> {
+        fn connect(
+            &self,
+        ) -> crate::driver::BoxFuture<'_, Result<Box<dyn crate::driver::DriverConnection>>>
+        {
             let number = self.opened.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
             Box::pin(async move {
                 Ok(Box::new(Line { dead: number == 0, broken: false })
@@ -506,9 +507,14 @@ mod tests {
             fn dialect(&self) -> Arc<dyn Dialect> {
                 Arc::new(crate::dialect::Postgres)
             }
-            fn connect(&self) -> crate::driver::BoxFuture<'_, Result<Box<dyn crate::driver::DriverConnection>>> {
+            fn connect(
+                &self,
+            ) -> crate::driver::BoxFuture<'_, Result<Box<dyn crate::driver::DriverConnection>>>
+            {
                 self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-                Box::pin(async { Ok(Box::new(Refusing) as Box<dyn crate::driver::DriverConnection>) })
+                Box::pin(async {
+                    Ok(Box::new(Refusing) as Box<dyn crate::driver::DriverConnection>)
+                })
             }
             fn describe(&self) -> String {
                 "test://live".into()

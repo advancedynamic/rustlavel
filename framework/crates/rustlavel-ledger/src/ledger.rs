@@ -117,7 +117,16 @@ impl Ledger {
         credit(&mut tx, &to.id, amount).await?;
 
         let transfer = self
-            .record(&mut tx, TransferKind::TopUp, reference, &from.id, &to.id, amount, Json::Null, now)
+            .record(
+                &mut tx,
+                TransferKind::TopUp,
+                reference,
+                &from.id,
+                &to.id,
+                amount,
+                Json::Null,
+                now,
+            )
             .await?;
         let Some(transfer) = transfer else {
             // Lost the race to another call with the same reference. Undo ours
@@ -184,7 +193,16 @@ impl Ledger {
         draw_lots(&mut tx, &from.id, amount).await?;
 
         let transfer = self
-            .record(&mut tx, TransferKind::Consume, reference, &from.id, &to.id, amount, Json::Null, now())
+            .record(
+                &mut tx,
+                TransferKind::Consume,
+                reference,
+                &from.id,
+                &to.id,
+                amount,
+                Json::Null,
+                now(),
+            )
             .await?;
         let Some(transfer) = transfer else {
             tx.rollback().await?;
@@ -203,7 +221,13 @@ impl Ledger {
     /// `ttl`; after that [`Ledger::sweep`] releases it, so a job that died
     /// without saying so does not keep credits reserved forever. Idempotent
     /// on `reference`.
-    pub async fn hold(&self, owner: &str, amount: i64, reference: &str, ttl: Duration) -> Result<Hold> {
+    pub async fn hold(
+        &self,
+        owner: &str,
+        amount: i64,
+        reference: &str,
+        ttl: Duration,
+    ) -> Result<Hold> {
         positive(amount)?;
         if let Some(existing) = self.hold_by_reference(reference).await? {
             return Ok(existing);
@@ -407,7 +431,9 @@ impl Ledger {
                 .await?
                 .map(|row| account_from(&row))
                 .transpose()?
-                .ok_or_else(|| Error::msg(format!("lot `{lot_id}` names an account that is not there")))?;
+                .ok_or_else(|| {
+                    Error::msg(format!("lot `{lot_id}` names an account that is not there"))
+                })?;
             let amount = remaining.min(account.available()).max(0);
 
             self.db
@@ -446,13 +472,19 @@ impl Ledger {
     /// wrong, or nothing.
     pub async fn audit(&self) -> Result<Vec<String>> {
         let mut problems = Vec::new();
-        let accounts = self.db.table(ACCOUNTS).filter("unit", self.unit.as_str()).get(&self.db).await?;
+        let accounts =
+            self.db.table(ACCOUNTS).filter("unit", self.unit.as_str()).get(&self.db).await?;
         let mut sum = 0i64;
 
         for row in &accounts {
             let account = account_from(row)?;
             sum += account.balance;
-            let entries = self.db.table(ENTRIES).filter("account_id", account.id.as_str()).get(&self.db).await?;
+            let entries = self
+                .db
+                .table(ENTRIES)
+                .filter("account_id", account.id.as_str())
+                .get(&self.db)
+                .await?;
             let total: i64 = entries.iter().filter_map(|e| e.get::<i64>("amount").ok()).sum();
             if total != account.balance {
                 problems.push(format!(
@@ -461,7 +493,10 @@ impl Ledger {
                 ));
             }
             if account.held < 0 || account.held > account.balance.max(0) && !account.is_system() {
-                problems.push(format!("{}: held {} against balance {}", account.owner, account.held, account.balance));
+                problems.push(format!(
+                    "{}: held {} against balance {}",
+                    account.owner, account.held, account.balance
+                ));
             }
         }
         if sum != 0 {
@@ -607,7 +642,10 @@ impl Ledger {
                     ("to_account", to.into()),
                     ("amount", amount.into()),
                     ("created_at", (now as i64).into()),
-                    ("metadata", if metadata.is_null() { Value::Null } else { Value::from(metadata) }),
+                    (
+                        "metadata",
+                        if metadata.is_null() { Value::Null } else { Value::from(metadata) },
+                    ),
                 ],
             )
             .await;
@@ -667,7 +705,10 @@ async fn credit(tx: &mut Transaction, account_id: &str, amount: i64) -> Result<(
 }
 
 async fn balance_of(tx: &mut Transaction, account_id: &str) -> Result<i64> {
-    let sql = format!("select balance from {ACCOUNTS} where account_id = {}", tx.dialect().placeholder(1));
+    let sql = format!(
+        "select balance from {ACCOUNTS} where account_id = {}",
+        tx.dialect().placeholder(1)
+    );
     tx.scalar::<i64>(&sql, &[Value::from(account_id)])
         .await?
         .ok_or_else(|| Error::msg(format!("account `{account_id}` is not there")))
@@ -685,7 +726,12 @@ async fn draw_lots(tx: &mut Transaction, account_id: &str, mut amount: i64) -> R
         "select lot_id, remaining, expires_at from {LOTS} where account_id = {placeholder} and remaining > 0"
     );
     let mut lots = tx.select(&sql, &[Value::from(account_id)]).await?;
-    lots.sort_by_key(|row| (row.get::<i64>("expires_at").ok().is_none(), row.get::<i64>("expires_at").unwrap_or(i64::MAX)));
+    lots.sort_by_key(|row| {
+        (
+            row.get::<i64>("expires_at").ok().is_none(),
+            row.get::<i64>("expires_at").unwrap_or(i64::MAX),
+        )
+    });
 
     for lot in lots {
         if amount <= 0 {
@@ -738,7 +784,9 @@ async fn hold_not_held(db: &Database, hold_id: &str) -> Error {
     match db.table(HOLDS).filter("hold_id", hold_id).first(db).await {
         Ok(Some(row)) => {
             let status = row.get::<String>("status").unwrap_or_default();
-            Error::msg(format!("hold `{hold_id}` is already {status}; a hold is captured or released once"))
+            Error::msg(format!(
+                "hold `{hold_id}` is already {status}; a hold is captured or released once"
+            ))
         }
         _ => Error::msg(format!("no hold `{hold_id}`")),
     }
@@ -756,9 +804,7 @@ fn positive(amount: i64) -> Result<()> {
 }
 
 fn now() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs())
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs())
 }
 
 /// Ids that sort by time and never collide within a process: time, a
@@ -768,7 +814,11 @@ fn id(prefix: &str) -> String {
     let nanos = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_nanos());
-    format!("{prefix}_{nanos:x}{:x}{:x}", COUNTER.fetch_add(1, Ordering::Relaxed), std::process::id())
+    format!(
+        "{prefix}_{nanos:x}{:x}{:x}",
+        COUNTER.fetch_add(1, Ordering::Relaxed),
+        std::process::id()
+    )
 }
 
 fn account_from(row: &Row) -> Result<Account> {

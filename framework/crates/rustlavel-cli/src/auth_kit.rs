@@ -27,9 +27,8 @@
 /// gains it. A kit file that imports something missing from here does not
 /// compile in somebody else's project, which is the one place nobody here
 /// would see it.
-pub const REQUIRED_PACKAGES: &[&str] = &[
-    "audit", "auth", "cache", "db", "i18n", "mail", "rbac", "validation", "view", "webauthn",
-];
+pub const REQUIRED_PACKAGES: &[&str] =
+    &["audit", "auth", "cache", "db", "i18n", "mail", "rbac", "validation", "view", "webauthn"];
 
 /// The service discovery dashboard, written only when it is asked for.
 ///
@@ -96,95 +95,333 @@ pub fn module_slots(wired: bool) -> Vec<(&'static str, String)> {
 pub const FILES: &[(&str, &str)] = &[
     ("src/lib.rs", include_str!("../templates/auth-kit/src/lib.rs")),
     ("src/main.rs", include_str!("../templates/auth-kit/src/main.rs")),
-    ("database/migrations/mod.rs", include_str!("../templates/auth-kit/database/migrations/mod.rs")),
+    (
+        "database/migrations/mod.rs",
+        include_str!("../templates/auth-kit/database/migrations/mod.rs"),
+    ),
     ("database/seeders/mod.rs", include_str!("../templates/auth-kit/database/seeders/mod.rs")),
-    ("database/seeders/auth_kit_seeder.rs", include_str!("../templates/auth-kit/database/seeders/auth_kit_seeder.rs")),
+    (
+        "database/seeders/auth_kit_seeder.rs",
+        include_str!("../templates/auth-kit/database/seeders/auth_kit_seeder.rs"),
+    ),
     ("config/auth.json", include_str!("../templates/auth-kit/config/auth.json")),
     ("config/rbac.json", include_str!("../templates/auth-kit/config/rbac.json")),
     ("config/webauthn.json", include_str!("../templates/auth-kit/config/webauthn.json")),
     ("src/modules/mod.rs", include_str!("../templates/auth-kit/src/modules/mod.rs")),
     ("src/modules/backup/mod.rs", include_str!("../templates/auth-kit/src/modules/backup/mod.rs")),
-    ("src/modules/backup/archive.rs", include_str!("../templates/auth-kit/src/modules/backup/archive.rs")),
-    ("src/modules/backup/controller.rs", include_str!("../templates/auth-kit/src/modules/backup/controller.rs")),
-    ("src/modules/backup/schedule.rs", include_str!("../templates/auth-kit/src/modules/backup/schedule.rs")),
+    (
+        "src/modules/backup/archive.rs",
+        include_str!("../templates/auth-kit/src/modules/backup/archive.rs"),
+    ),
+    (
+        "src/modules/backup/controller.rs",
+        include_str!("../templates/auth-kit/src/modules/backup/controller.rs"),
+    ),
+    (
+        "src/modules/backup/schedule.rs",
+        include_str!("../templates/auth-kit/src/modules/backup/schedule.rs"),
+    ),
     ("lang/en.json", include_str!("../templates/auth-kit/lang/en.json")),
     ("lang/id.json", include_str!("../templates/auth-kit/lang/id.json")),
-    ("database/migrations/2026_09_02_000100_create_users_table.rs", include_str!("../templates/auth-kit/database/migrations/2026_09_02_000100_create_users_table.rs")),
-    ("database/migrations/2026_09_02_000200_create_user_tokens_table.rs", include_str!("../templates/auth-kit/database/migrations/2026_09_02_000200_create_user_tokens_table.rs")),
-    ("database/migrations/2026_09_02_000300_create_login_attempts_table.rs", include_str!("../templates/auth-kit/database/migrations/2026_09_02_000300_create_login_attempts_table.rs")),
-    ("database/migrations/2026_09_02_000400_create_user_mfa_tables.rs", include_str!("../templates/auth-kit/database/migrations/2026_09_02_000400_create_user_mfa_tables.rs")),
-    ("database/migrations/2026_09_03_000100_create_settings_table.rs", include_str!("../templates/auth-kit/database/migrations/2026_09_03_000100_create_settings_table.rs")),
-    ("database/migrations/2026_09_03_000200_create_password_history_table.rs", include_str!("../templates/auth-kit/database/migrations/2026_09_03_000200_create_password_history_table.rs")),
-    ("src/models/notification.rs", include_str!("../templates/auth-kit/src/models/notification.rs")),
-    ("src/controllers/notification_controller.rs", include_str!("../templates/auth-kit/src/controllers/notification_controller.rs")),
-    ("resources/views/notifications/index.rl.html", include_str!("../templates/auth-kit/resources/views/notifications/index.rl.html")),
-    ("database/migrations/2026_09_04_000100_create_notifications_table.rs", include_str!("../templates/auth-kit/database/migrations/2026_09_04_000100_create_notifications_table.rs")),
-    ("database/migrations/2026_09_03_000300_create_menu_items_table.rs", include_str!("../templates/auth-kit/database/migrations/2026_09_03_000300_create_menu_items_table.rs")),
+    (
+        "database/migrations/2026_09_02_000100_create_users_table.rs",
+        include_str!(
+            "../templates/auth-kit/database/migrations/2026_09_02_000100_create_users_table.rs"
+        ),
+    ),
+    (
+        "database/migrations/2026_09_02_000200_create_user_tokens_table.rs",
+        include_str!(
+            "../templates/auth-kit/database/migrations/2026_09_02_000200_create_user_tokens_table.rs"
+        ),
+    ),
+    (
+        "database/migrations/2026_09_02_000300_create_login_attempts_table.rs",
+        include_str!(
+            "../templates/auth-kit/database/migrations/2026_09_02_000300_create_login_attempts_table.rs"
+        ),
+    ),
+    (
+        "database/migrations/2026_09_02_000400_create_user_mfa_tables.rs",
+        include_str!(
+            "../templates/auth-kit/database/migrations/2026_09_02_000400_create_user_mfa_tables.rs"
+        ),
+    ),
+    (
+        "database/migrations/2026_09_03_000100_create_settings_table.rs",
+        include_str!(
+            "../templates/auth-kit/database/migrations/2026_09_03_000100_create_settings_table.rs"
+        ),
+    ),
+    (
+        "database/migrations/2026_09_03_000200_create_password_history_table.rs",
+        include_str!(
+            "../templates/auth-kit/database/migrations/2026_09_03_000200_create_password_history_table.rs"
+        ),
+    ),
+    (
+        "src/models/notification.rs",
+        include_str!("../templates/auth-kit/src/models/notification.rs"),
+    ),
+    (
+        "src/controllers/notification_controller.rs",
+        include_str!("../templates/auth-kit/src/controllers/notification_controller.rs"),
+    ),
+    (
+        "resources/views/notifications/index.rl.html",
+        include_str!("../templates/auth-kit/resources/views/notifications/index.rl.html"),
+    ),
+    (
+        "database/migrations/2026_09_04_000100_create_notifications_table.rs",
+        include_str!(
+            "../templates/auth-kit/database/migrations/2026_09_04_000100_create_notifications_table.rs"
+        ),
+    ),
+    (
+        "database/migrations/2026_09_03_000300_create_menu_items_table.rs",
+        include_str!(
+            "../templates/auth-kit/database/migrations/2026_09_03_000300_create_menu_items_table.rs"
+        ),
+    ),
     ("public/css/app.css", include_str!("../templates/auth-kit/public/css/app.css")),
     ("public/js/app.js", include_str!("../templates/auth-kit/public/js/app.js")),
     ("public/js/appearance.js", include_str!("../templates/auth-kit/public/js/appearance.js")),
     ("resources/css/app.css", include_str!("../templates/auth-kit/resources/css/app.css")),
-    ("resources/views/admin/audit/index.rl.html", include_str!("../templates/auth-kit/resources/views/admin/audit/index.rl.html")),
-    ("resources/views/admin/audit/show.rl.html", include_str!("../templates/auth-kit/resources/views/admin/audit/show.rl.html")),
-    ("resources/views/admin/menus/form.rl.html", include_str!("../templates/auth-kit/resources/views/admin/menus/form.rl.html")),
-    ("resources/views/admin/menus/index.rl.html", include_str!("../templates/auth-kit/resources/views/admin/menus/index.rl.html")),
-    ("resources/views/admin/permissions/form.rl.html", include_str!("../templates/auth-kit/resources/views/admin/permissions/form.rl.html")),
-    ("resources/views/admin/permissions/index.rl.html", include_str!("../templates/auth-kit/resources/views/admin/permissions/index.rl.html")),
-    ("resources/views/admin/roles/form.rl.html", include_str!("../templates/auth-kit/resources/views/admin/roles/form.rl.html")),
-    ("resources/views/admin/roles/index.rl.html", include_str!("../templates/auth-kit/resources/views/admin/roles/index.rl.html")),
-    ("resources/views/admin/users/form.rl.html", include_str!("../templates/auth-kit/resources/views/admin/users/form.rl.html")),
-    ("resources/views/admin/users/index.rl.html", include_str!("../templates/auth-kit/resources/views/admin/users/index.rl.html")),
-    ("resources/views/auth/activate.rl.html", include_str!("../templates/auth-kit/resources/views/auth/activate.rl.html")),
-    ("resources/views/auth/challenge.rl.html", include_str!("../templates/auth-kit/resources/views/auth/challenge.rl.html")),
-    ("resources/views/auth/expired.rl.html", include_str!("../templates/auth-kit/resources/views/auth/expired.rl.html")),
-    ("resources/views/auth/forgot.rl.html", include_str!("../templates/auth-kit/resources/views/auth/forgot.rl.html")),
-    ("resources/views/auth/login.rl.html", include_str!("../templates/auth-kit/resources/views/auth/login.rl.html")),
-    ("resources/views/auth/magic.rl.html", include_str!("../templates/auth-kit/resources/views/auth/magic.rl.html")),
-    ("resources/views/auth/recovery.rl.html", include_str!("../templates/auth-kit/resources/views/auth/recovery.rl.html")),
-    ("resources/views/auth/register.rl.html", include_str!("../templates/auth-kit/resources/views/auth/register.rl.html")),
-    ("resources/views/auth/sent.rl.html", include_str!("../templates/auth-kit/resources/views/auth/sent.rl.html")),
-    ("resources/views/dashboard.rl.html", include_str!("../templates/auth-kit/resources/views/dashboard.rl.html")),
-    ("resources/views/layouts/app.rl.html", include_str!("../templates/auth-kit/resources/views/layouts/app.rl.html")),
-    ("resources/views/layouts/guest.rl.html", include_str!("../templates/auth-kit/resources/views/layouts/guest.rl.html")),
-    ("resources/views/partials/errors.rl.html", include_str!("../templates/auth-kit/resources/views/partials/errors.rl.html")),
-    ("resources/views/partials/flash.rl.html", include_str!("../templates/auth-kit/resources/views/partials/flash.rl.html")),
-    ("resources/views/partials/impersonation.rl.html", include_str!("../templates/auth-kit/resources/views/partials/impersonation.rl.html")),
-    ("resources/views/partials/nav.rl.html", include_str!("../templates/auth-kit/resources/views/partials/nav.rl.html")),
-    ("resources/views/partials/pagination.rl.html", include_str!("../templates/auth-kit/resources/views/partials/pagination.rl.html")),
-    ("resources/views/partials/stats.rl.html", include_str!("../templates/auth-kit/resources/views/partials/stats.rl.html")),
-    ("resources/views/profile.rl.html", include_str!("../templates/auth-kit/resources/views/profile.rl.html")),
-    ("resources/views/settings/index.rl.html", include_str!("../templates/auth-kit/resources/views/settings/index.rl.html")),
-    ("resources/views/settings/security.rl.html", include_str!("../templates/auth-kit/resources/views/settings/security.rl.html")),
-    ("resources/views/settings/tabs/appearance.rl.html", include_str!("../templates/auth-kit/resources/views/settings/tabs/appearance.rl.html")),
-    ("resources/views/settings/tabs/backup.rl.html", include_str!("../templates/auth-kit/resources/views/settings/tabs/backup.rl.html")),
-    ("resources/views/settings/tabs/email.rl.html", include_str!("../templates/auth-kit/resources/views/settings/tabs/email.rl.html")),
-    ("resources/views/settings/tabs/general.rl.html", include_str!("../templates/auth-kit/resources/views/settings/tabs/general.rl.html")),
-    ("resources/views/settings/tabs/language.rl.html", include_str!("../templates/auth-kit/resources/views/settings/tabs/language.rl.html")),
-    ("resources/views/settings/tabs/security.rl.html", include_str!("../templates/auth-kit/resources/views/settings/tabs/security.rl.html")),
-    ("src/controllers/admin/appearance_controller.rs", include_str!("../templates/auth-kit/src/controllers/admin/appearance_controller.rs")),
-    ("src/controllers/admin/audit_controller.rs", include_str!("../templates/auth-kit/src/controllers/admin/audit_controller.rs")),
-    ("src/controllers/admin/menu_controller.rs", include_str!("../templates/auth-kit/src/controllers/admin/menu_controller.rs")),
-    ("src/controllers/admin/mod.rs", include_str!("../templates/auth-kit/src/controllers/admin/mod.rs")),
-    ("src/controllers/admin/permissions_controller.rs", include_str!("../templates/auth-kit/src/controllers/admin/permissions_controller.rs")),
-    ("src/controllers/admin/roles_controller.rs", include_str!("../templates/auth-kit/src/controllers/admin/roles_controller.rs")),
-    ("src/controllers/admin/search_controller.rs", include_str!("../templates/auth-kit/src/controllers/admin/search_controller.rs")),
-    ("src/controllers/admin/settings_controller.rs", include_str!("../templates/auth-kit/src/controllers/admin/settings_controller.rs")),
-    ("src/controllers/admin/users_controller.rs", include_str!("../templates/auth-kit/src/controllers/admin/users_controller.rs")),
-    ("src/controllers/auth/login_controller.rs", include_str!("../templates/auth-kit/src/controllers/auth/login_controller.rs")),
-    ("src/controllers/auth/magic_link_controller.rs", include_str!("../templates/auth-kit/src/controllers/auth/magic_link_controller.rs")),
-    ("src/controllers/auth/mfa_controller.rs", include_str!("../templates/auth-kit/src/controllers/auth/mfa_controller.rs")),
-    ("src/controllers/auth/mod.rs", include_str!("../templates/auth-kit/src/controllers/auth/mod.rs")),
-    ("src/controllers/auth/password_controller.rs", include_str!("../templates/auth-kit/src/controllers/auth/password_controller.rs")),
-    ("src/controllers/auth/register_controller.rs", include_str!("../templates/auth-kit/src/controllers/auth/register_controller.rs")),
-    ("src/controllers/dashboard_controller.rs", include_str!("../templates/auth-kit/src/controllers/dashboard_controller.rs")),
+    (
+        "resources/views/admin/audit/index.rl.html",
+        include_str!("../templates/auth-kit/resources/views/admin/audit/index.rl.html"),
+    ),
+    (
+        "resources/views/admin/audit/show.rl.html",
+        include_str!("../templates/auth-kit/resources/views/admin/audit/show.rl.html"),
+    ),
+    (
+        "resources/views/admin/menus/form.rl.html",
+        include_str!("../templates/auth-kit/resources/views/admin/menus/form.rl.html"),
+    ),
+    (
+        "resources/views/admin/menus/index.rl.html",
+        include_str!("../templates/auth-kit/resources/views/admin/menus/index.rl.html"),
+    ),
+    (
+        "resources/views/admin/permissions/form.rl.html",
+        include_str!("../templates/auth-kit/resources/views/admin/permissions/form.rl.html"),
+    ),
+    (
+        "resources/views/admin/permissions/index.rl.html",
+        include_str!("../templates/auth-kit/resources/views/admin/permissions/index.rl.html"),
+    ),
+    (
+        "resources/views/admin/roles/form.rl.html",
+        include_str!("../templates/auth-kit/resources/views/admin/roles/form.rl.html"),
+    ),
+    (
+        "resources/views/admin/roles/index.rl.html",
+        include_str!("../templates/auth-kit/resources/views/admin/roles/index.rl.html"),
+    ),
+    (
+        "resources/views/admin/users/form.rl.html",
+        include_str!("../templates/auth-kit/resources/views/admin/users/form.rl.html"),
+    ),
+    (
+        "resources/views/admin/users/index.rl.html",
+        include_str!("../templates/auth-kit/resources/views/admin/users/index.rl.html"),
+    ),
+    (
+        "resources/views/auth/activate.rl.html",
+        include_str!("../templates/auth-kit/resources/views/auth/activate.rl.html"),
+    ),
+    (
+        "resources/views/auth/challenge.rl.html",
+        include_str!("../templates/auth-kit/resources/views/auth/challenge.rl.html"),
+    ),
+    (
+        "resources/views/auth/expired.rl.html",
+        include_str!("../templates/auth-kit/resources/views/auth/expired.rl.html"),
+    ),
+    (
+        "resources/views/auth/forgot.rl.html",
+        include_str!("../templates/auth-kit/resources/views/auth/forgot.rl.html"),
+    ),
+    (
+        "resources/views/auth/login.rl.html",
+        include_str!("../templates/auth-kit/resources/views/auth/login.rl.html"),
+    ),
+    (
+        "resources/views/auth/magic.rl.html",
+        include_str!("../templates/auth-kit/resources/views/auth/magic.rl.html"),
+    ),
+    (
+        "resources/views/auth/recovery.rl.html",
+        include_str!("../templates/auth-kit/resources/views/auth/recovery.rl.html"),
+    ),
+    (
+        "resources/views/auth/register.rl.html",
+        include_str!("../templates/auth-kit/resources/views/auth/register.rl.html"),
+    ),
+    (
+        "resources/views/auth/sent.rl.html",
+        include_str!("../templates/auth-kit/resources/views/auth/sent.rl.html"),
+    ),
+    (
+        "resources/views/dashboard.rl.html",
+        include_str!("../templates/auth-kit/resources/views/dashboard.rl.html"),
+    ),
+    (
+        "resources/views/layouts/app.rl.html",
+        include_str!("../templates/auth-kit/resources/views/layouts/app.rl.html"),
+    ),
+    (
+        "resources/views/layouts/guest.rl.html",
+        include_str!("../templates/auth-kit/resources/views/layouts/guest.rl.html"),
+    ),
+    (
+        "resources/views/partials/errors.rl.html",
+        include_str!("../templates/auth-kit/resources/views/partials/errors.rl.html"),
+    ),
+    (
+        "resources/views/partials/flash.rl.html",
+        include_str!("../templates/auth-kit/resources/views/partials/flash.rl.html"),
+    ),
+    (
+        "resources/views/partials/impersonation.rl.html",
+        include_str!("../templates/auth-kit/resources/views/partials/impersonation.rl.html"),
+    ),
+    (
+        "resources/views/partials/nav.rl.html",
+        include_str!("../templates/auth-kit/resources/views/partials/nav.rl.html"),
+    ),
+    (
+        "resources/views/partials/pagination.rl.html",
+        include_str!("../templates/auth-kit/resources/views/partials/pagination.rl.html"),
+    ),
+    (
+        "resources/views/partials/stats.rl.html",
+        include_str!("../templates/auth-kit/resources/views/partials/stats.rl.html"),
+    ),
+    (
+        "resources/views/profile.rl.html",
+        include_str!("../templates/auth-kit/resources/views/profile.rl.html"),
+    ),
+    (
+        "resources/views/settings/index.rl.html",
+        include_str!("../templates/auth-kit/resources/views/settings/index.rl.html"),
+    ),
+    (
+        "resources/views/settings/security.rl.html",
+        include_str!("../templates/auth-kit/resources/views/settings/security.rl.html"),
+    ),
+    (
+        "resources/views/settings/tabs/appearance.rl.html",
+        include_str!("../templates/auth-kit/resources/views/settings/tabs/appearance.rl.html"),
+    ),
+    (
+        "resources/views/settings/tabs/backup.rl.html",
+        include_str!("../templates/auth-kit/resources/views/settings/tabs/backup.rl.html"),
+    ),
+    (
+        "resources/views/settings/tabs/email.rl.html",
+        include_str!("../templates/auth-kit/resources/views/settings/tabs/email.rl.html"),
+    ),
+    (
+        "resources/views/settings/tabs/general.rl.html",
+        include_str!("../templates/auth-kit/resources/views/settings/tabs/general.rl.html"),
+    ),
+    (
+        "resources/views/settings/tabs/language.rl.html",
+        include_str!("../templates/auth-kit/resources/views/settings/tabs/language.rl.html"),
+    ),
+    (
+        "resources/views/settings/tabs/security.rl.html",
+        include_str!("../templates/auth-kit/resources/views/settings/tabs/security.rl.html"),
+    ),
+    (
+        "src/controllers/admin/appearance_controller.rs",
+        include_str!("../templates/auth-kit/src/controllers/admin/appearance_controller.rs"),
+    ),
+    (
+        "src/controllers/admin/audit_controller.rs",
+        include_str!("../templates/auth-kit/src/controllers/admin/audit_controller.rs"),
+    ),
+    (
+        "src/controllers/admin/menu_controller.rs",
+        include_str!("../templates/auth-kit/src/controllers/admin/menu_controller.rs"),
+    ),
+    (
+        "src/controllers/admin/mod.rs",
+        include_str!("../templates/auth-kit/src/controllers/admin/mod.rs"),
+    ),
+    (
+        "src/controllers/admin/permissions_controller.rs",
+        include_str!("../templates/auth-kit/src/controllers/admin/permissions_controller.rs"),
+    ),
+    (
+        "src/controllers/admin/roles_controller.rs",
+        include_str!("../templates/auth-kit/src/controllers/admin/roles_controller.rs"),
+    ),
+    (
+        "src/controllers/admin/search_controller.rs",
+        include_str!("../templates/auth-kit/src/controllers/admin/search_controller.rs"),
+    ),
+    (
+        "src/controllers/admin/settings_controller.rs",
+        include_str!("../templates/auth-kit/src/controllers/admin/settings_controller.rs"),
+    ),
+    (
+        "src/controllers/admin/users_controller.rs",
+        include_str!("../templates/auth-kit/src/controllers/admin/users_controller.rs"),
+    ),
+    (
+        "src/controllers/auth/login_controller.rs",
+        include_str!("../templates/auth-kit/src/controllers/auth/login_controller.rs"),
+    ),
+    (
+        "src/controllers/auth/magic_link_controller.rs",
+        include_str!("../templates/auth-kit/src/controllers/auth/magic_link_controller.rs"),
+    ),
+    (
+        "src/controllers/auth/mfa_controller.rs",
+        include_str!("../templates/auth-kit/src/controllers/auth/mfa_controller.rs"),
+    ),
+    (
+        "src/controllers/auth/mod.rs",
+        include_str!("../templates/auth-kit/src/controllers/auth/mod.rs"),
+    ),
+    (
+        "src/controllers/auth/password_controller.rs",
+        include_str!("../templates/auth-kit/src/controllers/auth/password_controller.rs"),
+    ),
+    (
+        "src/controllers/auth/register_controller.rs",
+        include_str!("../templates/auth-kit/src/controllers/auth/register_controller.rs"),
+    ),
+    (
+        "src/controllers/dashboard_controller.rs",
+        include_str!("../templates/auth-kit/src/controllers/dashboard_controller.rs"),
+    ),
     ("src/controllers/mod.rs", include_str!("../templates/auth-kit/src/controllers/mod.rs")),
-    ("src/controllers/profile_controller.rs", include_str!("../templates/auth-kit/src/controllers/profile_controller.rs")),
-    ("src/controllers/settings_controller.rs", include_str!("../templates/auth-kit/src/controllers/settings_controller.rs")),
-    ("src/controllers/theme_controller.rs", include_str!("../templates/auth-kit/src/controllers/theme_controller.rs")),
-    ("src/models/login_attempt.rs", include_str!("../templates/auth-kit/src/models/login_attempt.rs")),
+    (
+        "src/controllers/profile_controller.rs",
+        include_str!("../templates/auth-kit/src/controllers/profile_controller.rs"),
+    ),
+    (
+        "src/controllers/settings_controller.rs",
+        include_str!("../templates/auth-kit/src/controllers/settings_controller.rs"),
+    ),
+    (
+        "src/controllers/theme_controller.rs",
+        include_str!("../templates/auth-kit/src/controllers/theme_controller.rs"),
+    ),
+    (
+        "src/models/login_attempt.rs",
+        include_str!("../templates/auth-kit/src/models/login_attempt.rs"),
+    ),
     ("src/models/menu_item.rs", include_str!("../templates/auth-kit/src/models/menu_item.rs")),
     ("src/models/mod.rs", include_str!("../templates/auth-kit/src/models/mod.rs")),
-    ("src/models/password_history.rs", include_str!("../templates/auth-kit/src/models/password_history.rs")),
+    (
+        "src/models/password_history.rs",
+        include_str!("../templates/auth-kit/src/models/password_history.rs"),
+    ),
     ("src/models/user.rs", include_str!("../templates/auth-kit/src/models/user.rs")),
     ("src/models/user_token.rs", include_str!("../templates/auth-kit/src/models/user_token.rs")),
     ("src/routes/auth.rs", include_str!("../templates/auth-kit/src/routes/auth.rs")),
@@ -233,8 +470,14 @@ pub fn file(path: &str) -> &'static str {
 }
 
 pub const BINARY_FILES: &[(&str, &[u8])] = &[
-    ("public/fonts/inter-latin.woff2", include_bytes!("../templates/auth-kit/public/fonts/inter-latin.woff2")),
-    ("public/fonts/inter-latin-ext.woff2", include_bytes!("../templates/auth-kit/public/fonts/inter-latin-ext.woff2")),
+    (
+        "public/fonts/inter-latin.woff2",
+        include_bytes!("../templates/auth-kit/public/fonts/inter-latin.woff2"),
+    ),
+    (
+        "public/fonts/inter-latin-ext.woff2",
+        include_bytes!("../templates/auth-kit/public/fonts/inter-latin-ext.woff2"),
+    ),
     ("public/fonts/LICENSE.txt", include_bytes!("../templates/auth-kit/public/fonts/LICENSE.txt")),
 ];
 
@@ -258,4 +501,3 @@ RBAC_SUPER_ROLE=super-admin
 WEBAUTHN_ID=
 WEBAUTHN_ORIGINS=
 "#;
-

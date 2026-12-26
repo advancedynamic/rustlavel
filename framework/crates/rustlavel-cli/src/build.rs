@@ -45,7 +45,9 @@ pub fn run(args: &[String]) -> Result<(), String> {
     }
 
     let binary = match &target {
-        Some(triple) => project.root.join("target").join(triple).join("release").join(&project.crate_name),
+        Some(triple) => {
+            project.root.join("target").join(triple).join("release").join(&project.crate_name)
+        }
         None => project.root.join("target/release").join(&project.crate_name),
     };
 
@@ -65,9 +67,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
 
     // Static files still live beside the binary; embedding them is a later
     // step, and pretending otherwise would surprise someone on deploy day.
-    console::info(&console::dim(
-        "public/ is served from disk — copy it alongside the binary.",
-    ));
+    console::info(&console::dim("public/ is served from disk — copy it alongside the binary."));
     Ok(())
 }
 

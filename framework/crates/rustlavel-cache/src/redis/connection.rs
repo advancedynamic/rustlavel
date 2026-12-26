@@ -38,7 +38,9 @@ impl Connection {
         let stream = tokio::time::timeout(config.connect_timeout, TcpStream::connect(&address))
             .await
             .map_err(|_| {
-                Error::msg(format!("timed out connecting to {address}. Is Redis running and reachable?"))
+                Error::msg(format!(
+                    "timed out connecting to {address}. Is Redis running and reachable?"
+                ))
             })?
             .map_err(|e| Error::msg(format!("cannot connect to {}: {e}", config.redacted_url())))?;
 
@@ -259,7 +261,8 @@ mod tests {
 
     #[tokio::test]
     async fn a_rejected_password_is_reported_without_echoing_it() {
-        let (mut config, _server) = fake_server(vec![b"-WRONGPASS invalid password\r\n".to_vec()]).await;
+        let (mut config, _server) =
+            fake_server(vec![b"-WRONGPASS invalid password\r\n".to_vec()]).await;
         config.password = "hunter2".into();
 
         let error = match Connection::connect(&config).await {
@@ -332,7 +335,11 @@ mod tests {
 
     #[tokio::test]
     async fn connecting_to_a_closed_port_explains_itself() {
-        let config = RedisConfig { port: 1, connect_timeout: Duration::from_secs(2), ..RedisConfig::default() };
+        let config = RedisConfig {
+            port: 1,
+            connect_timeout: Duration::from_secs(2),
+            ..RedisConfig::default()
+        };
         let error = match Connection::connect(&config).await {
             Ok(_) => panic!("connecting should have failed"),
             Err(e) => e.to_string(),

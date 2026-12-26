@@ -255,11 +255,8 @@ impl Worker {
                 }
                 Err(error) => {
                     failures = failures.saturating_add(1);
-                    let pause = backoff(
-                        self.options.poll_interval,
-                        failures,
-                        MAX_QUEUE_ERROR_BACKOFF,
-                    );
+                    let pause =
+                        backoff(self.options.poll_interval, failures, MAX_QUEUE_ERROR_BACKOFF);
                     rustlavel_core::error!(
                         "queue `{}` failed (attempt {failures} in a row); retrying in {}ms: {error}",
                         self.options.queue,
@@ -301,13 +298,7 @@ impl Worker {
                 }
                 self.close_progress(&reserved, None).await;
 
-                record(
-                    "queue.processed",
-                    self.queue.driver(),
-                    &reserved,
-                    elapsed,
-                    |event| event,
-                );
+                record("queue.processed", self.queue.driver(), &reserved, elapsed, |event| event);
                 Ok(Outcome::Processed)
             }
             Err(error) => {
@@ -422,9 +413,9 @@ pub async fn run_pool(worker: Worker, count: usize, shutdown: Shutdown) -> Resul
 
     let mut total = WorkerStats::default();
     for handle in handles {
-        let stats = handle
-            .await
-            .map_err(|e| rustlavel_core::Error::msg(format!("a worker task did not finish: {e}")))??;
+        let stats = handle.await.map_err(|e| {
+            rustlavel_core::Error::msg(format!("a worker task did not finish: {e}"))
+        })??;
         total.merge(stats);
     }
 
@@ -519,10 +510,7 @@ mod tests {
     async fn a_worker_only_takes_from_the_queue_it_was_pointed_at() {
         let (queue, worker) = worker();
         let tally = counter();
-        queue
-            .push_on("emails", CountingJob::new(tally, 1).to_queued())
-            .await
-            .unwrap();
+        queue.push_on("emails", CountingJob::new(tally, 1).to_queued()).await.unwrap();
 
         assert_eq!(worker.run_once().await.unwrap(), None, "nothing on `default`");
 
@@ -664,10 +652,8 @@ mod tests {
         ) -> crate::job::BoxFuture<'a, Result<Option<crate::job::ReservedJob>>> {
             use std::sync::atomic::Ordering::SeqCst;
             self.pops_seen.fetch_add(1, SeqCst);
-            let failing = self
-                .pops_to_fail
-                .fetch_update(SeqCst, SeqCst, |n| n.checked_sub(1))
-                .is_ok();
+            let failing =
+                self.pops_to_fail.fetch_update(SeqCst, SeqCst, |n| n.checked_sub(1)).is_ok();
             if failing {
                 return Box::pin(async {
                     Err(rustlavel_core::Error::msg("deadlock found when trying to get lock"))
@@ -680,7 +666,10 @@ mod tests {
             self.inner.size(queue)
         }
 
-        fn delete<'a>(&'a self, job: &'a crate::job::ReservedJob) -> crate::job::BoxFuture<'a, Result<()>> {
+        fn delete<'a>(
+            &'a self,
+            job: &'a crate::job::ReservedJob,
+        ) -> crate::job::BoxFuture<'a, Result<()>> {
             self.inner.delete(job)
         }
 

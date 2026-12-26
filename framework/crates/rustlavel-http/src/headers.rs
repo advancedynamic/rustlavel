@@ -73,9 +73,9 @@ impl Headers {
 
     /// Iterate every (name, value) pair, repeated headers included.
     pub fn iter(&self) -> impl Iterator<Item = (&str, &str)> {
-        self.entries
-            .iter()
-            .flat_map(|(name, values)| values.iter().map(move |value| (name.as_str(), value.as_str())))
+        self.entries.iter().flat_map(|(name, values)| {
+            values.iter().map(move |value| (name.as_str(), value.as_str()))
+        })
     }
 
     /// The parsed `Content-Length`, when present and well-formed.

@@ -80,7 +80,8 @@ impl FakeGateway {
     /// simulate the retry a real gateway sends when it does not hear the
     /// acknowledgement.
     pub fn webhook_for(&self, charge_id: &str, event_id: &str) -> Option<(Headers, Vec<u8>)> {
-        let charge = self.charges.lock().expect("the fake's charges are poisoned").get(charge_id)?.clone();
+        let charge =
+            self.charges.lock().expect("the fake's charges are poisoned").get(charge_id)?.clone();
         let kind = match charge.status {
             ChargeStatus::Paid => "charge.paid",
             ChargeStatus::Expired => "charge.expired",
@@ -156,7 +157,10 @@ impl Gateway for FakeGateway {
                 paid_at: None,
                 metadata: request.metadata.clone(),
             };
-            self.charges.lock().expect("the fake's charges are poisoned").insert(id, charge.clone());
+            self.charges
+                .lock()
+                .expect("the fake's charges are poisoned")
+                .insert(id, charge.clone());
             Ok(charge)
         })
     }
@@ -175,7 +179,8 @@ impl Gateway for FakeGateway {
     fn cancel_charge<'a>(&'a self, id: &'a str) -> GatewayFuture<'a, Charge> {
         Box::pin(async move {
             let mut charges = self.charges.lock().expect("the fake's charges are poisoned");
-            let charge = charges.get_mut(id).ok_or_else(|| Error::msg(format!("no charge `{id}`")))?;
+            let charge =
+                charges.get_mut(id).ok_or_else(|| Error::msg(format!("no charge `{id}`")))?;
             if charge.status != ChargeStatus::Pending {
                 return Err(Error::msg(format!(
                     "charge `{id}` is {} and cannot be cancelled; a paid charge is refunded, not cancelled",
@@ -207,7 +212,10 @@ impl Gateway for FakeGateway {
                 amount: request.amount.clone(),
                 failure: None,
             };
-            self.transfer_references.lock().expect("poisoned").insert(request.reference.clone(), id.clone());
+            self.transfer_references
+                .lock()
+                .expect("poisoned")
+                .insert(request.reference.clone(), id.clone());
             self.transfers.lock().expect("poisoned").insert(id, transfer.clone());
             Ok(transfer)
         })
@@ -234,7 +242,8 @@ impl Gateway for FakeGateway {
 
         // Only now is the body looked at.
         let json = Json::parse(&String::from_utf8_lossy(body))?;
-        let event_id = json.get("event_id").and_then(Json::as_str).ok_or_else(|| Error::msg("no event_id"))?;
+        let event_id =
+            json.get("event_id").and_then(Json::as_str).ok_or_else(|| Error::msg("no event_id"))?;
         let kind = match json.get("type").and_then(Json::as_str).unwrap_or("") {
             "charge.paid" => EventKind::ChargePaid,
             "charge.expired" => EventKind::ChargeExpired,
@@ -255,10 +264,19 @@ fn charge_from_json(json: &Json) -> Option<Charge> {
         channel: Channel::parse(json.get("channel")?.as_str()?)?,
         amount: crate::money::Money::from_json(json.get("amount")?)?,
         instructions: Instructions {
-            account_number: json.get("instructions.account_number").and_then(Json::as_str).map(str::to_string),
-            qr_string: json.get("instructions.qr_string").and_then(Json::as_str).map(str::to_string),
+            account_number: json
+                .get("instructions.account_number")
+                .and_then(Json::as_str)
+                .map(str::to_string),
+            qr_string: json
+                .get("instructions.qr_string")
+                .and_then(Json::as_str)
+                .map(str::to_string),
             url: json.get("instructions.url").and_then(Json::as_str).map(str::to_string),
-            payment_code: json.get("instructions.payment_code").and_then(Json::as_str).map(str::to_string),
+            payment_code: json
+                .get("instructions.payment_code")
+                .and_then(Json::as_str)
+                .map(str::to_string),
         },
         expires_at: json.get("expires_at").and_then(Json::as_i64).unwrap_or(0).max(0) as u64,
         paid_at: json.get("paid_at").and_then(Json::as_i64).map(|at| at.max(0) as u64),

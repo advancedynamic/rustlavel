@@ -112,9 +112,9 @@ impl RedisConfig {
         };
 
         if !database.is_empty() {
-            config.database = database.parse().map_err(|_| {
-                Error::msg(format!("`{database}` is not a Redis database number"))
-            })?;
+            config.database = database
+                .parse()
+                .map_err(|_| Error::msg(format!("`{database}` is not a Redis database number")))?;
         }
 
         if !host.is_empty() {
@@ -132,7 +132,8 @@ impl RedisConfig {
             }
         }
 
-        for (key, value) in query.into_iter().flat_map(|q| q.split('&')).filter_map(|p| p.split_once('='))
+        for (key, value) in
+            query.into_iter().flat_map(|q| q.split('&')).filter_map(|p| p.split_once('='))
         {
             match key {
                 "max_connections" => {

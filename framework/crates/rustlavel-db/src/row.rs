@@ -65,9 +65,7 @@ impl Row {
     /// The value at a position, for a result whose columns the database did
     /// not name.
     pub fn value_at(&self, index: usize) -> Result<&Value> {
-        self.values
-            .get(index)
-            .ok_or_else(|| Error::msg(format!("no column at index {index}")))
+        self.values.get(index).ok_or_else(|| Error::msg(format!("no column at index {index}")))
     }
 
     pub fn has(&self, column: &str) -> bool {
@@ -133,9 +131,6 @@ mod tests {
 
     #[test]
     fn converts_to_json() {
-        assert_eq!(
-            row().to_json().to_string(),
-            r#"{"id":7,"name":"Ada","note":null}"#
-        );
+        assert_eq!(row().to_json().to_string(), r#"{"id":7,"name":"Ada","note":null}"#);
     }
 }

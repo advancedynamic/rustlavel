@@ -173,10 +173,7 @@ mod tests {
                     "tools/call",
                     Json::object([
                         ("name", Json::from("add")),
-                        (
-                            "arguments",
-                            Json::object([("a", Json::from(2)), ("b", Json::from(3))]),
-                        ),
+                        ("arguments", Json::object([("a", Json::from(2)), ("b", Json::from(3))])),
                     ]),
                 ),
             )
@@ -192,7 +189,10 @@ mod tests {
         let client = client_for(Mcp::new(mcp_server()));
 
         let response = client
-            .post_json("/mcp", crate::rpc::Notification::new("notifications/initialized", Json::Null).to_json())
+            .post_json(
+                "/mcp",
+                crate::rpc::Notification::new("notifications/initialized", Json::Null).to_json(),
+            )
             .await
             .assert_status(202);
 
@@ -286,7 +286,8 @@ mod tests {
     #[tokio::test]
     async fn a_batch_posted_as_one_body_comes_back_as_one_array() {
         let client = client_for(Mcp::new(mcp_server()));
-        let batch = Json::Array(vec![frame(1, "ping", Json::Null), frame(2, "tools/list", Json::Null)]);
+        let batch =
+            Json::Array(vec![frame(1, "ping", Json::Null), frame(2, "tools/list", Json::Null)]);
 
         let response = client.post_json("/mcp", batch).await.assert_ok();
         assert_eq!(response.json().as_array().unwrap().len(), 2);

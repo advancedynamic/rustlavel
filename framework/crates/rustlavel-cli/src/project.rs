@@ -24,7 +24,8 @@ impl Project {
             return Ok(Project { root: directory.to_path_buf(), crate_name });
         }
 
-        Err("not inside a rustlavel application (no Cargo.toml depending on rustlavel found)".into())
+        Err("not inside a rustlavel application (no Cargo.toml depending on rustlavel found)"
+            .into())
     }
 
     /// Directories worth watching for a reload.
@@ -45,15 +46,14 @@ fn package_name(manifest: &str) -> Option<String> {
             in_package = line == "[package]";
             continue;
         }
-        if in_package
-            && let Some(value) = line.strip_prefix("name") {
-                return value
-                    .trim_start_matches([' ', '='])
-                    .trim()
-                    .trim_matches('"')
-                    .to_string()
-                    .into();
-            }
+        if in_package && let Some(value) = line.strip_prefix("name") {
+            return value
+                .trim_start_matches([' ', '='])
+                .trim()
+                .trim_matches('"')
+                .to_string()
+                .into();
+        }
     }
     None
 }
@@ -112,13 +112,15 @@ mod tests {
 
     #[test]
     fn reads_the_package_name() {
-        let manifest = "[package]\nname = \"blog\"\nversion = \"0.1.0\"\n\n[dependencies]\nname = \"wrong\"\n";
+        let manifest =
+            "[package]\nname = \"blog\"\nversion = \"0.1.0\"\n\n[dependencies]\nname = \"wrong\"\n";
         assert_eq!(package_name(manifest).as_deref(), Some("blog"));
     }
 
     #[test]
     fn declares_a_module_once_and_keeps_it_sorted() {
-        let dir = std::env::temp_dir().join(format!("rustlavel-project-test-{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("rustlavel-project-test-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let mod_file = dir.join("mod.rs");
         std::fs::write(&mod_file, "pub mod welcome_controller;\n").unwrap();
@@ -136,8 +138,8 @@ mod declaration_tests {
     use super::declare_module;
 
     fn scratch(name: &str) -> std::path::PathBuf {
-        let dir = std::env::temp_dir()
-            .join(format!("rustlavel-declare-{name}-{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("rustlavel-declare-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("a temporary directory");
         dir.join("mod.rs")

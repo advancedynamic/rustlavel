@@ -31,9 +31,7 @@ impl Pool {
     /// being down should degrade a service, not stop it starting.
     pub fn new(config: RedisConfig) -> Self {
         let permits = Arc::new(Semaphore::new(config.max_connections.max(1)));
-        Pool {
-            inner: Arc::new(Inner { config, idle: Mutex::new(VecDeque::new()), permits }),
-        }
+        Pool { inner: Arc::new(Inner { config, idle: Mutex::new(VecDeque::new()), permits }) }
     }
 
     pub fn config(&self) -> &RedisConfig {

@@ -90,9 +90,10 @@ pub fn plural(input: &str) -> String {
     }
 
     if let Some(stem) = lower.strip_suffix('y')
-        && !stem.ends_with(['a', 'e', 'i', 'o', 'u']) {
-            return format!("{}ies", &input[..input.len() - 1]);
-        }
+        && !stem.ends_with(['a', 'e', 'i', 'o', 'u'])
+    {
+        return format!("{}ies", &input[..input.len() - 1]);
+    }
     if lower.ends_with(['s', 'x', 'z']) || lower.ends_with("ch") || lower.ends_with("sh") {
         return format!("{input}es");
     }

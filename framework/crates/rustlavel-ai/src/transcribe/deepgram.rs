@@ -81,7 +81,10 @@ impl Transcriber for Deepgram {
         &self.model
     }
 
-    fn transcribe<'a>(&'a self, request: &'a TranscribeRequest) -> BoxFuture<'a, Result<Transcript>> {
+    fn transcribe<'a>(
+        &'a self,
+        request: &'a TranscribeRequest,
+    ) -> BoxFuture<'a, Result<Transcript>> {
         Box::pin(async move {
             let model = request.model.clone().unwrap_or_else(|| self.model.clone());
             let response = self
@@ -115,7 +118,8 @@ pub fn parse(json: &Json, diarized: bool) -> Result<Transcript> {
         .and_then(|alternatives| alternatives.first())
         .ok_or_else(|| Error::msg("the Deepgram answer has no alternative"))?;
 
-    let text = alternative.get("transcript").and_then(Json::as_str).unwrap_or("").trim().to_string();
+    let text =
+        alternative.get("transcript").and_then(Json::as_str).unwrap_or("").trim().to_string();
     let words: Vec<Word> = alternative
         .get("words")
         .and_then(Json::as_array)
@@ -158,10 +162,7 @@ pub fn parse(json: &Json, diarized: bool) -> Result<Transcript> {
 
     Ok(Transcript {
         text,
-        language: channel
-            .get("detected_language")
-            .and_then(Json::as_str)
-            .map(|l| l.to_lowercase()),
+        language: channel.get("detected_language").and_then(Json::as_str).map(|l| l.to_lowercase()),
         duration: json.get("metadata.duration").and_then(Json::as_f64),
         segments,
         words,
@@ -176,7 +177,9 @@ fn encode(value: &str) -> String {
     let mut out = String::with_capacity(value.len());
     for byte in value.bytes() {
         match byte {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => out.push(byte as char),
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                out.push(byte as char)
+            }
             _ => out.push_str(&format!("%{byte:02X}")),
         }
     }
@@ -248,7 +251,14 @@ mod tests {
 
         let sent = client.fake().unwrap().recorded().remove(0);
         assert!(sent.url.starts_with("https://api.deepgram.com/v1/listen?"), "{}", sent.url);
-        for part in ["model=nova-3", "diarize=true", "language=id", "utterances=true", "keyterm=Rustlavel", "keyterm=Videotto"] {
+        for part in [
+            "model=nova-3",
+            "diarize=true",
+            "language=id",
+            "utterances=true",
+            "keyterm=Rustlavel",
+            "keyterm=Videotto",
+        ] {
             assert!(sent.url.contains(part), "missing {part} in {}", sent.url);
         }
         assert!(!sent.url.contains("detect_language"), "asked to detect a language that was given");
@@ -261,12 +271,17 @@ mod tests {
     async fn without_a_language_the_provider_is_asked_to_detect_one() {
         let fake = Fake::new().fallback(FakeResponse::json(Json::parse(ANSWER).unwrap()));
         let client = Client::new().faking(fake);
-        let speech = Transcription::new(Deepgram::new("dg-key").client(client.clone())).using("nova-2");
+        let speech =
+            Transcription::new(Deepgram::new("dg-key").client(client.clone())).using("nova-2");
         let transcript = speech.transcribe(Audio::new(vec![1], "a.mp3")).run().await.unwrap();
         assert_eq!(transcript.model, "nova-2");
         assert!(!transcript.diarized, "speakers were claimed without being asked for");
         let sent = client.fake().unwrap().recorded().remove(0);
-        assert!(sent.url.contains("detect_language=true") && sent.url.contains("model=nova-2"), "{}", sent.url);
+        assert!(
+            sent.url.contains("detect_language=true") && sent.url.contains("model=nova-2"),
+            "{}",
+            sent.url
+        );
     }
 
     #[test]

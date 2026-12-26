@@ -83,11 +83,7 @@ impl Registry {
 
     pub fn observe(&self, name: &str, labels: &[(&str, &str)], seconds: f64) {
         let mut store = self.inner.write().expect("metrics lock poisoned");
-        store
-            .histograms
-            .entry((name.to_string(), label_set(labels)))
-            .or_default()
-            .observe(seconds);
+        store.histograms.entry((name.to_string(), label_set(labels))).or_default().observe(seconds);
     }
 
     pub fn set(&self, name: &str, labels: &[(&str, &str)], value: f64) {
@@ -175,10 +171,8 @@ fn render_labels(labels: &Labels, bucket: Option<&str>) -> String {
         return String::new();
     }
 
-    let mut parts: Vec<String> = labels
-        .iter()
-        .map(|(name, value)| format!("{name}=\"{}\"", escape(value)))
-        .collect();
+    let mut parts: Vec<String> =
+        labels.iter().map(|(name, value)| format!("{name}=\"{}\"", escape(value))).collect();
     if let Some(edge) = bucket {
         parts.push(format!("le=\"{edge}\""));
     }
@@ -235,11 +229,14 @@ impl Subscriber for Collector {
             "db.query" => {
                 let ok = event.field("ok").and_then(Json::as_bool).unwrap_or(true);
                 self.registry.observe("rustlavel_db_query_duration_seconds", &[], seconds);
-                self.registry
-                    .increment("rustlavel_db_queries_total", &[("ok", if ok { "true" } else { "false" })]);
+                self.registry.increment(
+                    "rustlavel_db_queries_total",
+                    &[("ok", if ok { "true" } else { "false" })],
+                );
             }
             "queue.processed" | "queue.failed" => {
-                let job = event.field("job").and_then(Json::as_str).unwrap_or("unknown").to_string();
+                let job =
+                    event.field("job").and_then(Json::as_str).unwrap_or("unknown").to_string();
                 let outcome = if event.kind == "queue.failed" { "failed" } else { "processed" };
                 self.registry.increment(
                     "rustlavel_queue_jobs_total",
@@ -261,9 +258,10 @@ impl Subscriber for Collector {
 
                 self.registry.increment("rustlavel_ai_calls_total", &labels);
                 self.registry.observe("rustlavel_ai_call_duration_seconds", &labels, seconds);
-                for (field, name) in
-                    [("input_tokens", "rustlavel_ai_input_tokens_total"), ("output_tokens", "rustlavel_ai_output_tokens_total")]
-                {
+                for (field, name) in [
+                    ("input_tokens", "rustlavel_ai_input_tokens_total"),
+                    ("output_tokens", "rustlavel_ai_output_tokens_total"),
+                ] {
                     if let Some(tokens) = event.field(field).and_then(Json::as_i64) {
                         self.registry.add(name, &labels, tokens.max(0) as u64);
                     }
@@ -425,10 +423,7 @@ mod tests {
 
         // Two different ids, one series — otherwise every id becomes a
         // timeseries and the scrape falls over.
-        assert!(
-            rendered.contains(r#"route="/orders/{id}",status="200"} 2"#),
-            "{rendered}"
-        );
+        assert!(rendered.contains(r#"route="/orders/{id}",status="200"} 2"#), "{rendered}");
         assert!(!rendered.contains("/orders/1"));
         assert_eq!(
             registry.observations(

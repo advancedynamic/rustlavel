@@ -344,7 +344,9 @@ impl Decoder<'_> {
                 .map_err(|_| Error::msg("CBOR map key is too large")),
             Cbor::Negative(value) => Ok(CborKey::Int(value)),
             Cbor::Text(text) => Ok(CborKey::Text(text)),
-            other => Err(Error::msg(format!("CBOR map key must be an integer or text, got {other:?}"))),
+            other => {
+                Err(Error::msg(format!("CBOR map key must be an integer or text, got {other:?}")))
+            }
         }
     }
 
@@ -381,10 +383,8 @@ impl Decoder<'_> {
 
     fn take(&mut self, extra: u8) -> Result<&[u8]> {
         let length = self.argument(extra)? as usize;
-        let end = self
-            .position
-            .checked_add(length)
-            .ok_or_else(|| Error::msg("CBOR length overflows"))?;
+        let end =
+            self.position.checked_add(length).ok_or_else(|| Error::msg("CBOR length overflows"))?;
         if end > self.bytes.len() {
             return Err(Error::msg(format!(
                 "CBOR string of {length} bytes runs past the end of the message"
@@ -625,10 +625,7 @@ mod tests {
     fn appendix_a_maps_and_nesting() {
         appendix_a(map([]), "a0");
         appendix_a(
-            map([
-                (CborKey::Int(1), Cbor::Unsigned(2)),
-                (CborKey::Int(3), Cbor::Unsigned(4)),
-            ]),
+            map([(CborKey::Int(1), Cbor::Unsigned(2)), (CborKey::Int(3), Cbor::Unsigned(4))]),
             "a201020304",
         );
         appendix_a(

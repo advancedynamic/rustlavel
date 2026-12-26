@@ -12,12 +12,12 @@
 //! why the whole protocol can be tested without a socket or a subprocess.
 
 use crate::prompt::Prompt;
-use crate::protocol::{PROTOCOL_VERSION, SUPPORTED_VERSIONS, Implementation, method};
+use crate::protocol::{Implementation, PROTOCOL_VERSION, SUPPORTED_VERSIONS, method};
 use crate::resource::Resource;
 use crate::rpc::{self, Frame, Id, Message, RpcError};
 use crate::tool::Tool;
-use rustlavel_core::events::Event;
 use rustlavel_core::Json;
+use rustlavel_core::events::Event;
 use std::collections::BTreeMap;
 use std::time::Instant;
 
@@ -196,11 +196,8 @@ impl Server {
         let Some(name) = params.get("name").and_then(Json::as_str) else {
             return Err(RpcError::invalid_params("`name` is required"));
         };
-        let arguments = params
-            .as_object()
-            .and_then(|map| map.get("arguments"))
-            .cloned()
-            .unwrap_or(Json::Null);
+        let arguments =
+            params.as_object().and_then(|map| map.get("arguments")).cloned().unwrap_or(Json::Null);
 
         let started = Instant::now();
         let outcome = self.run_tool(name, arguments).await;
@@ -215,11 +212,12 @@ impl Server {
         // An unknown tool is a protocol mistake, not a tool failure, so it
         // comes back as a JSON-RPC error rather than an `isError` result.
         let Some(tool) = self.tools.get(name) else {
-            return Err(RpcError::invalid_params(format!("unknown tool `{name}`"))
-                .with_data(Json::object([(
+            return Err(RpcError::invalid_params(format!("unknown tool `{name}`")).with_data(
+                Json::object([(
                     "available",
                     Json::Array(self.tools.keys().cloned().map(Json::from).collect()),
-                )])));
+                )]),
+            ));
         };
 
         // Arguments come from a language model. They are checked against the
@@ -253,11 +251,8 @@ impl Server {
             return Err(RpcError::invalid_params(format!("unknown prompt `{name}`")));
         };
 
-        let arguments = params
-            .as_object()
-            .and_then(|map| map.get("arguments"))
-            .cloned()
-            .unwrap_or(Json::Null);
+        let arguments =
+            params.as_object().and_then(|map| map.get("arguments")).cloned().unwrap_or(Json::Null);
 
         let missing = prompt.missing_arguments(&arguments);
         if !missing.is_empty() {
@@ -281,15 +276,15 @@ fn record_call(name: &str, started: Instant, outcome: &Result<Json, RpcError>) {
     let (ok, error) = match outcome {
         Err(rpc) => (false, Some(rpc.message.clone())),
         Ok(result) => match result.get("isError").and_then(Json::as_bool) {
-            Some(true) => (
-                false,
-                result.get("content.0.text").and_then(Json::as_str).map(str::to_string),
-            ),
+            Some(true) => {
+                (false, result.get("content.0.text").and_then(Json::as_str).map(str::to_string))
+            }
             _ => (true, None),
         },
     };
 
-    let mut event = Event::new("mcp.call").with("tool", name).with("ok", ok).took(started.elapsed());
+    let mut event =
+        Event::new("mcp.call").with("tool", name).with("ok", ok).took(started.elapsed());
     if let Some(error) = error {
         event = event.with("error", error);
     }
@@ -397,7 +392,8 @@ mod tests {
             tools.iter().map(|t| t.get("name").unwrap().as_str().unwrap()).collect();
         assert_eq!(names, ["explodes", "fails", "greet"]);
 
-        let greet = tools.iter().find(|t| t.get("name").unwrap().as_str() == Some("greet")).unwrap();
+        let greet =
+            tools.iter().find(|t| t.get("name").unwrap().as_str() == Some("greet")).unwrap();
         assert_eq!(greet.get("description").unwrap().as_str(), Some("Greet somebody by name"));
         assert_eq!(greet.get("inputSchema.properties.name.type").unwrap().as_str(), Some("string"));
     }
@@ -485,7 +481,8 @@ mod tests {
     #[tokio::test]
     async fn a_failing_tool_reports_through_is_error_not_a_protocol_error() {
         let result =
-            call(&server(), method::TOOLS_CALL, Json::object([("name", Json::from("fails"))])).await;
+            call(&server(), method::TOOLS_CALL, Json::object([("name", Json::from("fails"))]))
+                .await;
 
         let parsed = ToolResult::from_json(&result).unwrap();
         assert!(parsed.is_error);
@@ -688,7 +685,9 @@ mod tests {
             if event.kind == "mcp.call"
                 && event.field("tool").and_then(Json::as_str) == Some("watched-failure")
             {
-                sink.lock().unwrap().push(event.field("ok").and_then(Json::as_bool).unwrap_or(true));
+                sink.lock()
+                    .unwrap()
+                    .push(event.field("ok").and_then(Json::as_bool).unwrap_or(true));
             }
         });
 

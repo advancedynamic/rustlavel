@@ -192,8 +192,10 @@ mod tests {
     fn a_health_endpoint_is_mounted_only_when_asked_for() {
         assert!(Gateway::new().health.is_none());
         let gateway = Gateway::new().health("/health", "/up");
-        assert_eq!(gateway.health.as_ref().map(|(at, probe)| (at.as_str(), probe.as_str())),
-                   Some(("/health", "/up")));
+        assert_eq!(
+            gateway.health.as_ref().map(|(at, probe)| (at.as_str(), probe.as_str())),
+            Some(("/health", "/up"))
+        );
     }
 
     /// A gateway in front of a public API is ordinary, so refusing anonymous

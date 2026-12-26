@@ -163,10 +163,7 @@ impl Errors {
     /// a view.
     pub fn to_field_json(&self) -> Json {
         Json::object(self.fields.iter().map(|(field, messages)| {
-            (
-                field.as_str(),
-                Json::Array(messages.iter().map(|m| Json::from(m.as_str())).collect()),
-            )
+            (field.as_str(), Json::Array(messages.iter().map(|m| Json::from(m.as_str())).collect()))
         }))
     }
 
@@ -302,15 +299,16 @@ mod tests {
 
     #[test]
     fn the_body_has_laravels_422_shape() {
-        let body = Errors::new()
-            .with("email", "The email field is required.")
-            .to_json();
+        let body = Errors::new().with("email", "The email field is required.").to_json();
 
         assert_eq!(
             body.to_string(),
             r#"{"errors":{"email":["The email field is required."]},"message":"The email field is required."}"#
         );
-        assert_eq!(body.get("errors.email.0").unwrap().as_str(), Some("The email field is required."));
+        assert_eq!(
+            body.get("errors.email.0").unwrap().as_str(),
+            Some("The email field is required.")
+        );
     }
 
     #[test]

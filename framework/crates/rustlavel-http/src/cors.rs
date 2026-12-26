@@ -364,8 +364,8 @@ fn origin_matches(pattern: &str, origin: &str) -> bool {
 mod tests {
     use super::*;
     use crate::router::Router;
-    use rustlavel_core::Json;
     use crate::testing::TestClient;
+    use rustlavel_core::Json;
 
     fn client(cors: Cors) -> TestClient {
         let mut router = Router::new();
@@ -395,7 +395,8 @@ mod tests {
     #[tokio::test]
     async fn a_listed_origin_is_allowed_and_echoed() {
         let cors = Cors::new().allow_origins(["https://app.example.com"]);
-        let request = Request::new(Method::Get, "/api/users").with_header("origin", "https://app.example.com");
+        let request = Request::new(Method::Get, "/api/users")
+            .with_header("origin", "https://app.example.com");
         let response = client(cors).send(request).await;
 
         let response = response.assert_ok();
@@ -406,7 +407,8 @@ mod tests {
     #[tokio::test]
     async fn an_unlisted_origin_gets_no_cors_headers_at_all() {
         let cors = Cors::new().allow_origins(["https://app.example.com"]);
-        let request = Request::new(Method::Get, "/api/users").with_header("origin", "https://evil.example");
+        let request =
+            Request::new(Method::Get, "/api/users").with_header("origin", "https://evil.example");
         let response = client(cors).send(request).await;
 
         // The handler still runs — CORS is enforced by the browser, not here —
@@ -418,7 +420,8 @@ mod tests {
 
     #[tokio::test]
     async fn permissive_answers_with_a_wildcard() {
-        let request = Request::new(Method::Get, "/api/users").with_header("origin", "https://anyone.example");
+        let request =
+            Request::new(Method::Get, "/api/users").with_header("origin", "https://anyone.example");
         let response = client(Cors::permissive()).send(request).await;
         assert_eq!(response.header("access-control-allow-origin"), Some("*"));
         assert_eq!(response.header("access-control-allow-credentials"), None);
@@ -427,7 +430,8 @@ mod tests {
     #[tokio::test]
     async fn credentials_forbid_the_wildcard_so_the_origin_is_echoed() {
         let cors = Cors::permissive().allow_credentials();
-        let request = Request::new(Method::Get, "/api/users").with_header("origin", "https://anyone.example");
+        let request =
+            Request::new(Method::Get, "/api/users").with_header("origin", "https://anyone.example");
         let response = client(cors).send(request).await;
 
         assert_eq!(response.header("access-control-allow-origin"), Some("https://anyone.example"));
@@ -462,7 +466,10 @@ mod tests {
     async fn a_preflight_for_a_path_with_no_options_route_still_succeeds() {
         // Without this middleware the router would answer 405, and the browser
         // would refuse to send the real request. This is the whole point.
-        client(Cors::permissive()).send(preflight("/api/users", "https://x.example")).await.assert_status(204);
+        client(Cors::permissive())
+            .send(preflight("/api/users", "https://x.example"))
+            .await
+            .assert_status(204);
     }
 
     #[tokio::test]
@@ -479,12 +486,16 @@ mod tests {
     async fn configured_headers_are_listed_rather_than_echoed() {
         let cors = Cors::permissive().allow_headers(["Content-Type", "Authorization"]);
         let response = client(cors).send(preflight("/api/users", "https://x.example")).await;
-        assert_eq!(response.header("access-control-allow-headers"), Some("Content-Type, Authorization"));
+        assert_eq!(
+            response.header("access-control-allow-headers"),
+            Some("Content-Type, Authorization")
+        );
     }
 
     #[tokio::test]
     async fn plain_options_without_a_request_method_is_not_a_preflight() {
-        let request = Request::new(Method::Options, "/api/users").with_header("origin", "https://x.example");
+        let request =
+            Request::new(Method::Options, "/api/users").with_header("origin", "https://x.example");
         let response = client(Cors::permissive()).send(request).await;
         // No handler for OPTIONS, so the router's 405 comes through — decorated.
         let response = response.assert_status(405);
@@ -494,7 +505,8 @@ mod tests {
     #[tokio::test]
     async fn exposed_headers_are_named_on_real_responses() {
         let cors = Cors::permissive().expose_headers(["X-Request-Id", "X-RateLimit-Remaining"]);
-        let request = Request::new(Method::Get, "/api/users").with_header("origin", "https://x.example");
+        let request =
+            Request::new(Method::Get, "/api/users").with_header("origin", "https://x.example");
         let response = client(cors).send(request).await;
         assert_eq!(
             response.header("access-control-expose-headers"),
@@ -504,7 +516,8 @@ mod tests {
 
     #[tokio::test]
     async fn vary_is_appended_not_replaced() {
-        let request = Request::new(Method::Get, "/web/page").with_header("origin", "https://x.example");
+        let request =
+            Request::new(Method::Get, "/web/page").with_header("origin", "https://x.example");
         let response = client(Cors::permissive()).send(request).await;
         assert_eq!(response.header("vary"), Some("Accept-Encoding, origin"));
     }
@@ -514,7 +527,8 @@ mod tests {
         let cors = Cors::permissive().paths(["api/*"]);
         let client = client(cors);
 
-        let api = Request::new(Method::Get, "/api/users").with_header("origin", "https://x.example");
+        let api =
+            Request::new(Method::Get, "/api/users").with_header("origin", "https://x.example");
         assert_eq!(client.send(api).await.header("access-control-allow-origin"), Some("*"));
 
         let web = Request::new(Method::Get, "/web/page").with_header("origin", "https://x.example");
@@ -538,12 +552,14 @@ mod tests {
         let cors = Cors::new().allow_origin_if(|origin| origin.ends_with(".trusted.example"));
         let client = client(cors);
 
-        let yes = Request::new(Method::Get, "/api/users").with_header("origin", "https://a.trusted.example");
+        let yes = Request::new(Method::Get, "/api/users")
+            .with_header("origin", "https://a.trusted.example");
         assert_eq!(
             client.send(yes).await.header("access-control-allow-origin"),
             Some("https://a.trusted.example")
         );
-        let no = Request::new(Method::Get, "/api/users").with_header("origin", "https://a.other.example");
+        let no = Request::new(Method::Get, "/api/users")
+            .with_header("origin", "https://a.other.example");
         assert_eq!(client.send(no).await.header("access-control-allow-origin"), None);
     }
 

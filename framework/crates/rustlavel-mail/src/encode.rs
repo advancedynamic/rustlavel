@@ -450,10 +450,7 @@ mod tests {
 
     #[test]
     fn dates_render_in_the_shape_rfc_5322_asks_for() {
-        assert_eq!(
-            rfc5322_date(UNIX_EPOCH),
-            "Thu, 01 Jan 1970 00:00:00 +0000"
-        );
+        assert_eq!(rfc5322_date(UNIX_EPOCH), "Thu, 01 Jan 1970 00:00:00 +0000");
         assert_eq!(
             rfc5322_date(UNIX_EPOCH + std::time::Duration::from_secs(1_234_567_890)),
             "Fri, 13 Feb 2009 23:31:30 +0000"

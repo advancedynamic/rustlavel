@@ -229,10 +229,7 @@ impl Session {
     pub fn to_json(&self) -> Json {
         Json::object([
             ("data", Json::Object(self.data.clone())),
-            (
-                "flash",
-                Json::Array(self.stale_flash.iter().cloned().map(Json::String).collect()),
-            ),
+            ("flash", Json::Array(self.stale_flash.iter().cloned().map(Json::String).collect())),
             ("updated_at", Json::Number(self.updated_at as f64)),
         ])
     }

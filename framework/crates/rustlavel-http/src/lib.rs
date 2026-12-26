@@ -13,8 +13,8 @@ pub mod etag;
 pub mod files;
 pub mod flash;
 pub mod handler;
-pub mod health;
 pub mod headers;
+pub mod health;
 pub mod json_resource;
 pub mod method;
 pub mod middleware;
@@ -45,8 +45,8 @@ pub use flash::Flash;
 // nameable outside this crate — a middleware written in an application cannot
 // spell its own signature otherwise.
 pub use handler::{BoxFuture, Handler};
-pub use health::Health;
 pub use headers::Headers;
+pub use health::Health;
 pub use json_resource::{Attributes, JsonResource, ResourceResponse, attributes};
 pub use method::Method;
 pub use middleware::{Middleware, Next};

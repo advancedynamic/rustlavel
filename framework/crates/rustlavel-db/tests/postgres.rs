@@ -86,7 +86,10 @@ async fn a_parameter_can_never_become_sql() {
         .unwrap();
 
     let hostile = "'; drop table ".to_string() + &table + "; --";
-    db.table(&table).insert_without_id(&db, &[("name", Value::from(hostile.as_str()))]).await.unwrap();
+    db.table(&table)
+        .insert_without_id(&db, &[("name", Value::from(hostile.as_str()))])
+        .await
+        .unwrap();
 
     // The table still exists and holds the string verbatim.
     let stored = db.scalar::<String>(&format!("select name from {table}"), &[]).await.unwrap();
@@ -277,7 +280,8 @@ async fn a_derived_model_can_be_created_read_updated_and_deleted() {
         .await
         .unwrap();
 
-    let mut author = Author { name: "Ada".into(), email: Some("ada@example.com".into()), ..Author::default() };
+    let mut author =
+        Author { name: "Ada".into(), email: Some("ada@example.com".into()), ..Author::default() };
     author.insert(&db).await.unwrap();
     assert!(author.id > 0, "the database should have assigned an id");
 
@@ -390,7 +394,12 @@ async fn the_schema_builder_creates_real_tables() {
     assert!(schema.has_column(&table, "deleted_at").await.unwrap());
     assert!(!schema.has_column(&table, "nickname").await.unwrap());
 
-    schema.alter(&table, |t| { t.string("nickname").nullable(); }).await.unwrap();
+    schema
+        .alter(&table, |t| {
+            t.string("nickname").nullable();
+        })
+        .await
+        .unwrap();
     assert!(schema.has_column(&table, "nickname").await.unwrap());
 
     // The unique index is real: a duplicate is rejected by the database.
@@ -463,11 +472,8 @@ async fn pagination_walks_a_table_both_ways() {
     let mut seen = 0;
     let mut cursor: Option<String> = None;
     loop {
-        let page = db
-            .table(&table)
-            .cursor_paginate(&db, "id", cursor.as_deref(), 10)
-            .await
-            .unwrap();
+        let page =
+            db.table(&table).cursor_paginate(&db, "id", cursor.as_deref(), 10).await.unwrap();
         seen += page.rows.len();
 
         match page.next_cursor {

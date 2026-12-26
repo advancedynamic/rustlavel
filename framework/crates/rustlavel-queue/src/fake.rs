@@ -64,11 +64,7 @@ impl FakeQueue {
     #[track_caller]
     pub fn assert_pushed(&self, name: &str) -> &Self {
         let found = self.pushed(name);
-        assert!(
-            !found.is_empty(),
-            "expected `{name}` to have been pushed, but {}",
-            self.summary()
-        );
+        assert!(!found.is_empty(), "expected `{name}` to have been pushed, but {}", self.summary());
         self
     }
 
@@ -77,7 +73,8 @@ impl FakeQueue {
     pub fn assert_pushed_times(&self, name: &str, times: usize) -> &Self {
         let found = self.pushed(name).len();
         assert_eq!(
-            found, times,
+            found,
+            times,
             "expected `{name}` to have been pushed {times} time(s), but it was pushed {found} \
              time(s); {}",
             self.summary()
@@ -162,9 +159,9 @@ impl Queue for FakeQueue {
     }
 
     fn size<'a>(&'a self, queue: &'a str) -> BoxFuture<'a, Result<u64>> {
-        Box::pin(async move {
-            Ok(self.all().iter().filter(|job| job.queue == queue).count() as u64)
-        })
+        Box::pin(
+            async move { Ok(self.all().iter().filter(|job| job.queue == queue).count() as u64) },
+        )
     }
 
     fn delete<'a>(&'a self, _job: &'a ReservedJob) -> BoxFuture<'a, Result<()>> {
@@ -249,10 +246,7 @@ mod tests {
     async fn the_queue_and_delay_a_job_was_given_are_both_recorded() {
         let queue = fake();
         queue.push_on("emails", QueuedJob::new("welcome", Json::Null)).await.unwrap();
-        queue
-            .later(Duration::from_secs(600), QueuedJob::new("digest", Json::Null))
-            .await
-            .unwrap();
+        queue.later(Duration::from_secs(600), QueuedJob::new("digest", Json::Null)).await.unwrap();
 
         queue.assert_pushed_on("emails", "welcome");
         queue.assert_pushed_later("digest", Duration::from_secs(300));

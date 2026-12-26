@@ -106,10 +106,7 @@ impl<'a> Kv<'a> {
         V: Into<Json>,
         I: IntoIterator<Item = (K, V)>,
     {
-        let response = self
-            .client
-            .post(&self.data_path(path), wrap(values))
-            .await?;
+        let response = self.client.post(&self.data_path(path), wrap(values)).await?;
         Ok(VersionInfo::from_json(&response.data))
     }
 
@@ -167,10 +164,11 @@ impl<'a> Kv<'a> {
         // A prefix with nothing under it is a 404, and an empty list is the
         // honest answer: Vault has no empty folders, so "no keys" and "no such
         // prefix" are the same state.
-        let Some(response) = self.client.get_optional(&format!(
-            "{}?list=true",
-            self.path("metadata", prefix)
-        )).await? else {
+        let Some(response) = self
+            .client
+            .get_optional(&format!("{}?list=true", self.path("metadata", prefix)))
+            .await?
+        else {
             return Ok(Vec::new());
         };
 
@@ -232,13 +230,19 @@ impl Secret {
     /// The failure this prevents is a service starting with an empty password
     /// because a key was renamed in Vault and nothing here noticed.
     pub fn require(&self, key: &str) -> Result<String> {
-        self.get(key).map(str::to_string).ok_or_else(|| Error::from(VaultError::Malformed {
-            path: format!("version {} of the secret", self.version),
-            message: format!(
-                "no `{key}` field. The secret holds: {}",
-                if self.keys().is_empty() { "nothing".to_string() } else { self.keys().join(", ") }
-            ),
-        }))
+        self.get(key).map(str::to_string).ok_or_else(|| {
+            Error::from(VaultError::Malformed {
+                path: format!("version {} of the secret", self.version),
+                message: format!(
+                    "no `{key}` field. The secret holds: {}",
+                    if self.keys().is_empty() {
+                        "nothing".to_string()
+                    } else {
+                        self.keys().join(", ")
+                    }
+                ),
+            })
+        })
     }
 
     /// Every value, for the callers that want more than strings.
@@ -401,7 +405,8 @@ mod tests {
 
     #[tokio::test]
     async fn a_missing_secret_is_none_and_a_required_one_names_the_path() {
-        let client = vault(Fake::new().fallback(FakeResponse::text(r#"{"errors":[]}"#).status(404)));
+        let client =
+            vault(Fake::new().fallback(FakeResponse::text(r#"{"errors":[]}"#).status(404)));
 
         assert!(client.kv().read("nope").await.unwrap().is_none());
 
@@ -451,9 +456,10 @@ mod tests {
 
     #[tokio::test]
     async fn patching_declares_the_merge_content_type() {
-        let client = vault(Fake::new().fallback(FakeResponse::json(
-            Json::parse(r#"{"data":{"version":4}}"#).unwrap(),
-        )));
+        let client = vault(
+            Fake::new()
+                .fallback(FakeResponse::json(Json::parse(r#"{"data":{"version":4}}"#).unwrap())),
+        );
 
         client.kv().patch("myapp", [("password", "rotated")]).await.unwrap();
 
@@ -488,9 +494,8 @@ mod tests {
 
     #[tokio::test]
     async fn listing_goes_to_the_metadata_prefix_and_marks_sub_prefixes() {
-        let listing = FakeResponse::json(
-            Json::parse(r#"{"data":{"keys":["myapp","team/"]}}"#).unwrap(),
-        );
+        let listing =
+            FakeResponse::json(Json::parse(r#"{"data":{"keys":["myapp","team/"]}}"#).unwrap());
         let client = vault(Fake::new().fallback(listing));
 
         let keys = client.kv().list("").await.unwrap();

@@ -103,10 +103,7 @@ async fn mysql_lets_an_open_connection_outlive_its_user() {
     // MySQL — and it took a full-suite run against a differently-named database
     // to notice.
     let database = url.rsplit('/').next().and_then(|d| d.split('?').next()).unwrap_or("");
-    admin
-        .run(&format!("grant select on `{database}`.* to '{user}'@'%'"))
-        .await
-        .expect("grant");
+    admin.run(&format!("grant select on `{database}`.* to '{user}'@'%'")).await.expect("grant");
 
     // MySQL 8.4 removed `mysql_native_password`, so this account uses
     // caching_sha2_password, whose full path needs an encrypted channel — a

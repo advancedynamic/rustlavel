@@ -27,7 +27,6 @@
 //! Written from scratch on RFC 6749, 6750, 7009 and 7636, save for SHA-256 and
 //! AES-GCM, which come from the RustCrypto crates by way of `rustlavel-auth`.
 
-pub mod verify;
 pub mod client;
 pub mod error;
 pub mod pkce;
@@ -38,6 +37,7 @@ pub mod state;
 pub mod token;
 pub mod url;
 pub mod user;
+pub mod verify;
 
 pub use client::{Authorization, OAuthClient};
 pub use error::{OAuthError, OAuthErrorCode};
@@ -54,7 +54,7 @@ pub use rustlavel_core::{Error, Result};
 /// What a `routes/web.rs` or a controller imports to use this package.
 pub mod prelude {
     pub use crate::{
-        Authorization, ClientAuth, OAuthClient, OAuthError, OAuthErrorCode, Pkce, Provider,
-        Scopes, SocialUser, Socialite, StateError, StateGuard, TokenResponse, UserMap,
+        Authorization, ClientAuth, OAuthClient, OAuthError, OAuthErrorCode, Pkce, Provider, Scopes,
+        SocialUser, Socialite, StateError, StateGuard, TokenResponse, UserMap,
     };
 }

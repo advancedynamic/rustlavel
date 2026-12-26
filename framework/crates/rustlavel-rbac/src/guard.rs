@@ -24,7 +24,7 @@
 //! ```
 
 use crate::store::Permissions;
-use rustlavel_auth::guard::{AuthExt, Identity, DEFAULT_LOGIN_PATH};
+use rustlavel_auth::guard::{AuthExt, DEFAULT_LOGIN_PATH, Identity};
 use rustlavel_core::{Config, Error, Json, Result};
 use rustlavel_http::handler::BoxFuture;
 use rustlavel_http::middleware::{Middleware, Next};
@@ -399,8 +399,7 @@ mod tests {
     async fn a_guest_asking_for_json_gets_401_rather_than_a_redirect() {
         let response = client(true)
             .send(
-                Request::new(Method::Get, "/api/publish")
-                    .with_header("accept", "application/json"),
+                Request::new(Method::Get, "/api/publish").with_header("accept", "application/json"),
             )
             .await;
 

@@ -240,10 +240,7 @@ impl Default for MemoryCodeStore {
 impl CodeStore for MemoryCodeStore {
     fn store<'a>(&'a self, code: AuthorizationCode) -> StoreFuture<'a, ()> {
         Box::pin(async move {
-            self.codes
-                .lock()
-                .expect("code store lock poisoned")
-                .insert(code.hash.clone(), code);
+            self.codes.lock().expect("code store lock poisoned").insert(code.hash.clone(), code);
             Ok(())
         })
     }
@@ -319,10 +316,8 @@ mod tests {
     async fn a_fresh_code_is_spent_once_and_carries_its_bindings() {
         let store = stored("the-code").await;
 
-        let Consumption::Fresh(code) = store
-            .consume(&digest("the-code"), "family-1", NOW)
-            .await
-            .expect("consumed")
+        let Consumption::Fresh(code) =
+            store.consume(&digest("the-code"), "family-1", NOW).await.expect("consumed")
         else {
             panic!("the first use must succeed");
         };
@@ -339,10 +334,7 @@ mod tests {
         let store = stored("the-code").await;
         store.consume(&digest("the-code"), "family-1", NOW).await.expect("first use");
 
-        let second = store
-            .consume(&digest("the-code"), "family-2", NOW)
-            .await
-            .expect("second use");
+        let second = store.consume(&digest("the-code"), "family-2", NOW).await.expect("second use");
 
         // Not merely refused: the caller is handed the family the first
         // exchange produced, because those tokens are now in play too.

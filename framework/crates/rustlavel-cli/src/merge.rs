@@ -30,13 +30,7 @@ pub struct Merged {
 /// `label_ours` and `label_theirs` name the two sides in a conflict marker;
 /// they are shown to somebody reading the file in an editor, so they should
 /// say where the text came from rather than which argument it was.
-pub fn merge(
-    base: &str,
-    ours: &str,
-    theirs: &str,
-    label_ours: &str,
-    label_theirs: &str,
-) -> Merged {
+pub fn merge(base: &str, ours: &str, theirs: &str, label_ours: &str, label_theirs: &str) -> Merged {
     let b: Vec<&str> = base.split_inclusive('\n').collect();
     let o: Vec<&str> = ours.split_inclusive('\n').collect();
     let t: Vec<&str> = theirs.split_inclusive('\n').collect();
@@ -187,7 +181,10 @@ fn align(a: &[&str], b: &[&str]) -> Vec<Option<usize>> {
     }
 
     let mut tail = 0;
-    while tail < a.len() - head && tail < b.len() - head && a[a.len() - 1 - tail] == b[b.len() - 1 - tail] {
+    while tail < a.len() - head
+        && tail < b.len() - head
+        && a[a.len() - 1 - tail] == b[b.len() - 1 - tail]
+    {
         out[a.len() - 1 - tail] = Some(b.len() - 1 - tail);
         tail += 1;
     }
@@ -242,8 +239,9 @@ fn align(a: &[&str], b: &[&str]) -> Vec<Option<usize>> {
 /// `upgrade` refuses to start when it does: merging on top of an unfinished
 /// merge produces something nobody can untangle.
 pub fn has_conflict_markers(text: &str) -> bool {
-    text.lines()
-        .any(|line| line.starts_with("<<<<<<< ") || line == "=======" || line.starts_with(">>>>>>> "))
+    text.lines().any(|line| {
+        line.starts_with("<<<<<<< ") || line == "=======" || line.starts_with(">>>>>>> ")
+    })
 }
 
 #[cfg(test)]
@@ -307,10 +305,7 @@ mod tests {
         let theirs = "one\ntheirs\nthree\n";
         let result = merged(base, ours, theirs);
         assert_eq!(result.conflicts, 1);
-        assert_eq!(
-            result.text,
-            "one\n<<<<<<< yours\nmine\n=======\ntheirs\n>>>>>>> new\nthree\n"
-        );
+        assert_eq!(result.text, "one\n<<<<<<< yours\nmine\n=======\ntheirs\n>>>>>>> new\nthree\n");
     }
 
     /// A conflict has to be visible to the compiler, not only to a reader.

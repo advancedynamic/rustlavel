@@ -93,8 +93,7 @@ impl<'a> Parser<'a> {
     fn conditional(&mut self, span: Span<'_>, offset: usize) -> Result<Node> {
         const STOP: [&str; 3] = ["elseif", "else", "endif"];
 
-        let mut branches =
-            vec![Branch { condition: expr::parse(span)?, body: self.block(&STOP)? }];
+        let mut branches = vec![Branch { condition: expr::parse(span)?, body: self.block(&STOP)? }];
         let mut otherwise = None;
 
         loop {
@@ -107,10 +106,8 @@ impl<'a> Parser<'a> {
                     }
                     let span = self.span(arguments_offset, arguments.len());
                     self.pos += 1;
-                    branches.push(Branch {
-                        condition: expr::parse(span)?,
-                        body: self.block(&STOP)?,
-                    });
+                    branches
+                        .push(Branch { condition: expr::parse(span)?, body: self.block(&STOP)? });
                 }
                 Some(Token::Directive { name, .. }) if name == "else" => {
                     if otherwise.is_some() {
@@ -218,7 +215,7 @@ impl<'a> Parser<'a> {
                         0,
                         "a `@lang` placeholder name has to be quoted, like \
                          `@lang(\"mail.greeting\", \"name\", user.name)`",
-                    ))
+                    ));
                 }
             };
             replacements.push((name, pair[1].clone()));
@@ -249,7 +246,7 @@ impl<'a> Parser<'a> {
                         0,
                         "a `@lang` placeholder name has to be quoted, like \
                          `@lang(\"mail.greeting\", \"name\", user.name)`",
-                    ))
+                    ));
                 }
             };
             params.push((name, pair[1].clone()));
@@ -438,8 +435,7 @@ mod tests {
 
     #[test]
     fn two_sections_of_one_name_are_rejected() {
-        let (_, _, message) =
-            error("@section(\"a\")1@endsection\n@section(\"a\")2@endsection\n");
+        let (_, _, message) = error("@section(\"a\")1@endsection\n@section(\"a\")2@endsection\n");
 
         assert!(message.contains("two `@section`"), "{message}");
     }

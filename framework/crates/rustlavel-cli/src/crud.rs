@@ -111,9 +111,7 @@ pub fn run(project: &Project, name: &str, rest: &[String]) -> Result<(), String>
             "--fields" => {
                 spec = Some(
                     iter.next()
-                        .ok_or(
-                            "--fields needs a list, as in --fields \"title:string,body:text\"",
-                        )?
+                        .ok_or("--fields needs a list, as in --fields \"title:string,body:text\"")?
                         .clone(),
                 );
             }
@@ -148,10 +146,7 @@ pub fn run(project: &Project, name: &str, rest: &[String]) -> Result<(), String>
     warn_about_missing_packages(project);
 
     let next = if wired {
-        format!(
-            "  rustlavel migrate\n  rustlavel serve      # then open {}",
-            names.base
-        )
+        format!("  rustlavel migrate\n  rustlavel serve      # then open {}", names.base)
     } else {
         format!(
             "  Paste these into src/routes/web.rs:\n{}\n  rustlavel migrate",
@@ -207,7 +202,9 @@ fn controller(project: &Project, names: &Names, columns: &[Field]) -> Result<(),
 
     let stored = columns
         .iter()
-        .map(|field| format!("            (\"{}\", {}),", field.name, field.to_form_value("record")))
+        .map(|field| {
+            format!("            (\"{}\", {}),", field.name, field.to_form_value("record"))
+        })
         .collect::<Vec<_>>()
         .join("\n");
 
@@ -233,12 +230,10 @@ fn controller(project: &Project, names: &Names, columns: &[Field]) -> Result<(),
     // would both be unused — and a generator that emits a warning on its first
     // build has taught the developer to ignore warnings.
     values.insert("filled_mut", if columns.is_empty() { String::new() } else { "mut ".into() });
-    values.insert("filled_valid", if columns.is_empty() { "_valid".into() } else { "valid".into() });
+    values
+        .insert("filled_valid", if columns.is_empty() { "_valid".into() } else { "valid".into() });
 
-    let path = project
-        .root
-        .join("src/controllers")
-        .join(format!("{}.rs", names.controller_module));
+    let path = project.root.join("src/controllers").join(format!("{}.rs", names.controller_module));
     // The `.with("csrf_field", …)` line, or nothing. The same reading the views
     // get: with the auth package off there is no helper to call, and with it on
     // a form that omits the token is refused by the middleware, so a generated
@@ -348,10 +343,8 @@ fn routes(project: &Project, names: &Names) -> Result<bool, String> {
     let Some(start) = existing.find(ANCHOR) else { return Ok(false) };
     let Some(end) = closing_brace(&existing, start + ANCHOR.len() - 1) else { return Ok(false) };
 
-    let import = format!(
-        "use crate::controllers::{}::{};\n",
-        names.controller_module, names.controller
-    );
+    let import =
+        format!("use crate::controllers::{}::{};\n", names.controller_module, names.controller);
     let mut updated = String::with_capacity(existing.len() + 512);
     updated.push_str(&existing[..start]);
     if !existing.contains(&import) {
@@ -389,7 +382,10 @@ fn closing_brace(source: &str, open: usize) -> Option<usize> {
             b'"' => index = skip_string(bytes, index)?,
             b'\'' => index = skip_char(bytes, index),
             b'/' if bytes.get(index + 1) == Some(&b'/') => {
-                index = bytes[index..].iter().position(|b| *b == b'\n').map_or(bytes.len(), |at| index + at);
+                index = bytes[index..]
+                    .iter()
+                    .position(|b| *b == b'\n')
+                    .map_or(bytes.len(), |at| index + at);
                 continue;
             }
             _ => {}
@@ -438,7 +434,8 @@ pub(crate) fn feature_enabled(project: &Project, feature: &str) -> bool {
     manifest
         .lines()
         .find(|line| {
-            line.trim_start().starts_with("rustlavel ") || line.trim_start().starts_with("rustlavel=")
+            line.trim_start().starts_with("rustlavel ")
+                || line.trim_start().starts_with("rustlavel=")
         })
         .is_some_and(|line| line.contains(&format!("\"{feature}\"")))
 }
@@ -450,10 +447,9 @@ pub(crate) fn feature_enabled(project: &Project, feature: &str) -> bool {
 /// one that says what to turn on.
 fn warn_about_missing_packages(project: &Project) {
     let manifest = std::fs::read_to_string(project.root.join("Cargo.toml")).unwrap_or_default();
-    let Some(features) = manifest
-        .lines()
-        .find(|line| line.trim_start().starts_with("rustlavel ") || line.trim_start().starts_with("rustlavel="))
-    else {
+    let Some(features) = manifest.lines().find(|line| {
+        line.trim_start().starts_with("rustlavel ") || line.trim_start().starts_with("rustlavel=")
+    }) else {
         return;
     };
 
@@ -562,9 +558,10 @@ mod tests {
     #[test]
     fn every_generated_file_renders_with_no_placeholder_left() {
         let names = Names::of("Post");
-        let columns =
-            fields::parse("title:string,body:text,published:bool,views:integer,price:decimal,email:string?")
-                .unwrap();
+        let columns = fields::parse(
+            "title:string,body:text,published:bool,views:integer,price:decimal,email:string?",
+        )
+        .unwrap();
 
         for (label, rendered) in rendered_files(&names, &columns) {
             assert!(
@@ -600,7 +597,10 @@ mod tests {
         }
         assert!(controller.contains("(\"title\", \"required|string|max:255\"),"));
         assert!(controller.contains("(\"published\", \"nullable|boolean\"),"));
-        assert!(controller.contains("record.published = valid.boolean(\"published\").unwrap_or(false);"));
+        assert!(
+            controller
+                .contains("record.published = valid.boolean(\"published\").unwrap_or(false);")
+        );
         assert!(controller.contains("Response::see_other(\"/posts\")"));
         assert!(controller.contains("posts/index"));
     }
@@ -654,7 +654,8 @@ mod tests {
 
     #[test]
     fn a_brace_inside_a_string_or_a_comment_is_not_counted() {
-        let source = "fn routes() {\n    r.get(\"/a/{id}\", h); // } not this one\n    let c = '}';\n}\n";
+        let source =
+            "fn routes() {\n    r.get(\"/a/{id}\", h); // } not this one\n    let c = '}';\n}\n";
         let open = source.find('{').unwrap();
         let close = closing_brace(source, open).unwrap();
         assert_eq!(close, source.len() - 2, "matched the wrong brace in:\n{source}");
@@ -749,7 +750,11 @@ mod tests {
         view.insert("singular_lower", names.singular_lower.clone());
         view.insert(
             "headers",
-            columns.iter().map(|f| format!("          <th>{}</th>", f.label())).collect::<Vec<_>>().join("\n"),
+            columns
+                .iter()
+                .map(|f| format!("          <th>{}</th>", f.label()))
+                .collect::<Vec<_>>()
+                .join("\n"),
         );
         view.insert(
             "cells",

@@ -97,8 +97,12 @@ impl Trusted {
 /// addresses nobody listed.
 fn in_network(base: IpAddr, prefix: u8, address: IpAddr) -> bool {
     let (base, address) = match (base, address) {
-        (IpAddr::V4(base), IpAddr::V4(address)) => (base.octets().to_vec(), address.octets().to_vec()),
-        (IpAddr::V6(base), IpAddr::V6(address)) => (base.octets().to_vec(), address.octets().to_vec()),
+        (IpAddr::V4(base), IpAddr::V4(address)) => {
+            (base.octets().to_vec(), address.octets().to_vec())
+        }
+        (IpAddr::V6(base), IpAddr::V6(address)) => {
+            (base.octets().to_vec(), address.octets().to_vec())
+        }
         _ => return false,
     };
 
@@ -313,7 +317,10 @@ mod tests {
         let trusted = from("10.0.0.1", "203.0.113.9")
             .with_header("x-forwarded-proto", "https")
             .with_header("x-forwarded-host", "app.example.com");
-        assert_eq!(client(trust.clone()).send(trusted).await.body(), "203.0.113.9|https|app.example.com");
+        assert_eq!(
+            client(trust.clone()).send(trusted).await.body(),
+            "203.0.113.9|https|app.example.com"
+        );
 
         let spoofed = from("198.51.100.7", "1.2.3.4")
             .with_header("x-forwarded-proto", "https")

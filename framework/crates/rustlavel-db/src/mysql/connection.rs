@@ -253,9 +253,7 @@ impl MySqlConnection {
                         // the truth.
                         FastAuth::FullAuthRequired if self.stream.is_encrypted() => {
                             let mut reply = Buffer::new();
-                            reply.auth_response(&auth::cleartext_password(
-                                &self.config.password,
-                            ));
+                            reply.auth_response(&auth::cleartext_password(&self.config.password));
                             self.write_packet(reply).await?;
                         }
                         FastAuth::FullAuthRequired => {
@@ -438,9 +436,7 @@ impl MySqlConnection {
 
         let payload = self.read_packet().await?;
         if !protocol::is_eof(&payload) {
-            return Err(Error::Protocol(
-                "expected an EOF after the column definitions".into(),
-            ));
+            return Err(Error::Protocol("expected an EOF after the column definitions".into()));
         }
         Ok(columns)
     }
@@ -800,11 +796,17 @@ mod tests {
     #[test]
     fn a_generated_key_of_zero_means_no_key_was_generated() {
         let mut result = QueryResult::default();
-        apply_ok(&mut result, &OkPacket { affected_rows: 1, last_insert_id: 0, ..OkPacket::default() });
+        apply_ok(
+            &mut result,
+            &OkPacket { affected_rows: 1, last_insert_id: 0, ..OkPacket::default() },
+        );
         assert_eq!(result.last_insert_id, None);
         assert_eq!(result.affected, 1);
 
-        apply_ok(&mut result, &OkPacket { affected_rows: 1, last_insert_id: 42, ..OkPacket::default() });
+        apply_ok(
+            &mut result,
+            &OkPacket { affected_rows: 1, last_insert_id: 42, ..OkPacket::default() },
+        );
         assert_eq!(result.last_insert_id, Some(42));
     }
 
@@ -844,8 +846,7 @@ mod tests {
     fn a_wide_row_needs_more_than_one_bitmap_byte() {
         // Seven columns plus the two offset bits is nine, so the bitmap is two
         // bytes; a one-byte bitmap would silently truncate.
-        let columns: Vec<Column> =
-            (0..7).map(|i| column(&format!("c{i}"), types::TINY)).collect();
+        let columns: Vec<Column> = (0..7).map(|i| column(&format!("c{i}"), types::TINY)).collect();
 
         // Mark the last column (bit 8) NULL.
         let mut payload = vec![0x00, 0b0000_0000, 0b0000_0001];
@@ -876,8 +877,7 @@ mod tests {
 
     #[test]
     fn a_url_keeps_everything_it_states() {
-        let driver =
-            MySqlDriver::from_url("mysql://ada:hunter2@db.internal:3307/blog").unwrap();
+        let driver = MySqlDriver::from_url("mysql://ada:hunter2@db.internal:3307/blog").unwrap();
         let config = driver.config();
 
         assert_eq!(config.user, "ada");

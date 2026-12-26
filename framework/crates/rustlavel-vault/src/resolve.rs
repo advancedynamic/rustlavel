@@ -113,11 +113,7 @@ pub struct Secret {
 }
 
 impl Secret {
-    pub fn new(
-        path: impl Into<String>,
-        fields: BTreeMap<String, String>,
-        lease: Lease,
-    ) -> Secret {
+    pub fn new(path: impl Into<String>, fields: BTreeMap<String, String>, lease: Lease) -> Secret {
         Secret { path: path.into(), fields, lease }
     }
 
@@ -273,11 +269,8 @@ impl<'a> Resolver<'a> {
         let secret = &self.fetched[&reference.path];
         secret.field(&reference.field).map(str::to_string).ok_or_else(|| {
             let names = secret.names();
-            let holds = if names.is_empty() {
-                "nothing at all".to_string()
-            } else {
-                names.join(", ")
-            };
+            let holds =
+                if names.is_empty() { "nothing at all".to_string() } else { names.join(", ") };
             Error::msg(format!(
                 "`{key}` refers to `{reference}`, but the secret at `{}` has no field \
                  `{}` — it holds: {holds}",
@@ -304,9 +297,8 @@ impl<'a> Resolver<'a> {
 /// is reading it. Call it once, before serving anything; never from a handler,
 /// a job, or anything else running alongside live requests.
 pub async fn resolve_env(source: &dyn SecretSource) -> Result<usize> {
-    let mut pairs: BTreeMap<String, String> = std::env::vars()
-        .filter(|(_, value)| SecretRef::is_reference(value))
-        .collect();
+    let mut pairs: BTreeMap<String, String> =
+        std::env::vars().filter(|(_, value)| SecretRef::is_reference(value)).collect();
     if pairs.is_empty() {
         return Ok(0);
     }
@@ -464,7 +456,12 @@ mod tests {
         assert!(error.contains("fallback"), "got {error}");
         assert!(error.contains("wrong credential"), "the error has to make the case: {error}");
         // Without a field either, so the fallback explanation still wins.
-        assert!(SecretRef::parse("vault:secret/data/myapp|hunter2").unwrap_err().to_string().contains("fallback"));
+        assert!(
+            SecretRef::parse("vault:secret/data/myapp|hunter2")
+                .unwrap_err()
+                .to_string()
+                .contains("fallback")
+        );
     }
 
     fn store() -> crate::fake::FakeVault {
@@ -542,7 +539,10 @@ mod tests {
             Resolver::new(&store).config(&config, &["database"]).await.unwrap_err().to_string();
 
         assert!(error.contains("no field `dsn`"), "got {error}");
-        assert!(error.contains("database_url"), "the names it does hold are the useful part: {error}");
+        assert!(
+            error.contains("database_url"),
+            "the names it does hold are the useful part: {error}"
+        );
         assert!(!error.contains("s3cr3t"), "an error must never carry a value: {error}");
     }
 
@@ -587,10 +587,7 @@ mod tests {
         );
         config.set(
             "database.hosts",
-            Json::Array(vec![
-                Json::from("db-1"),
-                Json::from("vault:secret/data/myapp#username"),
-            ]),
+            Json::Array(vec![Json::from("db-1"), Json::from("vault:secret/data/myapp#username")]),
         );
 
         Resolver::new(&store).config(&config, &["database"]).await.unwrap();
@@ -627,7 +624,10 @@ mod tests {
                 Json::object([(
                     "data",
                     Json::object([
-                        ("data", Json::object([("port", Json::from(5432)), ("tls", Json::from(true))])),
+                        (
+                            "data",
+                            Json::object([("port", Json::from(5432)), ("tls", Json::from(true))]),
+                        ),
                         ("metadata", Json::object([("version", Json::from(1))])),
                     ]),
                 )]),

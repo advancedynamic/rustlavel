@@ -210,7 +210,8 @@ mod tests {
     fn a_record_inside_a_trace_carries_its_ids_in_both_encodings() {
         let context = SpanContext::root();
         let record = LogRecord::from_event(&event("info", "in a request"), Some(context)).unwrap();
-        let json = export_request_json(&Resource::new("svc"), std::slice::from_ref(&record)).to_string();
+        let json =
+            export_request_json(&Resource::new("svc"), std::slice::from_ref(&record)).to_string();
 
         assert!(json.contains(&format!("\"traceId\":\"{}\"", context.trace_id.to_hex())), "{json}");
         assert!(json.contains(&format!("\"spanId\":\"{}\"", context.span_id.to_hex())), "{json}");

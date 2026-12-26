@@ -3,11 +3,11 @@
 //! Deliberately slim, following Laravel 11+: routes, one controller, config,
 //! public, tests. Everything else arrives when a package is added.
 
+use crate::ask;
 use crate::auth_kit;
+use crate::console;
 use crate::naming;
 use crate::stubs::{self, render};
-use crate::console;
-use crate::ask;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -81,8 +81,9 @@ pub fn run(args: &[String]) -> Result<(), String> {
             // Point the new app at a framework checkout instead of crates.io,
             // which is what the framework's own smoke tests need.
             "--local" => {
-                local_framework =
-                    Some(iter.next().ok_or("--local needs a path to the framework workspace")?.clone())
+                local_framework = Some(
+                    iter.next().ok_or("--local needs a path to the framework workspace")?.clone(),
+                )
             }
             // `rustlavel new blog --with db,view` is the scaffold-time form of
             // `cargo add`: the same opt-in, chosen up front.
@@ -452,9 +453,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
         format!("\n  Packages: {}", packages.join(", "))
     };
 
-    console::success(&format!(
-        "Created {name}.{enabled}\n\n  cd {name}\n  rustlavel serve"
-    ));
+    console::success(&format!("Created {name}.{enabled}\n\n  cd {name}\n  rustlavel serve"));
     Ok(())
 }
 
@@ -476,14 +475,16 @@ pub mod seeders;
 /// The same, for a file that is not text.
 fn write_bytes(path: &Path, bytes: &[u8]) -> Result<(), String> {
     if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent).map_err(|e| format!("cannot create {}: {e}", parent.display()))?;
+        std::fs::create_dir_all(parent)
+            .map_err(|e| format!("cannot create {}: {e}", parent.display()))?;
     }
     std::fs::write(path, bytes).map_err(|e| format!("cannot write {}: {e}", path.display()))
 }
 
 fn write(path: &Path, contents: &str) -> Result<(), String> {
     if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent).map_err(|e| format!("cannot create {}: {e}", parent.display()))?;
+        std::fs::create_dir_all(parent)
+            .map_err(|e| format!("cannot create {}: {e}", parent.display()))?;
     }
     std::fs::write(path, contents).map_err(|e| format!("cannot write {}: {e}", path.display()))
 }
@@ -515,8 +516,14 @@ const NEEDS_WIRING: &[(&str, &str)] = &[
     // line rather than a `.plugin(...)` one. Without it `--with cache` compiled
     // the crate, wrote its configuration, and left `main.rs` silent about how
     // any of it is reached — a package switched on and used by nothing.
-    ("cache", "app.state(CacheStore::from_config(app.config())?) — then `req.state::<CacheStore>()` in a handler"),
-    ("valkey", "app.state(CacheStore::from_config(app.config())?) — reads CACHE_URL, which points at Valkey"),
+    (
+        "cache",
+        "app.state(CacheStore::from_config(app.config())?) — then `req.state::<CacheStore>()` in a handler",
+    ),
+    (
+        "valkey",
+        "app.state(CacheStore::from_config(app.config())?) — reads CACHE_URL, which points at Valkey",
+    ),
     // Two things in one package, and the common one is not the registry. Most
     // projects asking for discovery want to *join* one — so the note shows the
     // registrar. `RegistryServer::new()` is the other line, and a project that
@@ -542,14 +549,29 @@ const NEEDS_WIRING: &[(&str, &str)] = &[
     // `Socialite::new()` would mount two routes that answer "unknown
     // provider" to everything, which is a line that looks registered and
     // is not.
-    ("i18n", "Translator::new() — load_dir(\"lang\"), then .state(it) and .views(engine.with_translator(...))"),
+    (
+        "i18n",
+        "Translator::new() — load_dir(\"lang\"), then .state(it) and .views(engine.with_translator(...))",
+    ),
     ("mcp", "Mcp::new(server)"),
-    ("chart", "Charts::default() — then add the two <script> tags the plugin serves to your layout"),
+    (
+        "chart",
+        "Charts::default() — then add the two <script> tags the plugin serves to your layout",
+    ),
     // A receiver needs the gateway the application chose and the handler
     // that credits the customer — neither of which a scaffold can invent.
-    ("ledger", "Ledger::new(db.clone(), \"credits\") — then .state(it); register CreateLedgerTables in the migrations"),
-    ("billing", "Billing::new(db.clone(), ledger.clone(), gateway, plans) — then .state(it); register CreateBillingTables; schedule billing.tick() and send what it returns"),
-    ("payment", "Receiver::new(Arc::new(FakeGateway::new(secret)), Arc::new(DatabaseWebhookLog::new(db.clone(), \"fake\")), |event| Box::pin(async move { … }))"),
+    (
+        "ledger",
+        "Ledger::new(db.clone(), \"credits\") — then .state(it); register CreateLedgerTables in the migrations",
+    ),
+    (
+        "billing",
+        "Billing::new(db.clone(), ledger.clone(), gateway, plans) — then .state(it); register CreateBillingTables; schedule billing.tick() and send what it returns",
+    ),
+    (
+        "payment",
+        "Receiver::new(Arc::new(FakeGateway::new(secret)), Arc::new(DatabaseWebhookLog::new(db.clone(), \"fake\")), |event| Box::pin(async move { … }))",
+    ),
     ("oauth", "Socialite::new().provider(client)"),
     ("oauth-provider", "OAuthProvider::new(server)"),
 ];
@@ -567,7 +589,6 @@ const NEEDS_WIRING: &[(&str, &str)] = &[
 /// for those would not compile — the auth-kit's own `main.rs` registers them,
 /// because it is the one that creates the handle. A comment names them instead.
 fn plugin_lines(packages: &[String], already: &[&str]) -> String {
-
     let mut lines = String::new();
     for (package, expression) in REGISTERABLE {
         if already.contains(package) {
@@ -645,7 +666,10 @@ fn interview() -> Vec<String> {
             ("SQL Server", ""),
         ];
         if !needs_one {
-            engines.push(("Decide later", "The database package is added; DATABASE_URL is left blank"));
+            engines.push((
+                "Decide later",
+                "The database package is added; DATABASE_URL is left blank",
+            ));
         }
 
         let engine = ask::choose("Which database?", &engines, 0);
@@ -709,7 +733,10 @@ const EXTRAS: &[(&str, &str)] = &[
     ("search — Elasticsearch", ""),
     ("ldap — a directory", "Bind, search, and authenticating against it"),
     ("oauth — social login", "The client half: sign in with Google, GitHub and the rest"),
-    ("oauth-provider — be a provider", "Authorization code with PKCE, refresh rotation, revocation"),
+    (
+        "oauth-provider — be a provider",
+        "Authorization code with PKCE, refresh rotation, revocation",
+    ),
     ("vault — secrets", "OpenBao or HashiCorp Vault, with dynamic database credentials"),
     ("flags — feature flags", "Runtime switches, per user or per tenant"),
 ];
@@ -743,19 +770,19 @@ mod tests {
     /// in. `{{ spaced }}` belongs to the view engine and `{{` before a newline is
     /// a `format!` escape, so neither counts.
     fn unrendered_placeholder(text: &str) -> Option<String> {
-    let bytes = text.as_bytes();
-    let mut i = 0;
-    while let Some(at) = text[i..].find("{{") {
-        let start = i + at;
-        let next = bytes.get(start + 2).copied().unwrap_or(b' ');
-        if (next.is_ascii_alphabetic() || next == b'_')
-            && let Some(end) = text[start..].find("}}")
-        {
-            return Some(text[start..start + end + 2].to_string());
+        let bytes = text.as_bytes();
+        let mut i = 0;
+        while let Some(at) = text[i..].find("{{") {
+            let start = i + at;
+            let next = bytes.get(start + 2).copied().unwrap_or(b' ');
+            if (next.is_ascii_alphabetic() || next == b'_')
+                && let Some(end) = text[start..].find("}}")
+            {
+                return Some(text[start..start + end + 2].to_string());
+            }
+            i = start + 2;
         }
-        i = start + 2;
-    }
-    None
+        None
     }
 
     /// **Every package that ships a plugin has to be accounted for — in the
@@ -845,7 +872,10 @@ mod tests {
                     continue;
                 }
                 if !backup.contains(&format!("\"{table}\"")) {
-                    missing.push(format!("{table} (from {})", path.file_name().unwrap().to_string_lossy()));
+                    missing.push(format!(
+                        "{table} (from {})",
+                        path.file_name().unwrap().to_string_lossy()
+                    ));
                 }
             }
         }
@@ -912,9 +942,8 @@ mod tests {
             .match_indices("MAIL_")
             .map(|(at, _)| {
                 let rest = &catalogue[at..];
-                let end = rest
-                    .find(|c: char| !c.is_ascii_uppercase() && c != '_')
-                    .unwrap_or(rest.len());
+                let end =
+                    rest.find(|c: char| !c.is_ascii_uppercase() && c != '_').unwrap_or(rest.len());
                 &rest[..end]
             })
             .filter(|name| *name != "MAIL_DRIVERS")
@@ -1163,9 +1192,8 @@ mod tests {
             // defined and never used is dead weight, not a broken page, and
             // Tailwind sweeps it out of the build on purpose.
             let quoted = [format!("\"{name}"), format!(" {name} "), format!(" {name}\"")];
-            let is_used = used
-                .iter()
-                .any(|(_, text)| quoted.iter().any(|form| text.contains(form.as_str())));
+            let is_used =
+                used.iter().any(|(_, text)| quoted.iter().any(|form| text.contains(form.as_str())));
             if is_used && !css.contains(&format!(".{name}")) {
                 undefined.push(name.to_string());
             }
@@ -1190,10 +1218,9 @@ mod tests {
     fn the_default_appearance_presets_are_the_declared_defaults() {
         let kit = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("templates/auth-kit");
         let catalogue = std::fs::read_to_string(kit.join("src/support/settings.rs")).unwrap();
-        let tab = std::fs::read_to_string(
-            kit.join("resources/views/settings/tabs/appearance.rl.html"),
-        )
-        .unwrap();
+        let tab =
+            std::fs::read_to_string(kit.join("resources/views/settings/tabs/appearance.rl.html"))
+                .unwrap();
 
         // The declared default for one `s("key", Kind::Colour, "#value")`.
         let declared = |key: &str| -> String {
@@ -1252,10 +1279,7 @@ mod tests {
         for (path, bytes) in crate::auth_kit::BINARY_FILES {
             let on_disk = std::fs::read(kit.join(path))
                 .unwrap_or_else(|e| panic!("{path} is in BINARY_FILES and not on disk: {e}"));
-            assert_eq!(
-                *bytes, &on_disk[..],
-                "{path} does not match the file it is embedded from"
-            );
+            assert_eq!(*bytes, &on_disk[..], "{path} does not match the file it is embedded from");
         }
 
         // A woff2 begins `wOF2`. If one ever ends up in `FILES` instead, the
@@ -1325,19 +1349,15 @@ mod tests {
             let mut found = Vec::new();
             gather(&kit.join(directory), &[""], &mut found);
             for (path, _) in found {
-                let relative = path
-                    .strip_prefix(&format!("{}/", kit.display()))
-                    .unwrap_or(&path)
-                    .to_string();
+                let relative =
+                    path.strip_prefix(&format!("{}/", kit.display())).unwrap_or(&path).to_string();
                 on_disk.push(relative);
             }
         }
         assert!(on_disk.len() > 80, "only {} template files found", on_disk.len());
 
-        let missing: Vec<&String> = on_disk
-            .iter()
-            .filter(|path| !listed.contains(&path.as_str()))
-            .collect();
+        let missing: Vec<&String> =
+            on_disk.iter().filter(|path| !listed.contains(&path.as_str())).collect();
         assert!(
             missing.is_empty(),
             "these files are in `templates/auth-kit/` and in neither manifest, so `rustlavel \
@@ -1384,8 +1404,7 @@ mod tests {
     fn phrase_keys(value: &rustlavel_core::Json, prefix: &str, into: &mut Vec<String>) {
         if let Some(fields) = value.as_object() {
             for (name, child) in fields {
-                let key =
-                    if prefix.is_empty() { name.clone() } else { format!("{prefix}.{name}") };
+                let key = if prefix.is_empty() { name.clone() } else { format!("{prefix}.{name}") };
                 match child.as_object().is_some() {
                     true => phrase_keys(child, &key, into),
                     false => into.push(key),
@@ -1472,8 +1491,7 @@ mod tests {
             let theirs = read(other);
             let untranslated: Vec<&String> =
                 english.iter().filter(|key| !theirs.contains(key)).collect();
-            let stale: Vec<&String> =
-                theirs.iter().filter(|key| !english.contains(key)).collect();
+            let stale: Vec<&String> = theirs.iter().filter(|key| !english.contains(key)).collect();
 
             assert!(untranslated.is_empty(), "lang/{other}.json is missing: {untranslated:?}");
             assert!(stale.is_empty(), "lang/{other}.json has keys English does not: {stale:?}");
@@ -1501,7 +1519,6 @@ mod tests {
         }
         out
     }
-
 
     /// A group that authenticates but does not check the session epoch is a way
     /// back in for a session a password reset was meant to end.
@@ -1533,7 +1550,6 @@ mod tests {
         }
     }
 
-
     /// Every form that checks a secret must be throttled.
     ///
     /// The password form was; the second-factor and recovery forms were not,
@@ -1546,10 +1562,9 @@ mod tests {
     /// a file nobody opens once it works.
     #[test]
     fn every_form_that_checks_a_secret_is_throttled() {
-        for path in [
-            "src/controllers/auth/login_controller.rs",
-            "src/controllers/auth/mfa_controller.rs",
-        ] {
+        for path in
+            ["src/controllers/auth/login_controller.rs", "src/controllers/auth/mfa_controller.rs"]
+        {
             let source = crate::auth_kit::file(path);
             assert!(
                 source.contains("address_is_blocked"),
@@ -1562,7 +1577,6 @@ mod tests {
             );
         }
     }
-
 
     /// The same three rules the auth kit is held to, for the second kit.
     ///
@@ -1667,10 +1681,8 @@ mod tests {
 
         // A template manifest is stored as `Cargo.toml.template` and written
         // out as `Cargo.toml`; see the guard below for why.
-        let on_disk: Vec<String> = on_disk
-            .iter()
-            .map(|path| path.trim_end_matches(".template").to_string())
-            .collect();
+        let on_disk: Vec<String> =
+            on_disk.iter().map(|path| path.trim_end_matches(".template").to_string()).collect();
 
         let manifested: Vec<&str> =
             crate::microservices_kit::FILES.iter().map(|(path, _)| *path).collect();
@@ -1900,10 +1912,9 @@ mod tests {
             }
         }
 
-        for (name, source) in [
-            ("stubs::MAIN_RS", stubs::MAIN_RS),
-            ("stubs::MAIN_RS_DB", stubs::MAIN_RS_DB),
-        ] {
+        for (name, source) in
+            [("stubs::MAIN_RS", stubs::MAIN_RS), ("stubs::MAIN_RS_DB", stubs::MAIN_RS_DB)]
+        {
             let rendered = render(source, &values);
             assert!(
                 unrendered_placeholder(&rendered).is_none(),
@@ -1922,8 +1933,7 @@ mod tests {
                 return ships_a_plugin(&path);
             }
             path.extension().is_some_and(|e| e == "rs")
-                && std::fs::read_to_string(&path)
-                    .is_ok_and(|text| text.contains("impl Plugin for"))
+                && std::fs::read_to_string(&path).is_ok_and(|text| text.contains("impl Plugin for"))
         })
     }
 
@@ -2050,10 +2060,8 @@ mod tests {
         // second exception is a decision somebody has to write down.
         const NOT_IN_FULL: [&str; 1] = ["sqlite"];
 
-        let missing: Vec<&&str> = packages
-            .iter()
-            .filter(|p| !full.contains(p) && !NOT_IN_FULL.contains(p))
-            .collect();
+        let missing: Vec<&&str> =
+            packages.iter().filter(|p| !full.contains(p) && !NOT_IN_FULL.contains(p)).collect();
         assert!(
             missing.is_empty(),
             "these packages exist but `full` does not turn them on: {missing:?}"

@@ -72,9 +72,7 @@ macro_rules! collector {
                 (endpoint, container)
             }
             _ => {
-                eprintln!(
-                    "skipping: OTEL_TEST_ENDPOINT and OTEL_TEST_CONTAINER are not both set"
-                );
+                eprintln!("skipping: OTEL_TEST_ENDPOINT and OTEL_TEST_CONTAINER are not both set");
                 return;
             }
         }
@@ -263,9 +261,8 @@ async fn the_collector_parses_a_json_span_too() {
     let trace_id = span.context.trace_id.to_hex();
 
     let resource = Resource::new("rustlavel-json-test");
-    let body = rustlavel_otel::trace::export_request_json(&resource, &[span])
-        .to_string()
-        .into_bytes();
+    let body =
+        rustlavel_otel::trace::export_request_json(&resource, &[span]).to_string().into_bytes();
 
     post(&signal_endpoint(&endpoint, "traces"), Protocol::Json, body).await;
 
@@ -344,10 +341,7 @@ async fn the_collector_parses_a_histogram_with_the_buckets_it_was_given() {
     // One in the first bucket, one in the third, one in the overflow: bucket
     // counts are per-bucket in OTLP, and a cumulative encoding would show 1, 2,
     // 3 climbing instead.
-    assert!(
-        histogram.contains("Buckets #0, Count: 1"),
-        "the first bucket is wrong:\n{histogram}"
-    );
+    assert!(histogram.contains("Buckets #0, Count: 1"), "the first bucket is wrong:\n{histogram}");
     assert!(
         histogram.contains("Buckets #11, Count: 1"),
         "the overflow bucket is wrong; there must be one more count than bound:\n{histogram}"
@@ -405,12 +399,7 @@ async fn a_request_and_the_query_inside_it_arrive_as_one_trace() {
 
     let output = await_logged(
         &container,
-        &[
-            &service,
-            "GET /orders/{id}",
-            &format!("SELECT {table}"),
-            &upstream.trace_id.to_hex(),
-        ],
+        &[&service, "GET /orders/{id}", &format!("SELECT {table}"), &upstream.trace_id.to_hex()],
     )
     .await;
 
@@ -509,7 +498,6 @@ async fn the_collector_parses_a_json_log_record_too() {
     a_log_record_arrives_intact(Protocol::Json).await;
 }
 
-
 /// The lines around a needle, which is where the debug exporter prints the ids
 /// above a span's name and the attributes below it.
 fn around(output: &str, needle: &str) -> String {
@@ -541,7 +529,5 @@ fn locate(lines: &[&str], needle: &str) -> usize {
 /// should. Matched by field rather than by exact string because the exporter
 /// pads its labels to a column, and a padding change is not a regression.
 fn field_says(block: &str, field: &str, value: &str) -> bool {
-    block
-        .lines()
-        .any(|line| line.trim_start().starts_with(field) && line.contains(value))
+    block.lines().any(|line| line.trim_start().starts_with(field) && line.contains(value))
 }

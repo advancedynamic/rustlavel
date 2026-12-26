@@ -197,11 +197,7 @@ impl TestResponse {
 
     #[track_caller]
     pub fn assert_redirect(self, location: &str) -> Self {
-        assert!(
-            self.response.status.is_redirect(),
-            "expected a redirect, got {}",
-            self.status()
-        );
+        assert!(self.response.status.is_redirect(), "expected a redirect, got {}", self.status());
         self.assert_header("location", location)
     }
 
@@ -248,7 +244,12 @@ mod tests {
 
     #[tokio::test]
     async fn asserts_on_html_responses() {
-        TestClient::new(router()).get("/").await.assert_ok().assert_see("Ada").assert_dont_see("Bob");
+        TestClient::new(router())
+            .get("/")
+            .await
+            .assert_ok()
+            .assert_see("Ada")
+            .assert_dont_see("Bob");
     }
 
     #[tokio::test]
@@ -266,7 +267,11 @@ mod tests {
     async fn posts_forms_and_json() {
         let client = TestClient::new(router());
 
-        client.post("/users", &[("name", "ada")]).await.assert_status(201).assert_json("created", "ada");
+        client
+            .post("/users", &[("name", "ada")])
+            .await
+            .assert_status(201)
+            .assert_json("created", "ada");
         client
             .post_json("/users", Json::object([("name", "grace".into())]))
             .await
@@ -301,9 +306,7 @@ mod tests {
     #[tokio::test]
     async fn an_explicit_cookie_header_overrides_the_jar() {
         let mut router = Router::new();
-        router.get("/me", |req: Request| async move {
-            req.cookie("session").unwrap_or_default()
-        });
+        router.get("/me", |req: Request| async move { req.cookie("session").unwrap_or_default() });
         let client = TestClient::new(router);
 
         client

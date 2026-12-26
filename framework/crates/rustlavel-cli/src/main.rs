@@ -90,11 +90,7 @@ fn forward(command: &str, args: &[String]) -> Result<(), String> {
 }
 
 fn help() {
-    println!(
-        "\n{} {}\n",
-        console::bold("rustlavel"),
-        console::dim(env!("CARGO_PKG_VERSION"))
-    );
+    println!("\n{} {}\n", console::bold("rustlavel"), console::dim(env!("CARGO_PKG_VERSION")));
     println!("{}", console::bold("USAGE"));
     println!("  rustlavel <command> [options]\n");
 
@@ -197,8 +193,7 @@ fn key_generate() -> Result<(), String> {
 }
 
 fn base64(input: &[u8]) -> String {
-    const ALPHABET: &[u8; 64] =
-        b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = String::with_capacity(input.len().div_ceil(3) * 4);
 
     for chunk in input.chunks(3) {

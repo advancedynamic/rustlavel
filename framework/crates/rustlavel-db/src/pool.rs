@@ -95,7 +95,9 @@ impl Pool {
     /// Change how long a connection may sit idle before it is pinged on the way
     /// out. One second by default; zero pings every reused connection.
     pub fn set_ping_after(&self, idle: Duration) {
-        self.inner.ping_after.store(idle.as_nanos().min(u64::MAX as u128) as u64, Ordering::Relaxed);
+        self.inner
+            .ping_after
+            .store(idle.as_nanos().min(u64::MAX as u128) as u64, Ordering::Relaxed);
     }
 
     /// Open one connection immediately, so a misconfiguration is reported at
@@ -152,8 +154,10 @@ impl Pool {
             // queue with a half-read reply still on the wire. Unwrapped, a
             // cancelled ping just drops the socket.
             if idle.since.elapsed() >= ping_after {
-                let answered =
-                    matches!(tokio::time::timeout(PING_TIMEOUT, connection.ping()).await, Ok(Ok(())));
+                let answered = matches!(
+                    tokio::time::timeout(PING_TIMEOUT, connection.ping()).await,
+                    Ok(Ok(()))
+                );
                 if !answered || connection.is_broken() {
                     connection.close().await;
                     continue;
@@ -482,7 +486,12 @@ mod tests {
         );
     }
 
-    fn counting() -> (Pool, Arc<std::sync::atomic::AtomicUsize>, Arc<std::sync::atomic::AtomicUsize>, Arc<std::sync::atomic::AtomicU64>) {
+    fn counting() -> (
+        Pool,
+        Arc<std::sync::atomic::AtomicUsize>,
+        Arc<std::sync::atomic::AtomicUsize>,
+        Arc<std::sync::atomic::AtomicU64>,
+    ) {
         let opened = Arc::new(std::sync::atomic::AtomicUsize::new(0));
         let closed = Arc::new(std::sync::atomic::AtomicUsize::new(0));
         let generation = Arc::new(std::sync::atomic::AtomicU64::new(1));
@@ -511,7 +520,11 @@ mod tests {
         drop(pool.acquire().await.unwrap());
         settle().await;
 
-        assert_eq!(opened.load(std::sync::atomic::Ordering::SeqCst), 1, "the second borrow reused it");
+        assert_eq!(
+            opened.load(std::sync::atomic::Ordering::SeqCst),
+            1,
+            "the second borrow reused it"
+        );
     }
 
     #[tokio::test]
@@ -677,9 +690,9 @@ mod tests {
         fn ping(&mut self) -> BoxFuture<'_, Result<()>> {
             self.rig.pings.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
             let alive = self.alive.load(std::sync::atomic::Ordering::SeqCst);
-            Box::pin(async move {
-                if alive { Ok(()) } else { Err(Error::msg("server has gone away")) }
-            })
+            Box::pin(
+                async move { if alive { Ok(()) } else { Err(Error::msg("server has gone away")) } },
+            )
         }
     }
 

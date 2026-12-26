@@ -11,8 +11,8 @@ use crate::job::{BoxFuture, FailedJob, QueuedJob, ReservedJob};
 use crate::queue::{Queue, record_pushed};
 use crate::time::unix_now;
 use rustlavel_core::{Error, Json, Result};
-use rustlavel_db::schema::{Schema, Table};
 use rustlavel_db::dialect::quote_qualified;
+use rustlavel_db::schema::{Schema, Table};
 use rustlavel_db::{Database, Value};
 use std::time::Duration;
 
@@ -116,7 +116,11 @@ impl DatabaseProgress {
 }
 
 impl crate::progress::ProgressStore for DatabaseProgress {
-    fn set<'a>(&'a self, key: &'a str, progress: crate::progress::Progress) -> crate::progress::ProgressFuture<'a, ()> {
+    fn set<'a>(
+        &'a self,
+        key: &'a str,
+        progress: crate::progress::Progress,
+    ) -> crate::progress::ProgressFuture<'a, ()> {
         Box::pin(async move {
             let values: Vec<(&str, Value)> = vec![
                 ("percent", Value::from(progress.percent as i64)),
@@ -132,7 +136,8 @@ impl crate::progress::ProgressStore for DatabaseProgress {
             // to the unique index — in which case the update is tried again.
             // Progress is a hint, so the last writer winning is the right
             // outcome and no write is an error.
-            let updated = self.db.table(&self.table).filter("key", key).update(&self.db, &values).await?;
+            let updated =
+                self.db.table(&self.table).filter("key", key).update(&self.db, &values).await?;
             if updated > 0 {
                 return Ok(());
             }
@@ -145,7 +150,10 @@ impl crate::progress::ProgressStore for DatabaseProgress {
         })
     }
 
-    fn get<'a>(&'a self, key: &'a str) -> crate::progress::ProgressFuture<'a, Option<crate::progress::Progress>> {
+    fn get<'a>(
+        &'a self,
+        key: &'a str,
+    ) -> crate::progress::ProgressFuture<'a, Option<crate::progress::Progress>> {
         Box::pin(async move {
             let row = self.db.table(&self.table).filter("key", key).first(&self.db).await?;
             Ok(row.map(|row| crate::progress::Progress {
@@ -365,11 +373,7 @@ impl DatabaseQueue {
         }
         .with_stored_payload(stored);
 
-        Ok(Some(ReservedJob {
-            id: id.to_string(),
-            job,
-            attempts,
-        }))
+        Ok(Some(ReservedJob { id: id.to_string(), job, attempts }))
     }
 
     /// Release jobs whose worker never came back.
@@ -401,8 +405,7 @@ impl DatabaseQueue {
         let rows = tx
             .select(&reclaim_sql(&self.jobs_sql, dialect), &[Value::from(queue), Value::from(now)])
             .await?;
-        let ids: Vec<i64> =
-            rows.iter().map(|row| row.get::<i64>("id")).collect::<Result<_>>()?;
+        let ids: Vec<i64> = rows.iter().map(|row| row.get::<i64>("id")).collect::<Result<_>>()?;
         if ids.is_empty() {
             tx.rollback().await?;
             return Ok(0);
@@ -593,9 +596,9 @@ impl Queue for DatabaseQueue {
     }
 
     fn clear<'a>(&'a self, queue: &'a str) -> BoxFuture<'a, Result<u64>> {
-        Box::pin(async move {
-            self.db.table(&self.jobs).filter("queue", queue).delete(&self.db).await
-        })
+        Box::pin(
+            async move { self.db.table(&self.jobs).filter("queue", queue).delete(&self.db).await },
+        )
     }
 }
 
@@ -641,7 +644,7 @@ mod portability {
     /// belongs after the table while PostgreSQL's belongs at the end.
     #[test]
     fn the_claiming_statement_is_built_for_each_database() {
-        use rustlavel_db::dialect::{MySql, Postgres, Sqlite, SqlServer};
+        use rustlavel_db::dialect::{MySql, Postgres, SqlServer, Sqlite};
 
         use rustlavel_db::dialect::quote_qualified;
 
@@ -742,10 +745,8 @@ mod portability {
     #[test]
     fn the_row_lock_is_asked_of_the_dialect_not_written_here() {
         let source = include_str!("database.rs");
-        let written_literally = source
-            .lines()
-            .take_while(|line| !line.contains("mod portability"))
-            .any(|line| {
+        let written_literally =
+            source.lines().take_while(|line| !line.contains("mod portability")).any(|line| {
                 // Comments of either kind may name the phrase — explaining why
                 // it is not written here is the point of half of them. Only a
                 // line of code can be a statement.
@@ -818,13 +819,12 @@ mod tests {
 
     #[test]
     fn the_failed_jobs_table_keeps_everything_needed_to_diagnose_a_job() {
-        let failed =
-            rustlavel_db::schema::create_statements(
-                &rustlavel_db::dialect::Postgres,
-                FAILED_JOBS_TABLE,
-                define_failed_jobs_table,
-            )
-                .unwrap();
+        let failed = rustlavel_db::schema::create_statements(
+            &rustlavel_db::dialect::Postgres,
+            FAILED_JOBS_TABLE,
+            define_failed_jobs_table,
+        )
+        .unwrap();
 
         for column in [
             r#""queue" varchar(255) not null"#,

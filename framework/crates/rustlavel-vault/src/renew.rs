@@ -393,9 +393,11 @@ mod tests {
         let renewer = Renewer::new().min_interval(Duration::from_millis(10));
         renewer.stop();
 
-        renewer.watch("late", aged(Duration::from_secs(30), Duration::from_secs(29)), |lease| async move {
-            Ok(lease.renewed(Duration::from_secs(30), true))
-        });
+        renewer.watch(
+            "late",
+            aged(Duration::from_secs(30), Duration::from_secs(29)),
+            |lease| async move { Ok(lease.renewed(Duration::from_secs(30), true)) },
+        );
 
         assert!(
             within(Duration::from_secs(3), || renewer.watching() == 0).await,
@@ -423,18 +425,22 @@ mod tests {
         // Renewed into a lease that is already past its own two-thirds point,
         // which is what would spin without the floor.
         let renewer = Renewer::new().min_interval(Duration::from_millis(50));
-        renewer.watch("database", aged(Duration::from_secs(30), Duration::from_secs(29)), move |_| {
-            let counter = counter.clone();
-            async move {
-                counter.fetch_add(1, Ordering::SeqCst);
-                Ok(Lease {
-                    id: "database/creds/app/abc".into(),
-                    duration: Duration::from_secs(30),
-                    renewable: true,
-                    issued: Instant::now() - Duration::from_secs(29),
-                })
-            }
-        });
+        renewer.watch(
+            "database",
+            aged(Duration::from_secs(30), Duration::from_secs(29)),
+            move |_| {
+                let counter = counter.clone();
+                async move {
+                    counter.fetch_add(1, Ordering::SeqCst);
+                    Ok(Lease {
+                        id: "database/creds/app/abc".into(),
+                        duration: Duration::from_secs(30),
+                        renewable: true,
+                        issued: Instant::now() - Duration::from_secs(29),
+                    })
+                }
+            },
+        );
 
         tokio::time::sleep(Duration::from_millis(250)).await;
         renewer.shutdown().await;

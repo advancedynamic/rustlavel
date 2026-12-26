@@ -152,12 +152,8 @@ pub trait CredentialStore: Send + Sync + 'static {
     /// The counter write is the part that matters. A store that reads the
     /// counter and never advances it can never notice a cloned authenticator,
     /// because every assertion is compared against the same stale value.
-    fn record_use<'a>(
-        &'a self,
-        id: &'a [u8],
-        sign_count: u32,
-        at: u64,
-    ) -> CredentialFuture<'a, ()>;
+    fn record_use<'a>(&'a self, id: &'a [u8], sign_count: u32, at: u64)
+    -> CredentialFuture<'a, ()>;
 
     /// Remove one credential. Deleting an id that is already gone is not an
     /// error.

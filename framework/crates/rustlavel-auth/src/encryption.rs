@@ -98,7 +98,8 @@ impl Encrypter {
     /// which one it was. A caller that told an attacker "the tag was wrong"
     /// rather than "the base64 was wrong" would be handing out an oracle.
     pub fn decrypt_bytes(&self, payload: &str) -> Result<Vec<u8>> {
-        let failed = || Error::msg("could not decrypt the payload: it is invalid or was tampered with");
+        let failed =
+            || Error::msg("could not decrypt the payload: it is invalid or was tampered with");
 
         let raw = base64::decode(payload).ok_or_else(failed)?;
         if raw.len() < 1 + NONCE_LENGTH + TAG_LENGTH || raw[0] != VERSION {
@@ -107,9 +108,7 @@ impl Encrypter {
 
         let (nonce, ciphertext) = raw[1..].split_at(NONCE_LENGTH);
         let nonce: [u8; NONCE_LENGTH] = nonce.try_into().map_err(|_| failed())?;
-        self.cipher()
-            .decrypt(&Nonce::from(nonce), ciphertext)
-            .map_err(|_| failed())
+        self.cipher().decrypt(&Nonce::from(nonce), ciphertext).map_err(|_| failed())
     }
 
     fn cipher(&self) -> Aes256Gcm {

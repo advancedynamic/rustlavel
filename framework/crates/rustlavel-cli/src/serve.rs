@@ -130,9 +130,7 @@ fn spawn(project: &Project, args: &[String], live_reload: bool) -> Result<Child,
     if live_reload {
         command.env("RUSTLAVEL_LIVE_RELOAD", "1");
     }
-    command
-        .spawn()
-        .map_err(|e| format!("cannot run {}: {e}", binary.display()))
+    command.spawn().map_err(|e| format!("cannot run {}: {e}", binary.display()))
 }
 
 /// Where cargo put the binary.
@@ -191,9 +189,10 @@ fn collect(path: &Path, root: &Path, out: &mut Fingerprint) {
 
     if metadata.is_file() {
         if is_watchable(path.strip_prefix(root).unwrap_or(path))
-            && let Ok(modified) = metadata.modified() {
-                out.insert(path.to_path_buf(), modified);
-            }
+            && let Ok(modified) = metadata.modified()
+        {
+            out.insert(path.to_path_buf(), modified);
+        }
         return;
     }
 
@@ -238,10 +237,7 @@ mod tests {
     #[test]
     fn the_spawned_process_is_the_application_not_cargo() {
         let source = include_str!("serve.rs");
-        let spawn = source
-            .split("fn spawn(")
-            .nth(1)
-            .expect("there is a spawn function");
+        let spawn = source.split("fn spawn(").nth(1).expect("there is a spawn function");
         let body = spawn.split("\nfn ").next().unwrap();
 
         assert!(

@@ -375,11 +375,7 @@ impl Permissions {
     /// deleted, or their id will eventually be handed to somebody else along
     /// with their permissions.
     pub async fn purge_user(&self, user_id: i64) -> Result<()> {
-        self.db
-            .table(&self.tables.user_role)
-            .filter("user_id", user_id)
-            .delete(&self.db)
-            .await?;
+        self.db.table(&self.tables.user_role).filter("user_id", user_id).delete(&self.db).await?;
         self.db
             .table(&self.tables.user_permission)
             .filter("user_id", user_id)
@@ -566,12 +562,7 @@ impl Permissions {
             .db
             .table(pivot)
             .select(&[role_id.as_str(), role_name.as_str()])
-            .join(
-                &self.tables.roles,
-                &format!("{pivot}.role_id"),
-                "=",
-                &role_id,
-            )
+            .join(&self.tables.roles, &format!("{pivot}.role_id"), "=", &role_id)
             .filter(&format!("{pivot}.user_id"), user_id)
             .get(&self.db)
             .await?;
@@ -722,8 +713,7 @@ impl Permissions {
     }
 
     async fn list_named(&self, table: &str) -> Result<Vec<Named>> {
-        let rows =
-            self.db.table(table).order_by("name", Direction::Asc).get(&self.db).await?;
+        let rows = self.db.table(table).order_by("name", Direction::Asc).get(&self.db).await?;
         rows.iter().map(hydrate).collect()
     }
 
@@ -802,7 +792,8 @@ fn validate_name(kind: &str, name: &str) -> Result<()> {
     if name.trim() != name {
         return Err(Error::msg(format!(
             "the {kind} name `{name}` has leading or trailing whitespace, which would make it \
-             indistinguishable from `{}` in a list", name.trim()
+             indistinguishable from `{}` in a list",
+            name.trim()
         )));
     }
     if name.len() > 255 {

@@ -262,10 +262,7 @@ mod tests {
         let template = "@foreach(items as item){{ loop.index }}:{{ item }}\
              @if(loop.first)(first)@endif@if(loop.last)(last of {{ loop.count }})@endif @endforeach";
 
-        assert_eq!(
-            render(template, &context),
-            "0:a(first) 1:b 2:c(last of 3) "
-        );
+        assert_eq!(render(template, &context), "0:a(first) 1:b 2:c(last of 3) ");
     }
 
     #[test]
@@ -281,13 +278,8 @@ mod tests {
 
     #[test]
     fn nested_loops_shadow_and_then_restore_the_loop_variable() {
-        let context = Context::new().with(
-            "rows",
-            Json::Array(vec![
-                Json::from(vec!["a", "b"]),
-                Json::from(vec!["c"]),
-            ]),
-        );
+        let context = Context::new()
+            .with("rows", Json::Array(vec![Json::from(vec!["a", "b"]), Json::from(vec!["c"])]));
         let template = "@foreach(rows as row)\
              [{{ loop.index }}@foreach(row as cell) {{ loop.index }}{{ cell }}@endforeach\
              |{{ loop.index }}]@endforeach";
@@ -297,8 +289,7 @@ mod tests {
 
     #[test]
     fn the_item_binding_shadows_a_context_variable_of_the_same_name() {
-        let context =
-            Context::new().with("item", "outer").with("items", vec!["inner"]);
+        let context = Context::new().with("item", "outer").with("items", vec!["inner"]);
 
         assert_eq!(
             render("{{ item }}@foreach(items as item){{ item }}@endforeach{{ item }}", &context),
@@ -360,7 +351,10 @@ mod route_tests {
             .unwrap_err()
             .to_string();
         assert!(error.contains("typo.here"), "{error}");
-        assert!(error.contains("route:list"), "the message has to say how to find the names: {error}");
+        assert!(
+            error.contains("route:list"),
+            "the message has to say how to find the names: {error}"
+        );
     }
 }
 
@@ -440,7 +434,8 @@ mod lang_tests {
     /// A page with no locale still renders: the translator decides.
     #[test]
     fn a_page_with_no_locale_falls_back_to_the_translator() {
-        let out = engine().render_source("test", r#"@lang("auth.sign_in")"#, &Context::new()).unwrap();
+        let out =
+            engine().render_source("test", r#"@lang("auth.sign_in")"#, &Context::new()).unwrap();
         assert_eq!(out, "Sign in");
     }
 

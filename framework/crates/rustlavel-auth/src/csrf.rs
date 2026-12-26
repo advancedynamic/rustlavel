@@ -125,10 +125,8 @@ impl Middleware for Csrf {
 
 fn rejection(request: &Request) -> Response {
     if request.wants_json() {
-        return Response::new(REJECTED).with_json(Json::object([(
-            "message",
-            Json::from("CSRF token mismatch."),
-        )]));
+        return Response::new(REJECTED)
+            .with_json(Json::object([("message", Json::from("CSRF token mismatch."))]));
     }
 
     Response::new(REJECTED).with_html(format!(
@@ -311,9 +309,8 @@ mod tests {
         let client = TestClient::new(router());
         let (first, cookie) = open_form(&client).await;
 
-        let response = client
-            .send(Request::new(Method::Get, "/form").with_header("cookie", cookie))
-            .await;
+        let response =
+            client.send(Request::new(Method::Get, "/form").with_header("cookie", cookie)).await;
         let second = response.body();
 
         assert!(second.contains(&first), "the token must not change between page loads");

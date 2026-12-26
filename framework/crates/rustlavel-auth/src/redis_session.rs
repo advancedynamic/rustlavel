@@ -144,7 +144,11 @@ impl SessionStore for RedisSessions {
     fn destroy<'a>(&'a self, id: &'a str) -> StoreFuture<'a, ()> {
         Box::pin(async move {
             if crate::session::is_valid_id(id) {
-                self.client.pool().command(&[b"DEL", self.key(id).as_bytes()]).await?.into_result()?;
+                self.client
+                    .pool()
+                    .command(&[b"DEL", self.key(id).as_bytes()])
+                    .await?
+                    .into_result()?;
             }
             Ok(())
         })

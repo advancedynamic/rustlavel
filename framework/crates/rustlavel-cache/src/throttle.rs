@@ -16,9 +16,9 @@
 use crate::config::CacheStore;
 use crate::rate_limit::{RateLimit, RateLimiter};
 use crate::store::Cache;
+use rustlavel_core::Json;
 use rustlavel_http::handler::BoxFuture;
 use rustlavel_http::{Middleware, Next, Request, Response, Status};
-use rustlavel_core::Json;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -152,7 +152,8 @@ mod tests {
     /// came from a proxy, and a limiter keyed on an unverified header is one
     /// a client escapes by sending a different value each time.
     fn from(ip: &str, path: &str) -> Request {
-        Request::new(Method::Get, path).with_peer(format!("{ip}:44321").parse().expect("an address"))
+        Request::new(Method::Get, path)
+            .with_peer(format!("{ip}:44321").parse().expect("an address"))
     }
 
     #[tokio::test]
@@ -185,8 +186,11 @@ mod tests {
             .assert_header("x-ratelimit-remaining", "0")
             .assert_json("message", "Too many requests.");
 
-        let retry_after: u64 =
-            refused.header("retry-after").expect("a 429 must say when to come back").parse().unwrap();
+        let retry_after: u64 = refused
+            .header("retry-after")
+            .expect("a 429 must say when to come back")
+            .parse()
+            .unwrap();
         assert!((1..=60).contains(&retry_after), "retry-after was {retry_after}");
         assert!(refused.header("x-ratelimit-reset").is_some());
     }

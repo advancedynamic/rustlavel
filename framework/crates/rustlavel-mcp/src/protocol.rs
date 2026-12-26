@@ -80,10 +80,9 @@ impl Content {
 
     pub fn to_json(&self) -> Json {
         match self {
-            Content::Text(text) => Json::object([
-                ("type", Json::from("text")),
-                ("text", Json::from(text.clone())),
-            ]),
+            Content::Text(text) => {
+                Json::object([("type", Json::from("text")), ("text", Json::from(text.clone()))])
+            }
         }
     }
 
@@ -140,12 +139,8 @@ impl ToolResult {
     }
 
     pub fn from_json(value: &Json) -> Option<ToolResult> {
-        let content = value
-            .get("content")?
-            .as_array()?
-            .iter()
-            .filter_map(Content::from_json)
-            .collect();
+        let content =
+            value.get("content")?.as_array()?.iter().filter_map(Content::from_json).collect();
         Some(ToolResult {
             content,
             is_error: value.get("isError").and_then(Json::as_bool).unwrap_or(false),
@@ -274,7 +269,10 @@ impl PromptInfo {
         Json::object([
             ("name", Json::from(self.name.clone())),
             ("description", Json::from(self.description.clone())),
-            ("arguments", Json::Array(self.arguments.iter().map(PromptArgument::to_json).collect())),
+            (
+                "arguments",
+                Json::Array(self.arguments.iter().map(PromptArgument::to_json).collect()),
+            ),
         ])
     }
 

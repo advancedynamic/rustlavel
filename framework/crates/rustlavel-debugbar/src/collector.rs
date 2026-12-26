@@ -10,8 +10,8 @@
 //! `tokio::spawn` is not collected, which is the honest limit of the approach
 //! and is stated on the bar rather than hidden.
 
-use rustlavel_core::events::Event;
 use rustlavel_core::Json;
+use rustlavel_core::events::Event;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -87,15 +87,15 @@ impl Collector {
     pub fn install() {
         static ONCE: std::sync::Once = std::sync::Once::new();
         ONCE.call_once(|| {
-        rustlavel_core::events::subscribe(|event: &Event| {
-            let _ = CURRENT.try_with(|collected| {
-                // A poisoned lock means a panic happened mid-push. Losing one
-                // row of a debug bar is not worth a second panic on top.
-                if let Ok(mut collected) = collected.lock() {
-                    collected.timings.push(timing_from(event));
-                }
+            rustlavel_core::events::subscribe(|event: &Event| {
+                let _ = CURRENT.try_with(|collected| {
+                    // A poisoned lock means a panic happened mid-push. Losing one
+                    // row of a debug bar is not worth a second panic on top.
+                    if let Ok(mut collected) = collected.lock() {
+                        collected.timings.push(timing_from(event));
+                    }
+                });
             });
-        });
         });
     }
 
@@ -104,10 +104,8 @@ impl Collector {
     where
         F: std::future::Future<Output = T>,
     {
-        let collected = Arc::new(Mutex::new(Collected {
-            timings: Vec::new(),
-            started: Some(Instant::now()),
-        }));
+        let collected =
+            Arc::new(Mutex::new(Collected { timings: Vec::new(), started: Some(Instant::now()) }));
         let handle = Arc::clone(&collected);
 
         let result = CURRENT.scope(collected, work).await;
@@ -162,8 +160,18 @@ fn timing_from(event: &Event) -> Timing {
 /// rather than clever.
 fn is_sensitive(key: &str) -> bool {
     const MARKERS: &[&str] = &[
-        "password", "passwd", "secret", "token", "authorization", "api_key", "apikey",
-        "api-key", "credential", "private_key", "session", "cookie",
+        "password",
+        "passwd",
+        "secret",
+        "token",
+        "authorization",
+        "api_key",
+        "apikey",
+        "api-key",
+        "credential",
+        "private_key",
+        "session",
+        "cookie",
     ];
     let lowered = key.to_ascii_lowercase();
     MARKERS.iter().any(|marker| lowered.contains(marker))
@@ -245,8 +253,15 @@ mod tests {
         // reports, so this is bluntly a list of names rather than anything
         // clever about values.
         for key in [
-            "password", "PASSWORD", "api_key", "authorization", "x-api-key",
-            "session_id", "cookie", "db_credential", "private_key",
+            "password",
+            "PASSWORD",
+            "api_key",
+            "authorization",
+            "x-api-key",
+            "session_id",
+            "cookie",
+            "db_credential",
+            "private_key",
         ] {
             assert!(is_sensitive(key), "{key} should be withheld");
         }

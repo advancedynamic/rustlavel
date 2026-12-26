@@ -37,7 +37,9 @@ async fn databases() -> Vec<(String, Database)> {
     }
 
     if out.is_empty() {
-        eprintln!("skipped: set DATABASE_URL, MYSQL_URL or SQLSERVER_URL to run the conformance tests");
+        eprintln!(
+            "skipped: set DATABASE_URL, MYSQL_URL or SQLSERVER_URL to run the conformance tests"
+        );
     }
     out
 }
@@ -106,9 +108,7 @@ async fn a_unique_constraint_is_real() {
         let insert = |value: &'static str| {
             let db = db.clone();
             let name = name.clone();
-            async move {
-                db.table(&name).insert_without_id(&db, &[("email", Value::from(value))]).await
-            }
+            async move { db.table(&name).insert_without_id(&db, &[("email", Value::from(value))]).await }
         };
 
         insert("taken@example.com").await.unwrap();
@@ -182,12 +182,12 @@ async fn a_generated_key_comes_back_from_an_insert() {
             .await
             .unwrap();
 
-        let first =
-            db.table(&name).insert(&db, &[("name", Value::from("one"))]).await.unwrap_or_else(
-                |e| panic!("{dialect}: insert did not return a key: {e}"),
-            );
-        let second =
-            db.table(&name).insert(&db, &[("name", Value::from("two"))]).await.unwrap();
+        let first = db
+            .table(&name)
+            .insert(&db, &[("name", Value::from("one"))])
+            .await
+            .unwrap_or_else(|e| panic!("{dialect}: insert did not return a key: {e}"));
+        let second = db.table(&name).insert(&db, &[("name", Value::from("two"))]).await.unwrap();
 
         assert!(first > 0, "{dialect}: the key was {first}");
         assert!(second > first, "{dialect}: keys did not advance ({first} then {second})");
@@ -265,9 +265,12 @@ async fn paging_returns_the_right_slice() {
 
         // SQL Server cannot page without an ordering; the builder supplies one,
         // so this must work too.
-        let unordered = db.table(&name).limit(5).get(&db).await.unwrap_or_else(|e| {
-            panic!("{dialect}: paging without an order by failed: {e}")
-        });
+        let unordered = db
+            .table(&name)
+            .limit(5)
+            .get(&db)
+            .await
+            .unwrap_or_else(|e| panic!("{dialect}: paging without an order by failed: {e}"));
         assert_eq!(unordered.len(), 5, "{dialect}");
 
         drop_if_present(&db, &name).await;
@@ -317,7 +320,8 @@ async fn migrations_run_and_roll_back_on_every_database() {
         // Running again must do nothing, which is what makes a deploy repeatable.
         assert!(migrator.run().await.unwrap().applied.is_empty(), "{dialect}");
 
-        let rolled = migrator.rollback().await.unwrap_or_else(|e| panic!("{dialect}: rollback: {e}"));
+        let rolled =
+            migrator.rollback().await.unwrap_or_else(|e| panic!("{dialect}: rollback: {e}"));
         assert_eq!(rolled.rolled_back.len(), 1, "{dialect}");
         assert!(!Schema::new(&db).has_table("conf_migrated").await.unwrap(), "{dialect}");
 

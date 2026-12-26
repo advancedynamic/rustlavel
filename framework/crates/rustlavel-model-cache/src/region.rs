@@ -45,7 +45,11 @@ impl Region {
     /// A region for data that is never written to. Needs a TTL — see
     /// [`Strategy::ReadOnly`].
     pub fn read_only() -> Region {
-        Region { strategy: Strategy::ReadOnly, ttl: Some(Duration::from_secs(3600)), ..Region::default() }
+        Region {
+            strategy: Strategy::ReadOnly,
+            ttl: Some(Duration::from_secs(3600)),
+            ..Region::default()
+        }
     }
 
     pub fn ttl(mut self, ttl: Duration) -> Region {

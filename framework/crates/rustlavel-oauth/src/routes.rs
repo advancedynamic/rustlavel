@@ -251,11 +251,11 @@ mod tests {
     use crate::provider::Provider;
     use crate::url;
     use rustlavel_auth::{MemoryStore, SessionManager};
-    use rustlavel_client::fake::{Fake, FakeResponse};
     use rustlavel_client::Client;
+    use rustlavel_client::fake::{Fake, FakeResponse};
     use rustlavel_core::{Config, Context, Json};
-    use rustlavel_http::router::Router;
     use rustlavel_http::TestClient;
+    use rustlavel_http::router::Router;
 
     fn key() -> AppKey {
         AppKey::from_base64(&AppKey::generate()).unwrap()
@@ -270,9 +270,7 @@ mod tests {
             )
             .on(
                 "api.github.com/user",
-                FakeResponse::json(
-                    Json::parse(r#"{"id":7,"login":"ada","name":"Ada"}"#).unwrap(),
-                ),
+                FakeResponse::json(Json::parse(r#"{"id":7,"login":"ada","name":"Ada"}"#).unwrap()),
             );
 
         OAuthClient::new(Provider::github())
@@ -441,12 +439,10 @@ mod tests {
         // clicked second is the only flow that can finish.
         let client = mount(Socialite::new().provider(github()).provider(google()), true);
 
-        let github_state = state_from(
-            client.get("/auth/github/redirect").await.header("location").unwrap(),
-        );
-        let google_state = state_from(
-            client.get("/auth/google/redirect").await.header("location").unwrap(),
-        );
+        let github_state =
+            state_from(client.get("/auth/github/redirect").await.header("location").unwrap());
+        let google_state =
+            state_from(client.get("/auth/google/redirect").await.header("location").unwrap());
 
         client
             .get(&format!("/auth/github/callback?code=c&state={}", url::encode(&github_state)))
@@ -462,9 +458,8 @@ mod tests {
     async fn a_state_issued_for_one_provider_does_not_open_another_ones_callback() {
         let client = mount(Socialite::new().provider(github()).provider(google()), true);
 
-        let github_state = state_from(
-            client.get("/auth/github/redirect").await.header("location").unwrap(),
-        );
+        let github_state =
+            state_from(client.get("/auth/github/redirect").await.header("location").unwrap());
 
         client
             .get(&format!("/auth/google/callback?code=c&state={}", url::encode(&github_state)))
@@ -484,9 +479,8 @@ mod tests {
     fn debug_lists_the_providers_and_says_nothing_about_their_secrets() {
         let printed = format!(
             "{:?}",
-            Socialite::new().provider(
-                OAuthClient::new(Provider::github()).credentials("id", "TOP-SECRET")
-            )
+            Socialite::new()
+                .provider(OAuthClient::new(Provider::github()).credentials("id", "TOP-SECRET"))
         );
 
         assert!(printed.contains("github"));

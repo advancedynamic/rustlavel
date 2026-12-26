@@ -59,9 +59,8 @@ impl Translator {
         for path in entries {
             let Some(locale) = path.file_stem().and_then(|s| s.to_str()) else { continue };
             let source = std::fs::read_to_string(&path)?;
-            let parsed = Json::parse(&source).map_err(|e| {
-                Error::msg(format!("{}: {e}", path.display()))
-            })?;
+            let parsed =
+                Json::parse(&source).map_err(|e| Error::msg(format!("{}: {e}", path.display())))?;
             self.insert(locale, parsed);
             loaded += 1;
         }
@@ -71,11 +70,7 @@ impl Translator {
 
     /// Add or replace one locale's translations.
     pub fn insert(&self, locale: &str, translations: Json) {
-        self.inner
-            .locales
-            .write()
-            .expect("locale lock")
-            .insert(locale.to_string(), translations);
+        self.inner.locales.write().expect("locale lock").insert(locale.to_string(), translations);
     }
 
     pub fn set_default(&self, locale: &str) {
@@ -195,24 +190,26 @@ fn select_form(line: &str, count: i64) -> String {
     for form in &forms {
         let trimmed = form.trim();
         if let Some((condition, text)) = split_condition(trimmed)
-            && matches_condition(&condition, count) {
-                return text.trim().to_string();
-            }
+            && matches_condition(&condition, count)
+        {
+            return text.trim().to_string();
+        }
     }
 
     // No ranges matched: fall back to the two-form singular/plural convention,
     // ignoring any forms that carried conditions.
-    let plain: Vec<&str> = forms
-        .iter()
-        .filter(|form| split_condition(form.trim()).is_none())
-        .copied()
-        .collect();
+    let plain: Vec<&str> =
+        forms.iter().filter(|form| split_condition(form.trim()).is_none()).copied().collect();
 
     match plain.len() {
         0 => line.to_string(),
         1 => plain[0].trim().to_string(),
         _ => {
-            if count == 1 { plain[0].trim().to_string() } else { plain[1].trim().to_string() }
+            if count == 1 {
+                plain[0].trim().to_string()
+            } else {
+                plain[1].trim().to_string()
+            }
         }
     }
 }
@@ -268,10 +265,8 @@ mod tests {
             )
             .unwrap(),
         );
-        translator.insert(
-            "id",
-            Json::parse(r#"{"welcome": {"title": "Selamat datang"}}"#).unwrap(),
-        );
+        translator
+            .insert("id", Json::parse(r#"{"welcome": {"title": "Selamat datang"}}"#).unwrap());
         translator
     }
 
@@ -282,10 +277,7 @@ mod tests {
 
     #[test]
     fn interpolates_placeholders() {
-        assert_eq!(
-            translator().get_with("welcome.greeting", &[("name", "Ada")]),
-            "Hello, Ada"
-        );
+        assert_eq!(translator().get_with("welcome.greeting", &[("name", "Ada")]), "Hello, Ada");
     }
 
     #[test]
@@ -299,10 +291,7 @@ mod tests {
 
         assert_eq!(translator.get_in("id", "welcome.title", &[]), "Selamat datang");
         // `welcome.greeting` exists only in English.
-        assert_eq!(
-            translator.get_in("id", "welcome.greeting", &[("name", "Ada")]),
-            "Hello, Ada"
-        );
+        assert_eq!(translator.get_in("id", "welcome.greeting", &[("name", "Ada")]), "Hello, Ada");
     }
 
     #[test]
@@ -345,7 +334,8 @@ mod tests {
 
     #[test]
     fn a_malformed_translation_file_names_itself() {
-        let dir = std::env::temp_dir().join(format!("rustlavel-i18n-broken-{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("rustlavel-i18n-broken-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("en.json"), "{not json").unwrap();
 

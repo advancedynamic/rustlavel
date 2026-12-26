@@ -14,7 +14,10 @@ pub enum WsError {
     /// frame, a continuation that started nothing.
     Protocol(String),
     /// A frame or a reassembled message exceeded the configured limit.
-    TooLarge { size: usize, limit: usize },
+    TooLarge {
+        size: usize,
+        limit: usize,
+    },
     /// A text frame whose payload was not valid UTF-8. RFC 6455 is explicit
     /// that this closes with 1007 rather than being passed to the application.
     InvalidUtf8,

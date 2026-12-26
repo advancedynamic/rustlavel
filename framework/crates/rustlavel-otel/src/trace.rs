@@ -16,7 +16,9 @@
 //!   parent. [`in_span`] is public so that code can put it back.
 
 use crate::protobuf::Encoder;
-use crate::resource::{Attributes, Resource, Value, attributes_json, encode_attributes, scope, scope_json, unix_nanos};
+use crate::resource::{
+    Attributes, Resource, Value, attributes_json, encode_attributes, scope, scope_json, unix_nanos,
+};
 use rustlavel_core::{Event, Json};
 use std::future::Future;
 use std::io::Read;
@@ -133,7 +135,8 @@ impl SpanContext {
         let mut parts = header.split('-');
 
         let version = parts.next()?;
-        if version.len() != 2 || version == "ff" || !version.bytes().all(|b| b.is_ascii_hexdigit()) {
+        if version.len() != 2 || version == "ff" || !version.bytes().all(|b| b.is_ascii_hexdigit())
+        {
             return None;
         }
 
@@ -394,14 +397,21 @@ fn database_span_name(sql: &str) -> String {
     let mut words = sql.split_whitespace();
     let verb = words.next().unwrap_or("query").to_uppercase();
     let target = match verb.as_str() {
-        "SELECT" | "DELETE" => words.find(|word| word.eq_ignore_ascii_case("from")).and(words.next()),
-        "INSERT" | "REPLACE" => words.find(|word| word.eq_ignore_ascii_case("into")).and(words.next()),
+        "SELECT" | "DELETE" => {
+            words.find(|word| word.eq_ignore_ascii_case("from")).and(words.next())
+        }
+        "INSERT" | "REPLACE" => {
+            words.find(|word| word.eq_ignore_ascii_case("into")).and(words.next())
+        }
         "UPDATE" => words.next(),
         _ => None,
     };
 
     match target {
-        Some(table) => format!("{verb} {}", table.trim_matches(|c: char| !c.is_alphanumeric() && c != '_' && c != '.')),
+        Some(table) => format!(
+            "{verb} {}",
+            table.trim_matches(|c: char| !c.is_alphanumeric() && c != '_' && c != '.')
+        ),
         None => verb,
     }
 }
@@ -489,7 +499,8 @@ fn random_bytes(length: usize) -> Vec<u8> {
         .duration_since(std::time::UNIX_EPOCH)
         .map(|since| since.as_nanos() as u64)
         .unwrap_or(0);
-    let mut state = now ^ COUNTER.fetch_add(1, Ordering::Relaxed).wrapping_mul(0x9e37_79b9_7f4a_7c15);
+    let mut state =
+        now ^ COUNTER.fetch_add(1, Ordering::Relaxed).wrapping_mul(0x9e37_79b9_7f4a_7c15);
 
     for slot in buffer.iter_mut() {
         state ^= state << 13;
@@ -549,9 +560,10 @@ mod tests {
 
     #[test]
     fn a_future_version_is_read_for_the_fields_it_shares() {
-        let context =
-            SpanContext::parse_traceparent("01-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01-x")
-                .expect("forwards compatible");
+        let context = SpanContext::parse_traceparent(
+            "01-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01-x",
+        )
+        .expect("forwards compatible");
 
         assert_eq!(context.span_id.to_hex(), "00f067aa0ba902b7");
     }
@@ -676,7 +688,10 @@ mod tests {
         assert_eq!(span.name, "SELECT orders");
         assert_eq!(span.kind, SpanKind::Client);
         assert_eq!(span.end, event.at);
-        assert_eq!(span.end.duration_since(span.start).expect("ordered"), Duration::from_millis(12));
+        assert_eq!(
+            span.end.duration_since(span.start).expect("ordered"),
+            Duration::from_millis(12)
+        );
         assert_eq!(span.status, SpanStatus::Unset);
 
         let attributes: Vec<&str> = span.attributes.iter().map(|(k, _)| k.as_str()).collect();
@@ -732,7 +747,10 @@ mod tests {
         let context = SpanContext::parse_traceparent(SAMPLE).expect("valid");
         let span = Span::new(context, "GET /orders", SpanKind::Server)
             .parent(SpanId::from_hex("00f067aa0ba902b7").expect("valid"))
-            .between(SystemTime::UNIX_EPOCH + Duration::from_secs(2), SystemTime::UNIX_EPOCH + Duration::from_secs(3));
+            .between(
+                SystemTime::UNIX_EPOCH + Duration::from_secs(2),
+                SystemTime::UNIX_EPOCH + Duration::from_secs(3),
+            );
         let rendered = export_request_json(&Resource::new("checkout"), &[span]).to_string();
 
         assert!(rendered.contains(r#""traceId":"4bf92f3577b34da6a3ce929d0e0e4736""#), "{rendered}");

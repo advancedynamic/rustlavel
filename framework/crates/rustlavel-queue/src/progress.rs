@@ -74,13 +74,18 @@ impl MemoryProgress {
 impl ProgressStore for MemoryProgress {
     fn set<'a>(&'a self, key: &'a str, progress: Progress) -> ProgressFuture<'a, ()> {
         Box::pin(async move {
-            self.inner.lock().expect("the progress store is poisoned").insert(key.to_string(), progress);
+            self.inner
+                .lock()
+                .expect("the progress store is poisoned")
+                .insert(key.to_string(), progress);
             Ok(())
         })
     }
 
     fn get<'a>(&'a self, key: &'a str) -> ProgressFuture<'a, Option<Progress>> {
-        Box::pin(async move { Ok(self.inner.lock().expect("the progress store is poisoned").get(key).cloned()) })
+        Box::pin(async move {
+            Ok(self.inner.lock().expect("the progress store is poisoned").get(key).cloned())
+        })
     }
 
     fn purge<'a>(&'a self, before: u64) -> ProgressFuture<'a, usize> {
@@ -107,7 +112,11 @@ pub struct JobContext {
 }
 
 impl JobContext {
-    pub fn new(id: impl Into<String>, chain: Option<String>, store: Option<Arc<dyn ProgressStore>>) -> JobContext {
+    pub fn new(
+        id: impl Into<String>,
+        chain: Option<String>,
+        store: Option<Arc<dyn ProgressStore>>,
+    ) -> JobContext {
         JobContext { id: id.into(), chain, store }
     }
 
@@ -164,7 +173,8 @@ mod tests {
         assert_eq!(by_job.stage, "transcribing");
         assert!(!by_job.finished);
 
-        let by_chain = store.get("chain:chain-9").await.unwrap().expect("recorded under the chain too");
+        let by_chain =
+            store.get("chain:chain-9").await.unwrap().expect("recorded under the chain too");
         assert_eq!(by_chain.percent, 40);
     }
 

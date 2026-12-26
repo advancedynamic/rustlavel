@@ -56,7 +56,10 @@ enum ServiceIdentity {
     /// an anonymous read of `uid` — and asked for by name so it cannot be
     /// reached by leaving a password out of a configuration file.
     Anonymous,
-    Simple { dn: String, password: String },
+    Simple {
+        dn: String,
+        password: String,
+    },
 }
 
 /// A directory, configured, ready to be asked about a user.
@@ -240,10 +243,8 @@ impl Directory {
         // next search on it would run with no rights and look like an empty
         // directory.
         let mut connection = self.connect().await?;
-        let result = connection
-            .bind(&entry.dn, password)
-            .await
-            .map_err(AuthenticationError::Unreachable)?;
+        let result =
+            connection.bind(&entry.dn, password).await.map_err(AuthenticationError::Unreachable)?;
         let _ = connection.unbind().await;
 
         classify(result)?;
@@ -357,8 +358,9 @@ impl Directory {
             }
         };
 
-        let request =
-            SearchRequest::new(&self.base_dn, filter).scope(self.scope).attributes(attributes.iter().copied());
+        let request = SearchRequest::new(&self.base_dn, filter)
+            .scope(self.scope)
+            .attributes(attributes.iter().copied());
         let outcome = connection.search(&request).await?;
         let _ = connection.unbind().await;
 
@@ -384,9 +386,7 @@ fn classify(result: LdapResult) -> std::result::Result<(), AuthenticationError> 
             // reason in the diagnostic. Reading it is the difference between
             // "wrong password" and "this account was disabled in March".
             Some(AccountProblem::NoSuchAccount) => Err(AuthenticationError::NoSuchUser),
-            Some(AccountProblem::WrongPassword) | None => {
-                Err(AuthenticationError::InvalidPassword)
-            }
+            Some(AccountProblem::WrongPassword) | None => Err(AuthenticationError::InvalidPassword),
             Some(reason) => {
                 Err(AuthenticationError::AccountUnusable { reason, diagnostic: result.diagnostic })
             }
@@ -755,10 +755,7 @@ mod tests {
 
         // And the string form, which is what a template would have produced,
         // escapes all three metacharacters.
-        assert_eq!(
-            filter.to_string(),
-            "(&(objectClass=inetOrgPerson)(uid=\\2a\\29\\28uid=admin))"
-        );
+        assert_eq!(filter.to_string(), "(&(objectClass=inetOrgPerson)(uid=\\2a\\29\\28uid=admin))");
     }
 
     #[test]

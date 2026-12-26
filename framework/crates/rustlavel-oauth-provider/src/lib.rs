@@ -72,14 +72,14 @@
 //! self-contained signed token cannot offer.
 
 pub mod client;
+pub mod clock;
+pub mod code;
+pub mod consent;
 /// The stores, backed by a table each. Behind the `db` feature: an
 /// authorization server with its own storage should not drag the database
 /// package into one that has none.
 #[cfg(feature = "db")]
 pub mod database;
-pub mod clock;
-pub mod code;
-pub mod consent;
 pub mod endpoints;
 pub mod page;
 pub mod plugin;

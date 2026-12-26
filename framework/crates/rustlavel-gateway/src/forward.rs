@@ -65,8 +65,8 @@ pub async fn forward(client: &Client, upstream: &Upstream, request: Request) -> 
             // Whatever the upstream said, unchanged. A gateway that
             // normalises status codes hides what the service actually
             // answered, and the caller then debugs the wrong program.
-            let mut response = Response::new(upstream_response.status)
-                .with_body(upstream_response.body.clone());
+            let mut response =
+                Response::new(upstream_response.status).with_body(upstream_response.body.clone());
 
             for (name, value) in upstream_response.headers.iter() {
                 if is_forwardable(name) {
@@ -81,11 +81,10 @@ pub async fn forward(client: &Client, upstream: &Upstream, request: Request) -> 
         // they have no business knowing.
         Err(error) => {
             rustlavel_core::warn!("gateway: {} is not answering: {error}", upstream.base());
-            Ok(Response::new(Status(502))
-                .with_json(rustlavel_core::Json::object([(
-                    "message",
-                    rustlavel_core::Json::from("The service behind this endpoint is not responding."),
-                )])))
+            Ok(Response::new(Status(502)).with_json(rustlavel_core::Json::object([(
+                "message",
+                rustlavel_core::Json::from("The service behind this endpoint is not responding."),
+            )])))
         }
     }
 }

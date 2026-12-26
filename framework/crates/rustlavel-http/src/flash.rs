@@ -193,7 +193,10 @@ mod tests {
         let notebook = Notebook::default();
         notebook.flash(
             ERRORS_KEY,
-            Json::object([("title", Json::Array(vec![Json::from("The title field is required.")]))]),
+            Json::object([(
+                "title",
+                Json::Array(vec![Json::from("The title field is required.")]),
+            )]),
         );
         notebook.flash(OLD_INPUT_KEY, Json::object([("body", Json::from("half a draft"))]));
 
@@ -205,7 +208,11 @@ mod tests {
             Some("The title field is required.")
         );
         assert_eq!(request.old_field("body"), "half a draft");
-        assert_eq!(request.old_field("title"), "", "a field with no old value is empty, not missing");
+        assert_eq!(
+            request.old_field("title"),
+            "",
+            "a field with no old value is empty, not missing"
+        );
     }
 
     #[test]

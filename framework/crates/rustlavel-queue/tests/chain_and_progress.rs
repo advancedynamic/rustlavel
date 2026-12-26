@@ -7,8 +7,8 @@ use std::sync::Arc;
 
 use rustlavel_core::{Json, Result};
 use rustlavel_queue::{
-    Chain, Job, JobContext, JobRegistry, MemoryProgress, MemoryQueue, ProgressStore, Queue, QueueExt,
-    QueuedJob, Worker,
+    Chain, Job, JobContext, JobRegistry, MemoryProgress, MemoryQueue, ProgressStore, Queue,
+    QueueExt, QueuedJob, Worker,
 };
 
 /// Records the order steps ran in, per run — tests share a process and must

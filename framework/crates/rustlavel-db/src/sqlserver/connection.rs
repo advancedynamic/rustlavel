@@ -2,8 +2,8 @@
 
 use super::auth::{self, Encryption, Negotiated, TdsStream, TlsOptions};
 use super::protocol::{
-    self, DEFAULT_PACKET_SIZE, EnvChange, HEADER_LEN, Login7, PacketHeader, ServerError,
-    Token, TokenStream, packet,
+    self, DEFAULT_PACKET_SIZE, EnvChange, HEADER_LEN, Login7, PacketHeader, ServerError, Token,
+    TokenStream, packet,
 };
 use crate::config::DatabaseConfig;
 use crate::dialect::Dialect;
@@ -270,7 +270,9 @@ impl SqlServerConnection {
                 Token::Error(error) => failure = Some(error),
                 // Applied after the loop, because `stream` borrows the message.
                 Token::EnvChange(change) => changes.push(change),
-                Token::Info(_) | Token::LoginAck(_) | Token::ReturnStatus(_)
+                Token::Info(_)
+                | Token::LoginAck(_)
+                | Token::ReturnStatus(_)
                 | Token::Ignored(_) => {}
             }
         }
@@ -290,9 +292,7 @@ impl SqlServerConnection {
 
     fn apply(&mut self, change: EnvChange) {
         match change {
-            EnvChange::PacketSize(size) => {
-                self.packet_size = size.clamp(HEADER_LEN + 1, 32 * 1024)
-            }
+            EnvChange::PacketSize(size) => self.packet_size = size.clamp(HEADER_LEN + 1, 32 * 1024),
             EnvChange::BeginTransaction(descriptor) => self.transaction = descriptor,
             EnvChange::CommitTransaction | EnvChange::RollbackTransaction => self.transaction = 0,
             EnvChange::Database(_) | EnvChange::Other(_) => {}
@@ -409,11 +409,7 @@ impl SqlServerDriver {
     }
 
     pub fn with_options(config: DatabaseConfig, options: SqlServerOptions) -> Self {
-        SqlServerDriver {
-            config,
-            options,
-            dialect: Arc::new(crate::dialect::SqlServer),
-        }
+        SqlServerDriver { config, options, dialect: Arc::new(crate::dialect::SqlServer) }
     }
 
     pub fn config(&self) -> &DatabaseConfig {
@@ -436,7 +432,8 @@ impl Driver for SqlServerDriver {
 
     fn connect(&self) -> BoxFuture<'_, Result<Box<dyn DriverConnection>>> {
         Box::pin(async move {
-            let connection = SqlServerConnection::connect_with(&self.config.resolved(), self.options).await?;
+            let connection =
+                SqlServerConnection::connect_with(&self.config.resolved(), self.options).await?;
             Ok(Box::new(connection) as Box<dyn DriverConnection>)
         })
     }
@@ -557,10 +554,7 @@ mod tests {
         // A statement that asked but got nothing back.
         assert_eq!(generated_key("insert ... output inserted.[id] ...", &[]), None);
         // A non-integer key, such as a uuid, is not an insert id.
-        assert_eq!(
-            generated_key("output inserted.[id]", &[row(Value::Text("abc".into()))]),
-            None
-        );
+        assert_eq!(generated_key("output inserted.[id]", &[row(Value::Text("abc".into()))]), None);
     }
 
     #[test]

@@ -205,8 +205,14 @@ impl ServerError {
 #[derive(Debug)]
 pub enum Backend {
     Authentication(Authentication),
-    ParameterStatus { name: String, value: String },
-    BackendKeyData { process_id: i32, secret: i32 },
+    ParameterStatus {
+        name: String,
+        value: String,
+    },
+    BackendKeyData {
+        process_id: i32,
+        secret: i32,
+    },
     RowDescription(Vec<Field>),
     DataRow(Vec<Option<Vec<u8>>>),
     CommandComplete(String),
@@ -219,7 +225,10 @@ pub enum Backend {
     CloseComplete,
     NoData,
     PortalSuspended,
-    NotificationResponse { channel: String, payload: String },
+    NotificationResponse {
+        channel: String,
+        payload: String,
+    },
     /// Anything the driver does not need to act on.
     Other(u8),
 }
@@ -235,10 +244,18 @@ pub enum TransactionStatus {
 pub enum Authentication {
     Ok,
     CleartextPassword,
-    Md5Password { salt: [u8; 4] },
-    Sasl { mechanisms: Vec<String> },
-    SaslContinue { data: String },
-    SaslFinal { data: String },
+    Md5Password {
+        salt: [u8; 4],
+    },
+    Sasl {
+        mechanisms: Vec<String>,
+    },
+    SaslContinue {
+        data: String,
+    },
+    SaslFinal {
+        data: String,
+    },
     /// A mechanism this driver does not implement (GSS, SSPI).
     Unsupported(i32),
 }
@@ -250,14 +267,8 @@ impl Backend {
 
         Ok(match tag {
             b'R' => Backend::Authentication(parse_authentication(&mut reader)?),
-            b'S' => Backend::ParameterStatus {
-                name: reader.cstr()?,
-                value: reader.cstr()?,
-            },
-            b'K' => Backend::BackendKeyData {
-                process_id: reader.i32()?,
-                secret: reader.i32()?,
-            },
+            b'S' => Backend::ParameterStatus { name: reader.cstr()?, value: reader.cstr()? },
+            b'K' => Backend::BackendKeyData { process_id: reader.i32()?, secret: reader.i32()? },
             b'T' => {
                 let count = reader.i16()?;
                 let mut fields = Vec::with_capacity(count.max(0) as usize);
@@ -294,10 +305,7 @@ impl Backend {
             b'N' => Backend::Notice(parse_server_error(&mut reader)?),
             b'A' => {
                 reader.i32()?;
-                Backend::NotificationResponse {
-                    channel: reader.cstr()?,
-                    payload: reader.cstr()?,
-                }
+                Backend::NotificationResponse { channel: reader.cstr()?, payload: reader.cstr()? }
             }
             b'1' => Backend::ParseComplete,
             b'2' => Backend::BindComplete,
@@ -436,9 +444,7 @@ mod tests {
 
     #[test]
     fn builds_a_startup_packet() {
-        let bytes = Buffer::new()
-            .startup(&[("user", "ada"), ("database", "blog")])
-            .clone_bytes();
+        let bytes = Buffer::new().startup(&[("user", "ada"), ("database", "blog")]).clone_bytes();
 
         let length = i32::from_be_bytes(bytes[0..4].try_into().unwrap()) as usize;
         assert_eq!(length, bytes.len());
@@ -458,9 +464,7 @@ mod tests {
 
     #[test]
     fn binds_null_parameters_as_minus_one() {
-        let bytes = Buffer::new()
-            .bind("", "", &[Some("7".to_string()), None])
-            .clone_bytes();
+        let bytes = Buffer::new().bind("", "", &[Some("7".to_string()), None]).clone_bytes();
 
         // Two parameters, the second encoded with length -1.
         assert!(bytes.windows(4).any(|w| w == (-1i32).to_be_bytes()));

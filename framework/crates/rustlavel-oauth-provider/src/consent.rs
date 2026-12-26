@@ -104,10 +104,7 @@ mod tests {
     #[tokio::test]
     async fn a_grant_is_found_for_its_own_client_and_user_only() {
         let store = MemoryConsentStore::new();
-        store
-            .record(Grant::new("web", "7", Scopes::of(["read"]), NOW))
-            .await
-            .expect("recorded");
+        store.record(Grant::new("web", "7", Scopes::of(["read"]), NOW)).await.expect("recorded");
 
         assert!(store.find("web", "7").await.expect("lookup").is_some());
         assert!(store.find("web", "8").await.expect("lookup").is_none());

@@ -33,8 +33,8 @@
 //! token is refused here rather than after three network hops.
 
 pub mod forward;
-pub mod health;
 pub mod gateway;
+pub mod health;
 pub mod route;
 
 pub use gateway::Gateway;

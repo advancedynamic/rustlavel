@@ -54,7 +54,9 @@ fn value_for(key: &str, value: Json) -> Json {
     match value {
         // An array inherits its parent's key: `tokens: ["a", "b"]` is already
         // handled above, so this only recurses into objects inside the array.
-        Json::Array(items) => Json::Array(items.into_iter().map(|item| value_for(key, item)).collect()),
+        Json::Array(items) => {
+            Json::Array(items.into_iter().map(|item| value_for(key, item)).collect())
+        }
         Json::Object(map) => {
             Json::Object(map.into_iter().map(|(k, v)| (k.clone(), value_for(&k, v))).collect())
         }
@@ -90,10 +92,8 @@ mod tests {
 
     #[test]
     fn nested_objects_are_scrubbed_too() {
-        let nested = Json::object([
-            ("user", Json::from("ada")),
-            ("api_key", Json::from("sk-live-123")),
-        ]);
+        let nested =
+            Json::object([("user", Json::from("ada")), ("api_key", Json::from("sk-live-123"))]);
         let redacted = fields(BTreeMap::from([("payload".to_string(), nested)]));
 
         let rendered = redacted["payload"].to_string();

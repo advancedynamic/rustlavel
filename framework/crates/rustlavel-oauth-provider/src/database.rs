@@ -411,10 +411,7 @@ impl TokenStore for DatabaseTokenStore {
                         ("token_id", token.id.as_str().into()),
                         ("token_hash", token.hash().into()),
                         ("client_id", token.client_id.as_str().into()),
-                        (
-                            "user_id",
-                            token.user_id.as_deref().map_or(Value::Null, Value::from),
-                        ),
+                        ("user_id", token.user_id.as_deref().map_or(Value::Null, Value::from)),
                         ("scopes", token.scopes.to_string().into()),
                         ("family", token.family.as_str().into()),
                         ("issued_at", (token.issued_at as i64).into()),
@@ -437,10 +434,7 @@ impl TokenStore for DatabaseTokenStore {
                         ("token_id", token.id.as_str().into()),
                         ("token_hash", token.hash().into()),
                         ("client_id", token.client_id.as_str().into()),
-                        (
-                            "user_id",
-                            token.user_id.as_deref().map_or(Value::Null, Value::from),
-                        ),
+                        ("user_id", token.user_id.as_deref().map_or(Value::Null, Value::from)),
                         ("scopes", token.scopes.to_string().into()),
                         ("family", token.family.as_str().into()),
                         ("access_token_id", token.access_token_id.as_str().into()),
